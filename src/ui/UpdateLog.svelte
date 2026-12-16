@@ -157,8 +157,8 @@
     }
     .deco {
         position: absolute;
-        width: 48px;
-        height: 48px;
+        width: 76px;
+        height: 76px;
         pointer-events: none;
     }
     .deco.tl {
@@ -265,6 +265,67 @@
         margin: 16px 0 0;
         color: #fff;
         font: 20px/1.4 ChatFont, Cabin, sans-serif;
+    }
+
+    @media (max-width: 700px) {
+        .news {
+            width: calc(100vw - 24px);
+            height: min(420px, calc(100dvh - 24px));
+        }
+        .frame {
+            border-width: 18px;
+            border-image-width: 18px;
+        }
+        .deco {
+            width: 56px;
+            height: 56px;
+        }
+        .title {
+            top: 30px;
+            scale: 0.62;
+        }
+        .pager {
+            right: 40px;
+            top: 44px;
+            scale: 0.6;
+            transform-origin: right center;
+        }
+        .close_x {
+            left: 14px;
+            top: 14px;
+            width: 34px;
+        }
+        .arrow {
+            width: 28px;
+        }
+        .arrow.prev {
+            left: -4px;
+        }
+        .arrow.next {
+            right: -4px;
+        }
+        .box {
+            left: 22px;
+            right: 22px;
+            top: 62px;
+            bottom: 18px;
+            border-width: 3px;
+            border-radius: 14px;
+        }
+        .scroll {
+            padding: 14px 20px 14px 18px;
+        }
+        .entry_title {
+            margin-top: 12px;
+            font-size: 24px;
+        }
+        .version {
+            font-size: 14px;
+        }
+        .note {
+            margin-top: 10px;
+            font-size: 15px;
+        }
     }
 
     @property --rainbow-angle {

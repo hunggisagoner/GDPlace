@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.4",
+        date: "Dec 16, 2026",
+        title: "News window",
+        changes: ["The News window is more compact on phones, and its corner decorations are larger."],
+    },
+    {
         version: "2.0.3",
         date: "Dec 16, 2026",
         title: "Z Order",

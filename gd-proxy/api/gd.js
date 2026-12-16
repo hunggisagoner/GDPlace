@@ -4,7 +4,7 @@ const GdServer = "https://www.boomlings.com/database"
 export default async function Handler(Request, Response) {
 	if (Request.method !== "POST") return Response.status(405).send("Method not allowed")
 	const ProxyToken = process.env.GD_PROXY_TOKEN
-	if (ProxyToken && Request.headers.authorization !== ProxyToken) return Response.status(401).send("Unauthorized")
+	if (!ProxyToken || Request.headers.authorization !== ProxyToken) return Response.status(401).send("Unauthorized")
 	const TargetPath = String(Request.query.p || "")
 	if (!AllowedPaths.has(TargetPath)) return Response.status(400).send("Path not allowed")
 	const FormBody = typeof Request.body === "string" ? Request.body : new URLSearchParams(Request.body || {}).toString()
