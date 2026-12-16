@@ -1,0 +1,7 @@
+{
+	"functions": {
+		"api/gd.js": {
+			"maxDuration": 15
+		}
+	}
+}

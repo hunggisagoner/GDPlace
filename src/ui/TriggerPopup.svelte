@@ -1,0 +1,227 @@
+<!-- Trigger popup: every trigger has its own options (target group, value, ...), stored in startMode / startSpeed.
+     The encodings are the same ones the playtest and the Timeline use (see triggerInfo.ts). -->
+<script lang="ts">
+	import { createEventDispatcher, onMount } from "svelte"
+	import GDDialog from "./GDDialog.svelte"
+	import GDGroupId from "./GDGroupId.svelte"
+	import GDSlider from "./GDSlider.svelte"
+	import GDText from "./GDText.svelte"
+	import GDButton from "./GDButton.svelte"
+	import { TRIGGER_NAMES } from "../editor/triggerNames"
+
+	export let id = 0
+	export let mode = 0
+	export let speed = 0
+	export let trig = ""
+
+	const dispatch = createEventDispatcher<{ change: { mode: number; speed: number; trig: string }; close: void }>()
+
+	const NAMES: Record<number, string> = { ...TRIGGER_NAMES, 899: "Colour trigger", 29: "BG colour trigger", 30: "Ground colour trigger", 900: "Ground 2 colour trigger", 901: "Move trigger", 1049: "Toggle trigger", 1007: "Alpha trigger", 1006: "Pulse trigger", 1268: "Spawn trigger" }
+	const DIRS = ["Up", "Down", "Left", "Right"]
+	const DISTS = [30, 60, 150, 300, 600]
+	const TIMES = [0.25, 0.5, 1, 2, 4]
+	const FADES = [0, 0.5, 1, 2, 4]
+	const COLOURS = ["White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Magenta", "Black"]
+	const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
+	const DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
+	const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
+
+	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
+	const known = WORKING.has(id)
+	const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, Math.floor(v) || 0))
+	const set = (m: number, s: number) => {
+		trig = ""
+		mode = m
+		speed = s
+		dispatch("change", { mode, speed, trig })
+	}
+	const setGroup = (g: number) => set(clamp(g, 999), speed)
+
+	// the packed option in startSpeed, one helper per trigger
+	$: dir = speed % 4
+	$: dist = Math.floor(speed / 4) % 5
+	$: time = Math.floor(speed / 20) % 5
+	$: alpha = speed % 11
+	$: fade = Math.floor(speed / 11) % 5
+	$: colour = speed % 10
+	$: pulseTime = Math.floor(speed / 10) % 10
+
+	$: isColour = [899, 29, 30, 900].includes(id)
+	$: hasGroup = !isColour && ![1520, 1913, 1935, 1612, 1613, 1916, 2066].includes(id)
+	$: title = NAMES[id] ?? `Trigger ${id}`
+
+	const EXACT: Record<number, { label: string; max: number; min: number }[]> = {
+		901: [{ label: "Move X (units)", min: -3000, max: 3000 }, { label: "Move Y (units)", min: -3000, max: 3000 }, { label: "Time (s)", min: 0, max: 30 }],
+		1007: [{ label: "Opacity (0 to 1)", min: 0, max: 1 }, { label: "Fade time (s)", min: 0, max: 30 }],
+		1268: [{ label: "Delay (s)", min: 0, max: 60 }],
+		1006: [{ label: "Fade out (s)", min: 0, max: 30 }],
+		899: [{ label: "Fade time (s)", min: 0, max: 60 }],
+		29: [{ label: "Fade time (s)", min: 0, max: 60 }],
+		30: [{ label: "Fade time (s)", min: 0, max: 60 }],
+		900: [{ label: "Fade time (s)", min: 0, max: 60 }],
+		1346: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }],
+		2067: [{ label: "Scale (x)", min: 0.1, max: 10 }, { label: "Time (s)", min: 0, max: 30 }],
+		1520: [{ label: "Strength", min: 0, max: 50 }, { label: "Time (s)", min: 0, max: 30 }],
+		1913: [{ label: "Zoom (x)", min: 0.3, max: 4 }, { label: "Time (s)", min: 0, max: 30 }],
+		2066: [{ label: "Gravity (negative = up)", min: -10, max: 10 }],
+		1935: [{ label: "Speed (x)", min: 0.1, max: 4 }],
+		1912: [{ label: "Second group", min: 0, max: 999 }],
+		1347: [{ label: "Follow group ID", min: 0, max: 999 }, { label: "Move time (s)", min: 0, max: 99 }, { label: "X mod", min: -100, max: 100 }, { label: "Y mod", min: -100, max: 100 }],
+		1814: [{ label: "Move time (s)", min: 0, max: 99 }, { label: "Speed", min: -100, max: 100 }, { label: "Delay (s)", min: 0, max: 99 }, { label: "Offset", min: -9999, max: 9999 }, { label: "Max speed", min: 0, max: 100 }],
+		1916: [{ label: "Offset X (10 = 1 block)", min: -9999, max: 9999 }, { label: "Offset Y (10 = 1 block)", min: -9999, max: 9999 }, { label: "Move time (s)", min: 0, max: 99 }],
+	}
+	$: exactFields = EXACT[id] ?? []
+	$: packedDefaults = id === 901
+		? [(dir === 2 ? -1 : dir === 3 ? 1 : 0) * DISTS[dist], (dir === 0 ? 1 : dir === 1 ? -1 : 0) * DISTS[dist], TIMES[time]]
+		: id === 1007 ? [alpha / 10, FADES[fade]]
+		: id === 1268 ? [DELAYS[speed % 10]]
+		: id === 1006 ? [PULSE_TIMES[pulseTime]]
+		: id === 1346 ? [90, 1]
+		: id === 2067 ? [1.5, 1]
+		: id === 1520 ? [3, 1]
+		: id === 1913 ? [1.5, 1]
+		: id === 2066 ? [1]
+		: id === 1935 ? [0.5]
+		: id === 1912 ? [0]
+		: id === 1347 ? [0, 0, 1, 1]
+		: id === 1814 ? [0, 1, 0, 0, 0]
+		: id === 1916 ? [0, 0, 0]
+		: [COLOUR_FADES[speed % 10]]
+	$: exactValues = trig ? trig.split(",").map((x) => parseFloat(x)) : packedDefaults
+	const setExact = (index: number, raw: number) => {
+		const field = exactFields[index]
+		const next = exactFields.map((_, i) => (i === index ? Math.max(field.min, Math.min(field.max, Number.isFinite(raw) ? raw : 0)) : Number.isFinite(exactValues[i]) ? exactValues[i] : packedDefaults[i]))
+		trig = next.map((x) => String(Math.round(x * 100) / 100)).join(",")
+		dispatch("change", { mode, speed, trig })
+	}
+	onMount(() => {
+		if (id === 1007 && !trig && !speed) {
+			trig = "1,0.5"
+			dispatch("change", { mode, speed, trig })
+		}
+	})
+	$: ChoiceRows = id === 901 ? [
+			{ label: "Direction", names: DIRS, current: dir, apply: (i: number) => set(mode, i + 4 * dist + 20 * time) },
+			{ label: "Distance", names: DISTS.map(String), current: dist, apply: (i: number) => set(mode, dir + 4 * i + 20 * time) },
+			{ label: "Time", names: TIMES.map(String), current: time, apply: (i: number) => set(mode, dir + 4 * dist + 20 * i) },
+		]
+		: id === 1049 ? [{ label: "State", names: ["On", "Off"], current: speed ? 0 : 1, apply: (i: number) => set(mode, i === 0 ? 1 : 0) }]
+		: id === 1006 ? [{ label: "Colour", names: COLOURS, current: colour, apply: (i: number) => set(mode, i + 10 * pulseTime) }]
+		: id === 899 ? [{ label: "Changes", names: ["Background", "Ground"], current: mode, apply: (i: number) => set(i, speed) }]
+		: []
+	$: GenericValue = !exactFields.length && !ChoiceRows.length && !isColour
+	$: DialogHeight = 230 + (hasGroup ? 150 : 0) + ChoiceRows.length * 100 + exactFields.length * 125 + (GenericValue ? 120 : 0) + (known ? 0 : 60)
+	const HELP = [[{ text: "Set the options of this trigger." }], [{ text: "Group ID", color: "#ffff00" }, { text: " is the group of objects it affects." }]]
+</script>
+
+<GDDialog title={title} width={760} height={DialogHeight} helpLines={HELP} on:close>
+	<div class="stack">
+		{#if hasGroup}
+			<div class="block"><GDText font="gold" text="Group ID" size={38} /><GDGroupId value={mode} on:change={(e) => setGroup(e.detail)} /></div>
+		{/if}
+		{#each ChoiceRows as row}
+			<div class="block">
+				<GDText font="gold" text={row.label} size={30} />
+				<div class="choices">
+					{#each row.names as name, i}<GDButton color={row.current === i ? "green" : "purple"} label={name} textSize={18} on:click={() => row.apply(i)} />{/each}
+				</div>
+			</div>
+		{/each}
+		{#each exactFields as field, index}
+			<div class="vfield">
+				<div class="vhead">
+					<GDText font="gold" text={field.label.replace(/ \(.*\)/, "")} size={30} />
+					<input class="num" type="number" step="0.05" min={field.min} max={field.max} value={exactValues[index] ?? 0} on:change={(e) => setExact(index, +e.currentTarget.value)} />
+				</div>
+				<div class="vbar"><GDSlider height={26} value={(Math.max(field.min, Math.min(field.max, exactValues[index] ?? 0)) - field.min) / (field.max - field.min)} on:input={(e) => setExact(index, Math.round((field.min + e.detail * (field.max - field.min)) * 100) / 100)} /></div>
+			</div>
+		{/each}
+		{#if GenericValue}
+			<div class="block"><GDText font="gold" text="Value" size={30} /><GDGroupId value={speed} max={99} on:change={(e) => set(mode, clamp(e.detail, 99))} /></div>
+		{/if}
+		{#if !known}
+			<div class="note">Saved with the level. The playtest does not run this trigger yet.</div>
+		{/if}
+	</div>
+</GDDialog>
+
+<style>
+	.stack {
+		position: absolute;
+		left: 40px;
+		right: 40px;
+		top: 100px;
+		display: flex;
+		flex-direction: column;
+		gap: 22px;
+		align-items: center;
+	}
+	.block {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+	}
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		justify-content: center;
+	}
+	.field {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		width: 100%;
+	}
+	.name {
+		width: 230px;
+		color: #fff;
+		font-family: ChatFont, Helvetica, Arial, sans-serif;
+		font-size: 24px;
+	}
+	.num {
+		width: 118px;
+		height: 50px;
+		box-sizing: border-box;
+		background: rgba(0, 0, 0, 0.43);
+		border: 0;
+		border-radius: 10px;
+		color: #fff;
+		font-family: Pusab, sans-serif;
+		font-size: 26px;
+		text-align: center;
+	}
+	.bar {
+		width: 200px;
+	}
+	.vfield {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+	}
+	.vhead {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+	}
+	.vbar {
+		width: 380px;
+	}
+	.note {
+		color: #fff;
+		font-family: chatFont, sans-serif;
+		font-size: 22px;
+		text-align: center;
+	}
+	input[type="number"] {
+		-moz-appearance: textfield;
+		appearance: textfield;
+	}
+	input[type="number"]::-webkit-outer-spin-button,
+	input[type="number"]::-webkit-inner-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+</style>
