@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.1",
+        date: "Dec 16, 2026",
+        title: "Login fix",
+        changes: ["Logging in with your Geometry Dash account now uses a new server, so it should fail less often."],
+    },
+    {
         version: "2.0.0",
         date: "Dec 16, 2026",
         title: "New editor tools & triggers",

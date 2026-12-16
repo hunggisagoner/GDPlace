@@ -38,6 +38,6 @@
     "PLACE_TIMER": "300",
     "DELETE_TIMER": "300",
     "CHUNK_OBJECT_LIMIT": "1500",
-    "GD_SERVER": "https://www.boomlings.com/database"
+    "GD_SERVER": "https://gd-proxy-blue.vercel.app/api/gd,https://www.boomlings.com/database"
   }
 }
