@@ -921,7 +921,7 @@ async function updateBatch(req, env, ctx) {
     const oldP = row.data.split(";");
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder. A transform edit may change fields 1..5 (position, rotation, flip, scale); id, z order and every other field stay as stored.
-    const fixedFrom = w.props ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20];
+    const fixedFrom = w.props ? [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20];
     if (
       oldP.length < 13 || oldP.length > 21 ||
       fixedFrom.some((i) => (oldP[i] ?? "0") !== (newP[i] ?? "0"))

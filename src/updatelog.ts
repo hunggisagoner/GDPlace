@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.3",
+        date: "Dec 16, 2026",
+        title: "Z Order",
+        changes: ["Edit Group now has a Z Order setting."],
+    },
+    {
         version: "2.0.2",
         date: "Dec 16, 2026",
         title: "New update window",

@@ -8,8 +8,9 @@
 	export let editorLayer = 0
 	export let group = 0
 	export let zLayer = 0
+	export let zOrder = 0
 
-	const dispatch = createEventDispatcher<{ change: { editorLayer: number; group: number; zLayer: number }; close: void }>()
+	const dispatch = createEventDispatcher<{ change: { editorLayer: number; group: number; zLayer: number; zOrder: number }; close: void }>()
 	const Z_LAYERS = [
 		{ label: "B4", value: -3 },
 		{ label: "B3", value: -2 },
@@ -19,7 +20,7 @@
 		{ label: "T2", value: 2 },
 		{ label: "T3", value: 3 },
 	]
-	const Emit = () => dispatch("change", { editorLayer, group, zLayer })
+	const Emit = () => dispatch("change", { editorLayer, group, zLayer, zOrder })
 	const HELP = [
 		[{ text: "Editor L", color: "#40ff40" }, { text: " chooses the editor layer the object belongs to." }],
 		[{ text: "Group ID", color: "#ffff00" }, { text: " is the group the object is part of; triggers target it." }],
@@ -33,6 +34,8 @@
 	<div class="at" style="left: 630px; top: 120px"><GDText font="gold" text="Add Group ID" size={30} /></div>
 	<div class="at" style="left: 630px; top: 176px"><GDGroupId value={group} on:change={(e) => { group = e.detail; Emit() }} /></div>
 	<div class="at" style="left: 420px; top: 300px"><GDText font="gold" text="Z Layer" size={30} /></div>
+	<div class="at" style="left: 420px; top: 470px"><GDText font="gold" text="Z Order" size={30} /></div>
+	<div class="at" style="left: 420px; top: 526px"><GDGroupId value={Math.max(0, zOrder)} max={121} on:change={(e) => { zOrder = e.detail; Emit() }} /></div>
 	<div class="zrow">
 		{#each Z_LAYERS as Layer}
 			<GDButton color={zLayer === Layer.value ? "green" : "purple"} label={Layer.label} on:click={() => { zLayer = Layer.value; Emit() }} />

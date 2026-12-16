@@ -2789,7 +2789,8 @@
             editorLayer={colorObj.editorLayer}
             group={colorObj.group}
             zLayer={colorObj.zLayer}
-            on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer }, true)}
+            zOrder={colorObj.zOrder}
+            on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer; o.zOrder = e.detail.zOrder }, true)}
             on:close={() => (groupPopupOpen = false)}
         />
     {/if}
