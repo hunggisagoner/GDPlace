@@ -17,6 +17,7 @@
 
     const openLog = () => {
         isOpen = true
+        page = 0
         seen = latest
         try {
             localStorage.setItem(SEEN_KEY, latest)
@@ -25,11 +26,18 @@
     const closeLog = () => {
         isOpen = false
     }
+    let page = 0
+    $: entry = UPDATE_LOG[page]
+    const turnPage = (direction: number) => {
+        page = (page + direction + UPDATE_LOG.length) % UPDATE_LOG.length
+    }
 </script>
 
 <svelte:window
     on:keydown={(e) => {
         if (e.key === "Escape") isOpen = false
+        else if (isOpen && e.key === "ArrowLeft") turnPage(-1)
+        else if (isOpen && e.key === "ArrowRight") turnPage(1)
     }}
 />
 
@@ -50,44 +58,47 @@
         {#if isOpen}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <div class="overlay" on:click|self={closeLog}>
-                <GDPanel variant="blue" fit={false} width="min(560px, 100%)">
-                    <div class="panel">
-                        <div class="title">
-                            <GDText font="gold" text="Update Log" size={38} />
-                        </div>
+                <div class="news">
+                    <div class="frame"></div>
+                    <img class="deco tl" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
+                    <img class="deco tr" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
+                    <img class="deco bl" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
+                    <img class="deco br" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
 
-                        <div class="list">
-                            {#each UPDATE_LOG as entry, i}
-                                <section class="entry">
-                                    <div class="head">
-                                        <GDText font="gold" text={`v${entry.version}`} size={30} />
-                                        {#if i === 0}
-                                            <span class="new">Latest</span>
-                                        {/if}
-                                    </div>
-                                    <div class="sub">
-                                        <span class="entry_title">{entry.title}</span>
-                                        <span class="entry_date">{entry.date}</span>
-                                    </div>
-                                    <ul>
-                                        {#each entry.changes as change}
-                                            <li>{change}</li>
-                                        {/each}
-                                    </ul>
-                                </section>
-                            {/each}
-                        </div>
+                    <div class="title"><GDText font="gold" text="News" size={52} /></div>
+                    <div class="pager"><GDText font="gold" text={`${page + 1} of ${UPDATE_LOG.length}`} size={26} /></div>
 
-                        <div class="close">
-                            <GDButton
-                                label="Close"
-                                color="green"
-                                width={160}
-                                on:click={closeLog}
-                            />
-                        </div>
+                    <button class="close_x invis_button" aria-label="Close" on:click={closeLog}>
+                        <img draggable="false" src="/ui/panel/GJ_closeBtn_001.png" alt="" />
+                    </button>
+
+                    {#if UPDATE_LOG.length > 1}
+                        <button class="arrow prev invis_button" aria-label="Newer" on:click={() => turnPage(-1)}>
+                            <img draggable="false" src="/ui/panel/GJ_arrow_01_001.png" alt="" />
+                        </button>
+                        <button class="arrow next invis_button" aria-label="Older" on:click={() => turnPage(1)}>
+                            <img draggable="false" src="/ui/panel/GJ_arrow_01_001.png" alt="" />
+                        </button>
+                    {/if}
+
+                    <div class="box">
+                        {#key page}
+                            <div class="scroll">
+                                <div class="date_row">
+                                    <GDText font="gold" text={entry.date} size={25} />
+                                    {#if page === 0}
+                                        <span class="new">Latest</span>
+                                    {/if}
+                                </div>
+                                <div class="entry_title">{entry.title}</div>
+                                <div class="version">v{entry.version}</div>
+                                {#each entry.changes as change}
+                                    <p class="note">{change}</p>
+                                {/each}
+                            </div>
+                        {/key}
                     </div>
-                </GDPanel>
+                </div>
             </div>
         {/if}
     </div>
@@ -125,115 +136,157 @@
         box-sizing: border-box;
         overflow: hidden;
         z-index: 60;
-        background: transparent;
+        background: rgba(0, 0, 0, 0.39);
         display: flex;
         justify-content: center;
         align-items: center;
         padding: 12px;
     }
-    @media (max-width: 640px) {
-        .overlay {
-            padding: 0;
-        }
-    }
 
-    .panel {
-        width: 100%;
-        padding: 4px 0 8px;
+    .news {
+        position: relative;
+        width: min(900px, calc(100vw - 120px));
+        height: min(550px, calc(100dvh - 24px));
+    }
+    .frame {
+        position: absolute;
+        inset: 0;
+        border: 26px solid transparent;
+        border-image: url(/ui/panel/GJ_square01.png) 52 fill / 26px stretch;
         box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
+    }
+    .deco {
+        position: absolute;
+        width: 48px;
+        height: 48px;
+        pointer-events: none;
+    }
+    .deco.tl {
+        left: 0;
+        top: 0;
+        transform: scaleY(-1);
+    }
+    .deco.tr {
+        right: 0;
+        top: 0;
+        transform: scale(-1, -1);
+    }
+    .deco.bl {
+        left: 0;
+        bottom: 0;
+    }
+    .deco.br {
+        right: 0;
+        bottom: 0;
+        transform: scaleX(-1);
     }
     .title {
-        padding-top: 4px;
+        position: absolute;
+        left: 50%;
+        top: 42px;
+        transform: translate(-50%, -50%);
     }
-    .list {
+    .pager {
+        position: absolute;
+        right: 90px;
+        top: 62px;
+        transform: translateY(-50%);
+    }
+    .close_x {
+        position: absolute;
+        left: 20px;
+        top: 20px;
+        width: 44px;
+        transform: translate(-50%, -50%);
+    }
+    .close_x img {
+        display: block;
         width: 100%;
-        max-height: min(52vh, 440px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        padding: 0 16px;
+    }
+    .arrow {
+        position: absolute;
+        top: 50%;
+        width: 40px;
+        transform: translateY(-50%);
+    }
+    .arrow img {
+        display: block;
+        width: 100%;
+    }
+    .arrow.prev {
+        left: -52px;
+    }
+    .arrow.next {
+        right: -52px;
+    }
+    .arrow.next img {
+        transform: scaleX(-1);
+    }
+    .box {
+        position: absolute;
+        left: 80px;
+        right: 80px;
+        top: 90px;
+        bottom: 22px;
         box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+        background: #844022;
+        border: 4px solid #8c3b15;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    .scroll {
+        height: 100%;
+        box-sizing: border-box;
+        overflow-y: auto;
+        padding: 22px 44px 20px 30px;
+        scrollbar-width: thin;
+        scrollbar-color: #ffffff38 transparent;
         touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
     }
-    .entry {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-    .entry + .entry {
-        padding-top: 14px;
-        border-top: 2px solid #ffffff22;
-    }
-    .head {
+    .date_row {
         display: flex;
         align-items: center;
-        gap: 10px;
-    }
-    .new {
-        padding: 2px 8px 1px;
-        border: 2px solid #000;
-        border-radius: 9px;
-        background: #5bd62f;
-        color: #fff;
-        font: 13px/1.2 Pusab, ChatFont, sans-serif;
-        -webkit-text-stroke: 0.8px #000;
-        paint-order: stroke fill;
-    }
-    .sub {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 4px 12px;
-        font-family: ChatFont, Cabin, sans-serif;
-        text-shadow: 0 1px 2px #000;
+        gap: 12px;
     }
     .entry_title {
+        margin-top: 18px;
         color: #fff;
-        font-size: 17px;
+        font: 34px/1.15 Pusab, ChatFont, sans-serif;
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
     }
-    .entry_date {
+    .version {
+        margin-top: 6px;
         color: #ffffffaa;
-        font-size: 14px;
+        font: 18px ChatFont, Cabin, sans-serif;
     }
-    ul {
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-top: 4px;
-    }
-    /* the bullet is an inline box inside the first line, so it follows the text itself (not a guessed offset) */
-    li {
-        padding-left: 18px;
-        text-indent: -18px;
+    .note {
+        margin: 16px 0 0;
         color: #fff;
-        font-family: ChatFont, Cabin, sans-serif;
-        font-size: 16px;
-        line-height: 1.35;
-        text-shadow: 0 1px 2px #000;
+        font: 20px/1.4 ChatFont, Cabin, sans-serif;
     }
-    li::before {
-        content: "";
-        display: inline-block;
-        box-sizing: border-box;
-        width: 8px;
-        height: 8px;
-        margin-right: 10px;
-        vertical-align: middle;
-        position: relative;
-        top: -1px;
-        background: #ffd21f;
-        border: 1.5px solid #000;
-        transform: rotate(45deg);
+
+    @property --rainbow-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
     }
-    .close {
-        padding-bottom: 4px;
+    .new {
+        --rainbow-angle: 0deg;
+        padding: 2px 10px 1px;
+        border: 2px solid #000;
+        border-radius: 9px;
+        background: conic-gradient(from var(--rainbow-angle), #ff3b3b, #ffd21f, #5bd62f, #26d7ff, #4a5cff, #d34aff, #ff3b3b);
+        color: #fff;
+        font: 14px/1.2 Pusab, ChatFont, sans-serif;
+        -webkit-text-stroke: 0.8px #000;
+        paint-order: stroke fill;
+        animation: rainbow_spin 3s linear infinite;
+    }
+    @keyframes rainbow_spin {
+        to {
+            --rainbow-angle: 360deg;
+        }
     }
 </style>

@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.2",
+        date: "Dec 16, 2026",
+        title: "New update window",
+        changes: ["The update log is now a News window with a new icon, and the Latest tag has a spinning rainbow."],
+    },
+    {
         version: "2.0.1",
         date: "Dec 16, 2026",
         title: "Login fix",
