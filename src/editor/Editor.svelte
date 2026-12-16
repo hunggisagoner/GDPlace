@@ -376,7 +376,7 @@
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     // ---- GD-style Transform tab ----
     let moveStep = 30
-    let moveIndex = 2
+    let moveIndex = 1
     // (units per press) 9 presets: chevrons = big steps, outlined = medium, yellow = fine
     const MOVE_STEPS = [
         { units: 150, icon: "edit_upBtn3", scale: 0.75, label: "5" },
@@ -385,9 +385,9 @@
         { units: 15, icon: "edit_upBtn5", scale: 0.8, label: "1/2" },
         { units: 7.5, icon: "edit_upBtn5", scale: 0.65, label: "1/4" },
         { units: 3.75, icon: "edit_upBtn5", scale: 0.5, label: "1/8" },
-        { units: 60, icon: "edit_upBtn5", scale: 0.8, label: "2", fine: true },
-        { units: 15, icon: "edit_upBtn5", scale: 0.65, label: "0.5", fine: true },
-        { units: 3, icon: "edit_upBtn5", scale: 0.5, label: "0.1", fine: true },
+        { units: 60, icon: "edit_upBtn", scale: 0.8, label: "2", fine: true },
+        { units: 15, icon: "edit_upBtn", scale: 0.65, label: "0.5", fine: true },
+        { units: 3, icon: "edit_upBtn", scale: 0.5, label: "0.1", fine: true },
     ]
     const stepLabel = (u: number) => String(Math.round((u / 30) * 100) / 100)
     const applyEdit = (cb: ((o: GDObject) => void) | null, PropsOnly = false) => {
@@ -2486,9 +2486,6 @@
                         {/each}
                     </div>
                     <div class="objects_grid_container build_objects_grid">
-                        <div class="page_dots" use:trayDots>
-                            {#each Array(Math.min(trayPages, 24)) as _, i}<span class="page_dot" class:on={i === trayPage} />{/each}
-                        </div>
                         <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <div
@@ -2578,7 +2575,7 @@
                                     <div class="ge_steps">
                                         {#each MOVE_STEPS as st, StepIndex}
                                             <button class="ge_tile gray invis_button wiggle_button" class:sel={moveIndex === StepIndex} title={"Move step: " + (st.label ?? stepLabel(st.units)) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + (st.label ?? stepLabel(st.units))} on:click={() => { moveStep = st.units; moveIndex = StepIndex }}>
-                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
+                                                <img class:yellow_arrow={st.fine} draggable="false" src={"/gd/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
                                             </button>
                                         {/each}
                                     </div>
@@ -4893,6 +4890,7 @@
     .ge_tile.gray.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
+    .ge_tile img.yellow_arrow { filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15); }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
     .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(206 * var(--u)); padding-right: calc(206 * var(--u)); box-sizing: border-box; }
