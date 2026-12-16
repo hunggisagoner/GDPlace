@@ -9,9 +9,6 @@ export class GdColor {
         public opacity: number
     ) {}
     toDatabaseString() {
-        if (this.HasExtendedFields()) {
-            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags}`
-        }
         return `${this.hex};${this.blending ? 1 : 0};${this.opacity}`
     }
     static fromDatabaseString(str: string) {
@@ -73,6 +70,9 @@ export class GDObject {
     }
 
     toDatabaseString() {
+        if (this.HasExtendedFields()) {
+            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags}`
+        }
         return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${
             this.flip ? 1 : 0
         };${this.scale};${

@@ -957,6 +957,7 @@
         if (!n) return
         n.clearMulti()
         n.deselectObject()
+        if (n.pendingObjects.length && !placeButtonDisabled) cancelPending()
         if (currentMenu !== EditorMenu.Delete) setSelectedObject(0)
         syncMulti()
     }

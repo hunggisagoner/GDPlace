@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.5",
+        date: "Dec 16, 2026",
+        title: "Placement fixes",
+        changes: ["Fixed an error that stopped blocks from being placed.", "Deselect now also clears every block you have lined up before pressing Place."],
+    },
+    {
         version: "2.0.4",
         date: "Dec 16, 2026",
         title: "News window",
