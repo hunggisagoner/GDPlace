@@ -17,5 +17,18 @@
 			"Bash(wrangler * --remote*)",
 			"Bash(npx wrangler * --remote*)"
 		]
+	},
+	"extraKnownMarketplaces": {
+		"trailofbits": {
+			"source": {
+				"source": "github",
+				"repo": "trailofbits/skills"
+			}
+		}
+	},
+	"enabledPlugins": {
+		"sharp-edges@trailofbits": true,
+		"differential-review@trailofbits": true,
+		"insecure-defaults@trailofbits": true
 	}
 }
