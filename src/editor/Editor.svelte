@@ -385,9 +385,9 @@
         { units: 15, icon: "edit_upBtn5", scale: 0.8, label: "1/2" },
         { units: 7.5, icon: "edit_upBtn5", scale: 0.65, label: "1/4" },
         { units: 3.75, icon: "edit_upBtn5", scale: 0.5, label: "1/8" },
-        { units: 60, icon: "edit_upBtn", scale: 0.8, label: "2", fine: true },
-        { units: 15, icon: "edit_upBtn", scale: 0.65, label: "0.5", fine: true },
-        { units: 3, icon: "edit_upBtn", scale: 0.5, label: "0.1", fine: true },
+        { units: 60, icon: "edit_upBtn_yellow", scale: 0.8, label: "2", fine: true },
+        { units: 15, icon: "edit_upBtn_yellow", scale: 0.65, label: "0.5", fine: true },
+        { units: 3, icon: "edit_upBtn_yellow", scale: 0.5, label: "0.1", fine: true },
     ]
     const stepLabel = (u: number) => String(Math.round((u / 30) * 100) / 100)
     const applyEdit = (cb: ((o: GDObject) => void) | null, PropsOnly = false) => {
@@ -1098,15 +1098,22 @@
     $: ActiveIsOrb = ORB_OBJECT_IDS.includes(ActiveObjectId)
     $: ActiveIsPortal = PORTAL_OBJECT_IDS.includes(ActiveObjectId)
     $: ActiveIsTrigger = OBJECT_SETTINGS.find((x) => x.id === ActiveObjectId)?.category === "triggers" || [29, 30, 31, 900].includes(ActiveObjectId)
+    let TriggerTarget: GDObject | null = null
+    $: {
+        rev, selId, multiCount, pendingObjectCount, triggerOpen, startPosOpen
+        TriggerTarget = pixiApp?.editorNode?.objectPreview ?? colorObj
+    }
+    const ChangeTrigger = (Detail: { mode: number; speed: number; trig: string }) =>
+        applyEdit((o) => {
+            o.startMode = Detail.mode
+            o.startSpeed = Detail.speed
+            o.trig = Detail.trig
+        }, true)
     const EditObjectClick = () => {
         if (!ToolActive) return
         if (ActiveIsPortal) flagPopup = "portal"
         else if (!ActiveIsTrigger) objectOptionsOpen = true
         else {
-            if (!pixiApp?.editorNode?.objectPreview) {
-                toast.push("Pick the trigger from the build menu to edit its options before placing it.", toastErrorTheme)
-                return
-            }
             if (ActiveObjectId === 31) startPosOpen = true
             else triggerOpen = true
         }
@@ -2575,7 +2582,7 @@
                                     <div class="ge_steps">
                                         {#each MOVE_STEPS as st, StepIndex}
                                             <button class="ge_tile gray invis_button wiggle_button" class:sel={moveIndex === StepIndex} title={"Move step: " + (st.label ?? stepLabel(st.units)) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + (st.label ?? stepLabel(st.units))} on:click={() => { moveStep = st.units; moveIndex = StepIndex }}>
-                                                <img class:yellow_arrow={st.fine} draggable="false" src={"/gd/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
+                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
                                             </button>
                                         {/each}
                                     </div>
@@ -2676,76 +2683,43 @@
     {#if levelSettingsOpen && isAdminUser}
         <LevelSettingsPopup on:close={() => (levelSettingsOpen = false)} />
     {/if}
-    {#if triggerOpen && triggerSelected && pixiApp.editorNode?.objectPreview}
-        {#if pixiApp.editorNode.objectPreview.id === 901}
+    {#if triggerOpen && TriggerTarget}
+        {#if TriggerTarget.id === 901}
             <MoveTriggerPopup
-                mode={pixiApp.editorNode.objectPreview.startMode}
-                speed={pixiApp.editorNode.objectPreview.startSpeed}
-                trig={pixiApp.editorNode.objectPreview.trig}
-                on:change={(e) => {
-                    const o = pixiApp.editorNode.objectPreview
-                    if (!o) return
-                    o.startMode = e.detail.mode
-                    o.startSpeed = e.detail.speed
-                    o.trig = e.detail.trig
-                    pixiApp.editorNode.updateObjectPreview()
-                }}
+                mode={TriggerTarget.startMode}
+                speed={TriggerTarget.startSpeed}
+                trig={TriggerTarget.trig}
+                on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
-        {:else if pixiApp.editorNode.objectPreview.id === 1268 || pixiApp.editorNode.objectPreview.id === 1049}
+        {:else if TriggerTarget.id === 1268 || TriggerTarget.id === 1049}
             <svelte:component
-                this={pixiApp.editorNode.objectPreview.id === 1268 ? SpawnTriggerPopup : ToggleTriggerPopup}
-                mode={pixiApp.editorNode.objectPreview.startMode}
-                speed={pixiApp.editorNode.objectPreview.startSpeed}
-                trig={pixiApp.editorNode.objectPreview.trig}
+                this={TriggerTarget.id === 1268 ? SpawnTriggerPopup : ToggleTriggerPopup}
+                mode={TriggerTarget.startMode}
+                speed={TriggerTarget.startSpeed}
+                trig={TriggerTarget.trig}
                 freeGroup={nextFreeGroup}
-                on:change={(e) => {
-                    const o = pixiApp.editorNode.objectPreview
-                    if (!o) return
-                    o.startMode = e.detail.mode
-                    o.startSpeed = e.detail.speed
-                    o.trig = e.detail.trig
-                    pixiApp.editorNode.updateObjectPreview()
-                }}
+                on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
-        {:else if [899, 29, 30, 900].includes(pixiApp.editorNode.objectPreview.id)}
+        {:else if [899, 29, 30, 900].includes(TriggerTarget.id)}
             <ColourTriggerPopup
-                id={pixiApp.editorNode.objectPreview.id}
-                mode={pixiApp.editorNode.objectPreview.startMode}
-                speed={pixiApp.editorNode.objectPreview.startSpeed}
-                trig={pixiApp.editorNode.objectPreview.trig}
-                hex={pixiApp.editorNode.objectPreview.mainColor.hex}
-                on:colour={(e) => {
-                    const o = pixiApp.editorNode.objectPreview
-                    if (!o) return
-                    o.mainColor.hex = e.detail
-                    pixiApp.editorNode.updateObjectPreview()
-                }}
-                on:change={(e) => {
-                    const o = pixiApp.editorNode.objectPreview
-                    if (!o) return
-                    o.startMode = e.detail.mode
-                    o.startSpeed = e.detail.speed
-                    o.trig = e.detail.trig
-                    pixiApp.editorNode.updateObjectPreview()
-                }}
+                id={TriggerTarget.id}
+                mode={TriggerTarget.startMode}
+                speed={TriggerTarget.startSpeed}
+                trig={TriggerTarget.trig}
+                hex={TriggerTarget.mainColor.hex}
+                on:colour={(e) => applyColorEdit((o) => { o.mainColor.hex = e.detail })}
+                on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
         {:else}
             <TriggerPopup
-                id={pixiApp.editorNode.objectPreview.id}
-                mode={pixiApp.editorNode.objectPreview.startMode}
-                speed={pixiApp.editorNode.objectPreview.startSpeed}
-                trig={pixiApp.editorNode.objectPreview.trig}
-                on:change={(e) => {
-                    const o = pixiApp.editorNode.objectPreview
-                    if (!o) return
-                    o.startMode = e.detail.mode
-                    o.startSpeed = e.detail.speed
-                    o.trig = e.detail.trig
-                    pixiApp.editorNode.updateObjectPreview()
-                }}
+                id={TriggerTarget.id}
+                mode={TriggerTarget.startMode}
+                speed={TriggerTarget.startSpeed}
+                trig={TriggerTarget.trig}
+                on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
         {/if}
@@ -2792,19 +2766,12 @@
             on:close={() => (groupPopupOpen = false)}
         />
     {/if}
-    {#if startPosOpen && pixiApp.editorNode?.objectPreview?.id === 31}
+    {#if startPosOpen && TriggerTarget?.id === 31}
         <StartPosPopup
-            mode={pixiApp.editorNode.objectPreview.startMode}
-            speed={pixiApp.editorNode.objectPreview.startSpeed}
-            trig={pixiApp.editorNode.objectPreview.trig}
-            on:change={(e) => {
-                const o = pixiApp.editorNode.objectPreview
-                if (!o) return
-                o.startMode = e.detail.mode
-                o.startSpeed = e.detail.speed
-                o.trig = e.detail.trig
-                pixiApp.editorNode.updateObjectPreview()
-            }}
+            mode={TriggerTarget.startMode}
+            speed={TriggerTarget.startSpeed}
+            trig={TriggerTarget.trig}
+            on:change={(e) => ChangeTrigger(e.detail)}
             on:close={() => (startPosOpen = false)}
         />
     {/if}
@@ -4817,14 +4784,15 @@
         display: none;
         position: fixed;
         z-index: 8;
-        left: calc(100 * var(--u));
-        top: calc(355 * var(--u));
-        width: calc(40 * var(--u));
-        height: calc(40 * var(--u));
+        left: calc(86 * var(--u));
+        top: calc(274 * var(--u));
+        width: calc(52 * var(--u));
+        height: calc(52 * var(--u));
         padding: 0;
         background: none;
         border: 0;
-        opacity: 0.55;
+        opacity: 0.9;
+        animation: ui_from_left 1s cubic-bezier(0.19, 1, 0.22, 1) 0.1s backwards;
     }
     .fs_btn img { width: 100%; height: 100%; object-fit: contain; }
     @media (pointer: coarse) {
@@ -4890,7 +4858,6 @@
     .ge_tile.gray.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
-    .ge_tile img.yellow_arrow { filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15); }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
     .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(206 * var(--u)); padding-right: calc(206 * var(--u)); box-sizing: border-box; }

@@ -500,6 +500,18 @@
         text-overflow: ellipsis;
         -webkit-filter: drop-shadow(1px 1px 3px rgba(0, 0, 0, 0.6));
         filter: drop-shadow(1px 1px 3px rgba(0, 0, 0, 0.6));
+        animation: name_from_top 1s cubic-bezier(0.19, 1, 0.22, 1) 0.15s backwards;
+    }
+    @keyframes name_from_top {
+        from {
+            transform: translateY(calc(-150 * var(--u))) scale(1.25);
+            opacity: 0;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .username_display {
+            animation: none;
+        }
     }
 
     .username_display.with_admin { right: calc(269 * var(--u)); }

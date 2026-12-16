@@ -176,6 +176,60 @@ export class Playtest {
 			this.hbSpin.lineStyle(1.5, 0xb30001, 1).drawCircle(0, 0, h).drawRect(-h, -h, h * 2, h * 2)
 		}
 	}
+	private ObjectHitboxes: PIXI.Graphics | null = null
+	private DrawObjectHitboxes() {
+		if (!this.fx) return
+		if (!settings.showHitboxes?.enabled) {
+			if (this.ObjectHitboxes) {
+				this.ObjectHitboxes.destroy()
+				this.ObjectHitboxes = null
+			}
+			return
+		}
+		if (!this.ObjectHitboxes) {
+			this.ObjectHitboxes = new PIXI.Graphics()
+			this.ObjectHitboxes.zIndex = 900
+			this.fx.addChild(this.ObjectHitboxes)
+		}
+		const Canvas = this.ObjectHitboxes
+		Canvas.clear()
+		for (const Thing of this.near()) {
+			const Colour = Thing.kind === "hazard" ? 0x0000ff : Thing.kind === "solid" ? 0xff0000 : Thing.kind === "special" ? 0x00ff00 : 0xff8800
+			Canvas.lineStyle(1.5, Colour, 1).beginFill(Colour, 0.15)
+			if (Thing.r) Canvas.drawCircle(Thing.cx, Thing.cy, Thing.r)
+			else {
+				const Cosine = Math.cos(Thing.rot), Sine = Math.sin(Thing.rot)
+				const Corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([SignX, SignY]) => {
+					const LocalX = (SignX * Thing.w) / 2, LocalY = (SignY * Thing.h) / 2
+					return [Thing.cx + LocalX * Cosine - LocalY * Sine, Thing.cy + LocalX * Sine + LocalY * Cosine]
+				})
+				Canvas.drawPolygon(Corners)
+			}
+			Canvas.endFill()
+		}
+	}
+	private ActivationColours: Record<number, number> = { 35: 0xffff00, 36: 0xffff00, 140: 0xff55cc, 141: 0xff55cc, 1332: 0xff3030, 1333: 0xff3030, 67: 0x3fa9ff, 84: 0x3fa9ff, 1022: 0x40ff40, 1704: 0x40ff40, 1751: 0xff55cc, 1330: 0xb0b0b0 }
+	private ActivationBurst(Source: Box) {
+		if (!this.fx) return
+		const Colour = this.ActivationColours[Source.id] ?? 0xffffff
+		const IsPad = PAD_IDS.has(Source.id) || FLIP_PADS.has(Source.id)
+		const Count = IsPad ? 12 : 18
+		for (let Index = 0; Index < Count; Index++) {
+			const Angle = IsPad ? Math.PI / 2 + (Math.random() - 0.5) * 1.6 : (Index / Count) * Math.PI * 2
+			const Speed = IsPad ? 70 + Math.random() * 110 : 60 + Math.random() * 60
+			const Direction = IsPad ? Math.sign(this.gdir) || 1 : 1
+			this.bit(Source.cx, Source.cy + (IsPad ? 2 * Direction : 0), Math.cos(Angle) * Speed, Math.sin(Angle) * Speed * Direction, 4 + Math.random() * 5, 0.35 + Math.random() * 0.25, Colour, 0, 0, 0, 0.05)
+		}
+		if (IsPad) return
+		const Ring = new PIXI.Sprite(Playtest.getDot())
+		Ring.anchor.set(0.5)
+		Ring.width = Ring.height = 10
+		Ring.tint = Colour
+		Ring.blendMode = PIXI.BLEND_MODES.ADD
+		Ring.position.set(Source.cx, Source.cy)
+		this.fx.addChild(Ring)
+		this.bits.push({ s: Ring, vx: 0, vy: 0, life: 0.3, max: 0.3, spin: 0, grow: 0, g: 0, s0: Ring.scale.x, endScale: 5 })
+	}
 	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
 	private fx: PIXI.Container | null = null
 	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
@@ -1095,6 +1149,7 @@ export class Playtest {
 				const yS = speedConsts(this.speed).yStart
 				if (PAD_IDS.has(b.id) || FLIP_PADS.has(b.id)) {
 					this.used.add(key)
+					this.ActivationBurst(b)
 					let bump = 1
 					if (b.id === 140) bump = ship ? 0.35 : ufo ? 0.4 : ball || spider ? 0.7 : 0.65
 					else if (b.id === 1332) bump = ship ? (this.mini ? 0.95 : 0.63) : ufo ? (this.mini ? 0.98 : 0.6) : 1.25
@@ -1107,6 +1162,7 @@ export class Playtest {
 					this.onGround = false
 				} else if (edge && (ORB_IDS.has(b.id) || b.id === 84 || b.id === 1022 || b.id === 1330)) {
 					if (!(b as any).multi) this.used.add(key)
+					this.ActivationBurst(b)
 					let base = robot ? 0.9 : 1
 					if (b.id === 141) base = ship ? 0.37 : ufo ? 0.42 : ball ? 0.77 : 0.72
 					else if (b.id === 1333) {
@@ -1128,6 +1184,7 @@ export class Playtest {
 					this.onGround = false
 				} else if (edge && DASH_ORBS.has(b.id)) {
 					if (!(b as any).multi) this.used.add(key)
+					this.ActivationBurst(b)
 					this.dash = 0.28
 				}
 			}
@@ -1341,6 +1398,7 @@ export class Playtest {
 		this.cube.scale.x = k * this.facing // face the way we are moving (also when going backwards)
 		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
 		this.drawHitbox()
+		this.DrawObjectHitboxes()
 		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8 * this.facing
 		else if (m === "wave") this.cube.rotation = Math.atan2(this.vy, this.speed) * this.facing
 		else if (m === "cube") {

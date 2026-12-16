@@ -267,10 +267,10 @@
         font: 20px/1.4 ChatFont, Cabin, sans-serif;
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 700px), (max-height: 500px) {
         .news {
-            width: calc(100vw - 24px);
-            height: min(420px, calc(100dvh - 24px));
+            width: min(540px, 70vw);
+            height: min(300px, 72dvh);
         }
         .frame {
             border-width: 18px;
@@ -299,16 +299,16 @@
             width: 28px;
         }
         .arrow.prev {
-            left: -4px;
+            left: -34px;
         }
         .arrow.next {
-            right: -4px;
+            right: -34px;
         }
         .box {
-            left: 22px;
-            right: 22px;
-            top: 62px;
-            bottom: 18px;
+            left: 20px;
+            right: 20px;
+            top: 54px;
+            bottom: 16px;
             border-width: 3px;
             border-radius: 14px;
         }
@@ -317,14 +317,14 @@
         }
         .entry_title {
             margin-top: 12px;
-            font-size: 24px;
+            font-size: 20px;
         }
         .version {
             font-size: 14px;
         }
         .note {
             margin-top: 10px;
-            font-size: 15px;
+            font-size: 14px;
         }
     }
 

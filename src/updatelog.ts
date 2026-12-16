@@ -10,6 +10,18 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.7",
+        date: "Dec 17, 2026",
+        title: "Triggers, effects & polish",
+        changes: [
+            "Triggers you have already placed or lined up can now be edited with Edit Object.",
+            "Pads and orbs now burst with particles when you hit them in a playtest, and Show Hitboxes also outlines pads, orbs, portals, hazards and blocks.",
+            "Your name and role now slide in at the top, and the Playtest stop and move buttons pop in and out.",
+            "The full screen button on phones is bigger and easier to see, and the News window is smaller on phones.",
+            "The fine move steps use a stronger yellow arrow.",
+        ],
+    },
+    {
         version: "2.0.6",
         date: "Dec 16, 2026",
         title: "Edit tab tweaks",

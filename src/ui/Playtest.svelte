@@ -7,6 +7,19 @@
 	import { currentUserData } from "../backend/auth"
 	import { Playtest, type PlaytestState } from "../editor/playtestRun"
 
+	const PopIn = (_Node: Element, Options: { delay?: number } = {}) => ({
+		delay: Options.delay ?? 0,
+		duration: 450,
+		css: (T: number) => {
+			const Scale = T < 0.3 ? T / 0.3 * 1.25 : T < 0.55 ? 1.25 - (T - 0.3) / 0.25 * 0.37 : T < 0.78 ? 0.88 + (T - 0.55) / 0.23 * 0.18 : 1.06 - (T - 0.78) / 0.22 * 0.06
+			return `transform: scale(${Math.max(0, Scale)}); opacity: ${Math.min(1, T / 0.3)}`
+		},
+	})
+	const PopOut = (_Node: Element, _Options: object = {}) => ({
+		duration: 220,
+		css: (T: number) => `transform: scale(${T}); opacity: ${T}`,
+	})
+
 	let state: PlaytestState = "idle"
 	const game = new Playtest(() => (state = "idle"))
 	const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches
@@ -75,6 +88,8 @@
 	<button
 		class="corner_btn left above invis_button wiggle_button second keep"
 		style="--row: {row}"
+		in:PopIn
+		out:PopOut
 		aria-label="End playtest"
 		title="End the playtest"
 		on:click={end}
@@ -92,12 +107,12 @@
 		on:contextmenu|preventDefault
 	>
 		{#if touch && state === "running"}
-			<button class="move left_move" aria-label="Move left"
+			<button class="move left_move" aria-label="Move left" in:PopIn out:PopOut
 				on:pointerdown|preventDefault={hold("left", true)} on:pointerup={hold("left", false)}
 				on:pointercancel={hold("left", false)} on:pointerleave={hold("left", false)}>
 				<img draggable="false" src="/ui/pbtn_move.png" alt="" />
 			</button>
-			<button class="move right_move" aria-label="Move right"
+			<button class="move right_move" aria-label="Move right" in:PopIn={{ delay: 60 }} out:PopOut
 				on:pointerdown|preventDefault={hold("right", true)} on:pointerup={hold("right", false)}
 				on:pointercancel={hold("right", false)} on:pointerleave={hold("right", false)}>
 				<img draggable="false" src="/ui/pbtn_move.png" alt="" />
@@ -108,7 +123,7 @@
 
 <style>
 	/* same size as every other corner button; pops in with the Geometry Dash elastic bounce */
-	.corner_btn > img {
+	.corner_btn:not(.second) > img {
 		animation: pt_pop 0.45s linear backwards;
 	}
 	@keyframes pt_pop {
