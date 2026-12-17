@@ -1263,7 +1263,7 @@ export class ObjectNode extends PIXI.Container {
         this.position.set(obj.x, obj.y)
 
         if (obj.mainColor.hex) this.setMainColor(obj.mainColor)
-        if (obj.detailColor.hex) this.setDetailColor(obj.detailColor)
+        if (obj.detailColor.hex) this.setDetailColor(obj.detailColor, obj)
 
         if (obj.mainColor.blending || obj.detailColor.blending) {
             this.zOrder = obj.zOrder > BLENDING_LAYER_CUTOFF ? 120 : -1
@@ -1331,11 +1331,13 @@ export class ObjectNode extends PIXI.Container {
         this.mainSprite().renderable = false
     }
 
-    setDetailColor(color: GdColor) {
+    setDetailColor(color: GdColor, Source: GDObject | null = this.obj) {
         this.detailColor = color
-        this.detailSprite().tint = parseInt(EffectiveHex(this.obj?.detailChannel ?? 0, color.hex), 16)
+        this.detailSprite().tint = parseInt(ToggleTriggerHex(Source, EffectiveHex(Source?.detailChannel ?? 0, color.hex)), 16)
     }
 }
+
+const ToggleTriggerHex = (Source: GDObject | null, Fallback: string) => (Source?.id === 1049 ? (Source.startSpeed ? "00ff00" : "ff0000") : Fallback)
 
 let userPlacedCache = {}
 
@@ -1606,7 +1608,7 @@ export function resetObjectColors(o: ObjectNode) {
         }
     } else {
         o.mainSprite().tint = parseInt(EffectiveHex(o.obj.mainChannel, o.mainColor.hex), 16)
-        o.detailSprite().tint = parseInt(EffectiveHex(o.obj.detailChannel, o.detailColor.hex), 16)
+        o.detailSprite().tint = parseInt(ToggleTriggerHex(o.obj, EffectiveHex(o.obj.detailChannel, o.detailColor.hex)), 16)
 
         o.mainSprite().alpha = o.mainColor.opacity
         o.detailSprite().alpha = o.detailColor.opacity

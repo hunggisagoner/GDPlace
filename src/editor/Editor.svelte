@@ -2539,7 +2539,7 @@
                                             alt=""
                                             class="button_icon"
                                             style={THUMB_FIX[objectData.id] ?? ""}
-                                            use:lazyLoad={`/gd/objects/main/${objectData.id}.png`}
+                                            use:lazyLoad={`/gd/objects/main/${objectData.id}${objectData.id === 1049 ? "_tray" : ""}.png`}
                                         />
                                         {#if objectData.comment}
                                             <p class="object_comment">

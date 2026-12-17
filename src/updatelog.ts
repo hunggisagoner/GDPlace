@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.8",
+        date: "Dec 17, 2026",
+        title: "Toggle trigger look",
+        changes: ["The Toggle trigger is now red, and turns green when Activate Group is on."],
+    },
+    {
         version: "2.0.7",
         date: "Dec 17, 2026",
         title: "Triggers, effects & polish",
