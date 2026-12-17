@@ -42,7 +42,15 @@
 		a: "left", arrowleft: "left", d: "right", arrowright: "right", w: "jump", arrowup: "jump", " ": "jump",
 	}
 	const onKey = (e: KeyboardEvent, down: boolean) => {
-		if (state === "idle") return
+		if (state === "idle") {
+			const Target = e.target instanceof HTMLElement ? e.target : null
+			const Typing = Target && (Target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(Target.tagName))
+			if (down && e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !Typing && !e.repeat) {
+				e.preventDefault()
+				main()
+			}
+			return
+		}
 		if (e.key === "Escape" && down) return end()
 		const k = KEYS[e.key.toLowerCase()]
 		if (!k) return

@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.4",
+        date: "Dec 17, 2026",
+        title: "Editor shortcuts",
+        changes: ["Added Geometry Dash editor shortcuts: Ctrl+C / Ctrl+V copy and paste, Delete removes the selection, Esc deselects, F1 / F2 switch object tabs, + / - zoom, and Enter starts a playtest."],
+    },
+    {
         version: "2.1.3",
         date: "Dec 17, 2026",
         title: "Orb & portal particles",

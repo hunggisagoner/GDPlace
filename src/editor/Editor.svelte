@@ -1521,6 +1521,14 @@
         saveSettings()
     }
 
+    const StepBuildTab = (Direction: number) => {
+        const Node = pixiApp?.editorNode
+        if (!Node || !tabList.length) return
+        const Current = tabList.indexOf(currentObjectTab)
+        const Next = tabList[(Current + Direction + tabList.length) % tabList.length]
+        currentObjectTab = Next
+        Node.currentObjectTab = Next
+    }
     const zoomBy = (d: number) => {
         const n = pixiApp?.editorNode
         if (!n) return
@@ -1563,10 +1571,21 @@
             if (k === "z" && !e.shiftKey) { e.preventDefault(); undoStaged(); return }
             if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redoStaged(); return }
             if (k === "d") { e.preventDefault(); duplicateObject(); return }
+            if (k === "c") { e.preventDefault(); copyObj(); return }
+            if (k === "v") { e.preventDefault(); pasteGroup(); return }
         }
         if (e.ctrlKey || e.metaKey) return
         if ($canEdit && pixiApp?.editorNode) {
             if (nudgeKey(e)) { e.preventDefault(); return }
+            if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); trashTap(); return }
+            if (e.key === "Escape") { deselectAll(); return }
+            if (e.key === "F1" || e.key === "F2") {
+                e.preventDefault()
+                if (currentMenu == EditorMenu.Build) StepBuildTab(e.key === "F1" ? -1 : 1)
+                return
+            }
+            if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(6); return }
+            if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomBy(-6); return }
             if (e.code == "Digit1") {
                 e.preventDefault()
                 switchMenu(EditorMenu.Build)
