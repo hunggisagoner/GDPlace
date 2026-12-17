@@ -2716,7 +2716,7 @@
             {/if}
         </div>
     {:else if !settings.hideMenu.enabled}
-        <div class="login_requirement_message" out:fly={{ x: -260, duration: 500 }} in:fly={{ x: -260, duration: 600 }}>
+        <div class="login_requirement_message">
             You must be signed in to help build the level!
             <div style="transform:scale(0.8);opacity:0.5;margin-top:10px;">
                 (click the icon in the top right corner)
@@ -2909,6 +2909,11 @@
         }
 
 
+        .login_requirement_message {
+            max-height: 25vh;
+            font-size: calc(var(--font-medium) - 6px) !important;
+        }
+
         .loading {
             width: 100%;
             height: 100px !important;
@@ -3042,24 +3047,21 @@
     }
 
     .login_requirement_message {
-        position: fixed;
-        left: calc(8 * var(--u));
-        bottom: calc(8 * var(--u));
-        width: calc(210 * var(--u));
-        height: fit-content;
+        width: calc(100% - 32px);
+        height: 300px;
         z-index: 10;
         display: flex;
-        margin: 0;
+        margin: 16px;
         background-color: #000c;
-        border-radius: calc(10 * var(--u));
-        padding: calc(8 * var(--u));
+        border-radius: 16px;
+        padding: var(--font-large); /* ?? */
         justify-content: center;
         flex-direction: column;
         gap: 10px;
         align-items: center;
         font-family: Pusab, Helvetica, sans-serif;
         color: white;
-        font-size: calc(13 * var(--u));
+        font-size: calc(var(--font-large) - 6px);
         backdrop-filter: blur(24px);
         -webkit-backdrop-filter: blur(24px);
         text-align: center;
@@ -4328,6 +4330,9 @@
         }
         .tab_button {
             font-size: calc(var(--font-small) * 0.8);
+        }
+        .login_requirement_message {
+            font-size: calc(var(--font-large) - 6px);
         }
     }
 
