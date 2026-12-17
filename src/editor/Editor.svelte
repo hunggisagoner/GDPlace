@@ -2570,7 +2570,7 @@
                         <div class="objects_grid edit_pass">
                             {#if currentEditTab === EditTab.Transform}
                                 <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
-                                <div class="gd_edit" class:no_obj={pixiApp.editorNode.objectPreview == null}>
+                                <div class="gd_edit" class:no_obj={!ToolActive}>
                                     <div class="ge_move">
                                         <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
                                         <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
@@ -2589,7 +2589,7 @@
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || pixiApp.editorNode.objectPreview == null || (t.free && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || !ToolActive || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
                                                 <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>

@@ -74,7 +74,7 @@
 		background: rgba(0, 0, 0, 0.45);
 	}
 	.stage :global(.gdpanel) {
-		max-height: none;
+		max-height: none !important;
 	}
 	.stage {
 		position: relative;

@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.0.9",
+        date: "Dec 17, 2026",
+        title: "Edit tab on placed objects",
+        changes: ["The Edit tab arrows and tools now work on objects you have selected: move them, then press Place to save the change.", "Fixed popups being cut short on small phone screens."],
+    },
+    {
         version: "2.0.8",
         date: "Dec 17, 2026",
         title: "Toggle trigger look",
