@@ -87,7 +87,7 @@
            vertically centred on that row, in the free space between them */
         top: calc(env(safe-area-inset-top, 0px) + 8 * var(--u) + (var(--corner-size) - var(--h)) / 2);
 		left: calc(340 * var(--u) + var(--h) * 1.3);
-		right: calc(400 * var(--u) + var(--h) * 1.3);
+		right: calc(var(--name-occupied, calc(400 * var(--u))) + 10 * var(--u) + var(--h) * 1.3);
         margin-inline: auto;
         height: var(--h);
         z-index: 25;

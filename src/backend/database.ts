@@ -319,6 +319,7 @@ export class ChunkNode extends PIXI.Container {
 
         this.selectableChunk = new PIXI.Container()
         this.selectableChunk.name = chunkName
+        this.selectableChunk.visible = false
         selectableWorldNode.addChild(this.selectableChunk)
 
         this.addObject = (key: string, obj: GDObject) => {

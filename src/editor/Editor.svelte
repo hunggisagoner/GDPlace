@@ -114,6 +114,7 @@
         currentMenu = to
         // editorNode only exists after assets finish loading (setup runs asynchronously)
         if (!pixiApp?.editorNode) return
+        pixiApp.editorNode.world.interactiveChildren = currentMenu == EditorMenu.Build
         if (currentMenu == EditorMenu.Delete) {
             pixiApp.editorNode.removePreview()
             lastPreviewCell = null

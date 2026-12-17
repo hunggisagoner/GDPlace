@@ -245,12 +245,16 @@ export class EditorNode extends PIXI.Container {
 
         removed_chunks.forEach((chunk) => {
             // dont render this chunk
-            this.world.getChildByName(chunk).visible = false
+            const RemovedChunk = this.world.getChildByName(chunk) as ChunkNode
+            RemovedChunk.visible = false
+            RemovedChunk.selectableChunk.visible = false
         })
 
         added_chunks.forEach((chunk) => {
             // render this chunk
-            this.world.getChildByName(chunk).visible = true
+            const AddedChunk = this.world.getChildByName(chunk) as ChunkNode
+            AddedChunk.visible = true
+            AddedChunk.selectableChunk.visible = true
             if (!(this.world.getChildByName(chunk) as ChunkNode).loaded) {
                 ;(this.world.getChildByName(chunk) as ChunkNode).load()
             }

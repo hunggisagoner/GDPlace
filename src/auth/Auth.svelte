@@ -98,6 +98,25 @@
               }, ${(b / 2 / 255) ** 1.5 * 255})`
             : "1px black"
     }
+    const TrackNameWidth = (Element: HTMLElement) => {
+        const Publish = () => {
+            const Occupied = window.innerWidth - Element.getBoundingClientRect().left
+            document.documentElement.style.setProperty("--name-occupied", `${Math.ceil(Occupied)}px`)
+        }
+        const Observer = new ResizeObserver(Publish)
+        Observer.observe(Element)
+        window.addEventListener("resize", Publish)
+        Element.addEventListener("animationend", Publish)
+        Publish()
+        return {
+            destroy() {
+                Observer.disconnect()
+                window.removeEventListener("resize", Publish)
+                Element.removeEventListener("animationend", Publish)
+                document.documentElement.style.removeProperty("--name-occupied")
+            },
+        }
+    }
 </script>
 
 <svelte:window
@@ -152,6 +171,7 @@
         {#await getUsernameStyle($currentUserData?.data?.username) then nameStyle}
             <div
                 class="username_display pos_move"
+                use:TrackNameWidth
                 class:with_admin={!!$currentUserData?.data?.admin}
                 style="{nameCss(nameStyle)}-webkit-text-stroke: {complement(
                     styleColors(nameStyle)
