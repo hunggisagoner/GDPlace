@@ -13,7 +13,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         version: "2.1.0",
         date: "Dec 17, 2026",
         title: "Edit tab speed & look",
-        changes: ["Switching to the Edit tab is faster on busy levels.", "The Place button cooldown timer now fits inside the button.", "Gold titles now have the darker gold on top, like the game.", "The new-update mark sits closer to the News button."],
+        changes: ["Switching to the Edit tab is faster on busy levels.", "The Place button cooldown timer now fits inside the button.", "Gold titles now have the darker gold on top, like the game.", "The new-update mark sits closer to the News button.", "The News window is now as large as in the game."],
     },
     {
         version: "2.0.9",

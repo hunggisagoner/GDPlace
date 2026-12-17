@@ -27,6 +27,9 @@
         isOpen = false
     }
     let page = 0
+    let ViewportWidth = 1280
+    let ViewportHeight = 720
+    $: U = Math.min(ViewportWidth / 568, ViewportHeight / 320)
     $: entry = UPDATE_LOG[page]
     const turnPage = (direction: number) => {
         page = (page + direction + UPDATE_LOG.length) % UPDATE_LOG.length
@@ -34,6 +37,8 @@
 </script>
 
 <svelte:window
+    bind:innerWidth={ViewportWidth}
+    bind:innerHeight={ViewportHeight}
     on:keydown={(e) => {
         if (e.key === "Escape") isOpen = false
         else if (isOpen && e.key === "ArrowLeft") turnPage(-1)
@@ -65,8 +70,8 @@
                     <img class="deco bl" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
                     <img class="deco br" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
 
-                    <div class="title"><GDText font="gold" text="News" size={52} /></div>
-                    <div class="pager"><GDText font="gold" text={`${page + 1} of ${UPDATE_LOG.length}`} size={26} /></div>
+                    <div class="title"><GDText font="gold" text="News" size={Math.round(19.5 * U)} /></div>
+                    <div class="pager"><GDText font="gold" text={`${page + 1} of ${UPDATE_LOG.length}`} size={Math.round(10.5 * U)} /></div>
 
                     <button class="close_x invis_button" aria-label="Close" on:click={closeLog}>
                         <img draggable="false" src="/ui/panel/GJ_closeBtn_001.png" alt="" />
@@ -85,7 +90,7 @@
                         {#key page}
                             <div class="scroll">
                                 <div class="date_row">
-                                    <GDText font="gold" text={entry.date} size={25} />
+                                    <GDText font="gold" text={entry.date} size={Math.round(10 * U)} />
                                     {#if page === 0}
                                         <span class="new">Latest</span>
                                     {/if}
@@ -140,25 +145,26 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        padding: 12px;
+        padding: 0;
     }
 
     .news {
+        --u: min(calc(100vw / 568), calc(100dvh / 320));
         position: relative;
-        width: min(900px, calc(100vw - 120px));
-        height: min(550px, calc(100dvh - 24px));
+        width: calc(420 * var(--u));
+        height: calc(280 * var(--u));
     }
     .frame {
         position: absolute;
         inset: 0;
-        border: 26px solid transparent;
-        border-image: url(/ui/panel/GJ_square01.png) 52 fill / 26px stretch;
+        border: calc(11 * var(--u)) solid transparent;
+        border-image: url(/ui/panel/GJ_square01.png) 52 fill / calc(11 * var(--u)) stretch;
         box-sizing: border-box;
     }
     .deco {
         position: absolute;
-        width: 76px;
-        height: 76px;
+        width: calc(44 * var(--u));
+        height: calc(44 * var(--u));
         pointer-events: none;
     }
     .deco.tl {
@@ -183,20 +189,20 @@
     .title {
         position: absolute;
         left: 50%;
-        top: 42px;
+        top: calc(19 * var(--u));
         transform: translate(-50%, -50%);
     }
     .pager {
         position: absolute;
-        right: 90px;
-        top: 62px;
+        right: calc(41 * var(--u));
+        top: calc(25 * var(--u));
         transform: translateY(-50%);
     }
     .close_x {
         position: absolute;
-        left: 20px;
-        top: 20px;
-        width: 44px;
+        left: calc(5 * var(--u));
+        top: calc(6 * var(--u));
+        width: calc(35 * var(--u));
         transform: translate(-50%, -50%);
     }
     .close_x img {
@@ -206,7 +212,7 @@
     .arrow {
         position: absolute;
         top: 50%;
-        width: 40px;
+        width: calc(29 * var(--u));
         transform: translateY(-50%);
     }
     .arrow img {
@@ -214,31 +220,31 @@
         width: 100%;
     }
     .arrow.prev {
-        left: -52px;
+        left: calc(-43 * var(--u));
     }
     .arrow.next {
-        right: -52px;
+        right: calc(-43 * var(--u));
     }
     .arrow.next img {
         transform: scaleX(-1);
     }
     .box {
         position: absolute;
-        left: 80px;
-        right: 80px;
-        top: 90px;
-        bottom: 22px;
+        left: calc(39 * var(--u));
+        right: calc(38 * var(--u));
+        top: calc(35 * var(--u));
+        bottom: calc(10 * var(--u));
         box-sizing: border-box;
         background: #844022;
-        border: 4px solid #8c3b15;
-        border-radius: 20px;
+        border: calc(2 * var(--u)) solid #8c3b15;
+        border-radius: calc(9 * var(--u));
         overflow: hidden;
     }
     .scroll {
         height: 100%;
         box-sizing: border-box;
         overflow-y: auto;
-        padding: 22px 44px 20px 30px;
+        padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(9 * var(--u)) calc(13 * var(--u));
         scrollbar-width: thin;
         scrollbar-color: #ffffff38 transparent;
         touch-action: pan-y;
@@ -247,85 +253,24 @@
     .date_row {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: calc(5 * var(--u));
     }
     .entry_title {
-        margin-top: 18px;
+        margin-top: calc(8 * var(--u));
         color: #fff;
-        font: 34px/1.15 Pusab, ChatFont, sans-serif;
-        -webkit-text-stroke: 2px #000;
+        font: calc(13.5 * var(--u)) / 1.15 Pusab, ChatFont, sans-serif;
+        -webkit-text-stroke: calc(0.9 * var(--u)) #000;
         paint-order: stroke fill;
     }
     .version {
-        margin-top: 6px;
+        margin-top: calc(3 * var(--u));
         color: #ffffffaa;
-        font: 18px ChatFont, Cabin, sans-serif;
+        font: calc(8 * var(--u)) ChatFont, Cabin, sans-serif;
     }
     .note {
-        margin: 16px 0 0;
+        margin: calc(7 * var(--u)) 0 0;
         color: #fff;
-        font: 20px/1.4 ChatFont, Cabin, sans-serif;
-    }
-
-    @media (max-width: 700px), (max-height: 500px) {
-        .news {
-            width: min(540px, 70vw);
-            height: min(300px, 72dvh);
-        }
-        .frame {
-            border-width: 18px;
-            border-image-width: 18px;
-        }
-        .deco {
-            width: 56px;
-            height: 56px;
-        }
-        .title {
-            top: 30px;
-            scale: 0.62;
-        }
-        .pager {
-            right: 40px;
-            top: 44px;
-            scale: 0.6;
-            transform-origin: right center;
-        }
-        .close_x {
-            left: 14px;
-            top: 14px;
-            width: 34px;
-        }
-        .arrow {
-            width: 28px;
-        }
-        .arrow.prev {
-            left: -34px;
-        }
-        .arrow.next {
-            right: -34px;
-        }
-        .box {
-            left: 20px;
-            right: 20px;
-            top: 54px;
-            bottom: 16px;
-            border-width: 3px;
-            border-radius: 14px;
-        }
-        .scroll {
-            padding: 14px 20px 14px 18px;
-        }
-        .entry_title {
-            margin-top: 12px;
-            font-size: 20px;
-        }
-        .version {
-            font-size: 14px;
-        }
-        .note {
-            margin-top: 10px;
-            font-size: 14px;
-        }
+        font: calc(10.5 * var(--u)) / 1.4 ChatFont, Cabin, sans-serif;
     }
 
     @property --rainbow-angle {
@@ -335,12 +280,12 @@
     }
     .new {
         --rainbow-angle: 0deg;
-        padding: 2px 10px 1px;
-        border: 2px solid #000;
-        border-radius: 9px;
+        padding: calc(1 * var(--u)) calc(5 * var(--u)) calc(0.5 * var(--u));
+        border: calc(1 * var(--u)) solid #000;
+        border-radius: calc(4 * var(--u));
         background: conic-gradient(from var(--rainbow-angle), #ff3b3b, #ffd21f, #5bd62f, #26d7ff, #4a5cff, #d34aff, #ff3b3b);
         color: #fff;
-        font: 14px/1.2 Pusab, ChatFont, sans-serif;
+        font: calc(6 * var(--u)) / 1.2 Pusab, ChatFont, sans-serif;
         -webkit-text-stroke: 0.8px #000;
         paint-order: stroke fill;
         animation: rainbow_spin 3s linear infinite;
