@@ -10,10 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.3",
+        date: "Dec 17, 2026",
+        title: "Orb & portal particles",
+        changes: ["Orbs now have small coloured particles circling them in a playtest, and portals give off glowing particles like in the game."],
+    },
+    {
         version: "2.1.2",
         date: "Dec 17, 2026",
         title: "Toggle size & hitboxes",
-        changes: ["The Toggle trigger is now the same size as the other triggers.", "Show hitboxes now also outlines portals in the editor.", "Selected objects stay green while you move them."],
+        changes: ["The Toggle trigger is now the same size as the other triggers.", "Show hitboxes now also outlines portals.", "Selected objects stay green while you move them."],
     },
     {
         version: "2.1.1",
@@ -25,13 +31,13 @@ export const UPDATE_LOG: UpdateEntry[] = [
         version: "2.1.0",
         date: "Dec 17, 2026",
         title: "Edit tab speed & look",
-        changes: ["Switching to the Edit tab is faster on busy levels.", "The Place button cooldown timer now fits inside the button.", "Gold titles now have the darker gold on top, like the game.", "The new-update mark sits closer to the News button.", "The News window is now as large as in the game."],
+        changes: ["The Edit tab opens faster on busy levels.", "The Place button cooldown timer now fits inside the button.", "Gold titles now have the darker gold on top, like the game.", "The new-update mark sits closer to the News button.", "The News window is now as large as in the game."],
     },
     {
         version: "2.0.9",
         date: "Dec 17, 2026",
         title: "Edit tab on placed objects",
-        changes: ["The Edit tab arrows and tools now work on objects you have selected: move them, then press Place to save the change.", "Fixed popups being cut short on small phone screens."],
+        changes: ["The Edit tab arrows and tools now work on objects you have selected: move them, then press Place to save the change.", "Fixed windows being cut short on small phone screens."],
     },
     {
         version: "2.0.8",
@@ -46,7 +52,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         changes: [
             "Triggers you have already placed or lined up can now be edited with Edit Object.",
             "Pads and orbs now burst with particles when you hit them in a playtest, and Show Hitboxes also outlines pads, orbs, portals, hazards and blocks.",
-            "Your name and role now slide in at the top, and the Playtest stop and move buttons pop in and out.",
+            "Your name now slides in at the top, and the Playtest stop and move buttons pop in and out.",
             "The full screen button on phones is bigger and easier to see, and the News window is smaller on phones.",
             "The fine move steps use a stronger yellow arrow.",
         ],
@@ -85,7 +91,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         version: "2.0.1",
         date: "Dec 16, 2026",
         title: "Login fix",
-        changes: ["Logging in with your Geometry Dash account now uses a new server, so it should fail less often."],
+        changes: ["Logging in with your Geometry Dash account should now fail less often."],
     },
     {
         version: "2.0.0",
@@ -93,14 +99,14 @@ export const UPDATE_LOG: UpdateEntry[] = [
         title: "New editor tools & triggers",
         changes: [
             "Trigger windows now look like the ones in Geometry Dash: Spawn, Toggle, Move, Alpha and Colour (with a colour wheel and Color ID).",
-            "New Edit Group, Object Options and Edit Special windows, plus Base / Detail colour channels. Admins choose the colour of each channel.",
+            "New Edit Group, Object Options and Edit Special windows, plus Base / Detail colour channels.",
             "Gamemode portals now have a floor and a ceiling in the playtest. Turn on Free Mode in Edit Object to remove them.",
             "Orbs can be set to Multi Activate in Edit Special. New Gravity trigger.",
             "Swipe in the Edit tab now draws a selection box and selects every object inside it. Swipe in the Build tab only places objects.",
             "Editor layers go up to 9999, and Go To Layer jumps to the layer of the selected object.",
             "Copy + Paste puts the copy where the original is. Paste, Paste State and Paste Color only light up once you have copied something.",
             "You can scroll the object list with the mouse wheel.",
-            "When an admin changes your name colour, badge or a channel colour, it updates by itself without refreshing the page.",
+            "Changes to your name colour or badge now show up by themselves, without refreshing the page.",
         ],
     },
 ]

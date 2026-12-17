@@ -209,6 +209,53 @@ export class Playtest {
 		}
 	}
 	private ActivationColours: Record<number, number> = { 35: 0xffff00, 36: 0xffff00, 140: 0xff55cc, 141: 0xff55cc, 1332: 0xff3030, 1333: 0xff3030, 67: 0x3fa9ff, 84: 0x3fa9ff, 1022: 0x40ff40, 1704: 0x40ff40, 1751: 0xff55cc, 1330: 0xb0b0b0 }
+	private OrbitGraphics: PIXI.Graphics | null = null
+	private OrbitAngle = 0
+	private OrbOrbitColours: Record<number, number> = { 36: 0xfffb57, 84: 0x58ffff, 141: 0xff52f0, 444: 0xff00d2, 1022: 0x63ff5f, 1330: 0xffffff, 1333: 0xff6326, 1594: 0x6cff6b, 1704: 0x04ff04, 1751: 0xff00d2, 3644: 0xff8c1a }
+	private PortalParticleColours: Record<number, number> = { 10: 0x29bfff, 11: 0xebf224, 12: 0x4dff00, 13: 0xff00ff, 45: 0xffa500, 46: 0xffff00, 47: 0xff0000, 99: 0x4dff00, 101: 0xff00ff, 111: 0xffa500, 286: 0xffa500, 287: 0xffff00, 660: 0xffff00, 745: 0xffffff, 747: 0xffff00, 749: 0xffa500, 1331: 0x9400d3, 1933: 0xffff00, 2926: 0x00ff00, 200: 0x4dff00, 201: 0x4dff00, 202: 0x4dff00, 203: 0x4dff00, 1334: 0x4dff00 }
+	private AmbientParticles(Seconds: number) {
+		if (!this.fx) return
+		if (!this.OrbitGraphics) {
+			this.OrbitGraphics = new PIXI.Graphics()
+			this.OrbitGraphics.zIndex = 800
+			this.OrbitGraphics.blendMode = PIXI.BLEND_MODES.ADD
+			this.fx.addChild(this.OrbitGraphics)
+		}
+		const Canvas = this.OrbitGraphics
+		Canvas.clear()
+		this.OrbitAngle = (this.OrbitAngle + Seconds * 4) % (Math.PI * 2)
+		let DrawnOrbs = 0
+		for (const Thing of this.near()) {
+			const OrbColour = this.OrbOrbitColours[Thing.id]
+			if (OrbColour !== undefined) {
+				if (DrawnOrbs++ >= 4) continue
+				for (let Index = 0; Index < 5; Index++) {
+					const OrbitSpeed = 0.7 + (Index % 3) * 0.35
+					const OrbitRadius = 17 + ((Index * 5) % 17) / 2
+					const Angle = this.OrbitAngle * OrbitSpeed + (Index * Math.PI * 2) / 5
+					const Size = 1.75 + (Index % 3) * 0.5
+					Canvas.beginFill(OrbColour, 0.5 + (Index % 4) * 0.12)
+					Canvas.drawRect(Thing.cx + Math.cos(Angle) * OrbitRadius - Size, Thing.cy + Math.sin(Angle) * OrbitRadius * 0.85 - Size, Size * 2, Size * 2)
+					Canvas.endFill()
+				}
+				continue
+			}
+			const PortalColour = this.PortalParticleColours[Thing.id]
+			if (PortalColour === undefined) continue
+			const SpawnCount = Math.floor(Seconds * 50 + Math.random())
+			for (let Index = 0; Index < SpawnCount; Index++) {
+				const Angle = ((Math.random() * 190 + 85) * Math.PI) / 180
+				const Distance = 10 + Math.random() * 40
+				const LocalX = Math.cos(Angle) * Distance, LocalY = Math.sin(Angle) * Distance
+				const Cosine = Math.cos(Thing.rot), Sine = Math.sin(Thing.rot)
+				const OffsetX = LocalX * Cosine - LocalY * Sine, OffsetY = LocalX * Sine + LocalY * Cosine
+				const Life = 0.2 + Math.random() * 0.8
+				const Pull = Math.max(0, Math.hypot(OffsetX, OffsetY) - 10) / Life
+				const Length = Math.hypot(OffsetX, OffsetY) || 1
+				this.bit(Thing.cx + OffsetX - 5, Thing.cy + OffsetY, (-OffsetX / Length) * Pull, (-OffsetY / Length) * Pull, 3.5, Life, PortalColour, 0, 0, 0, 0.17)
+			}
+		}
+	}
 	private ActivationBurst(Source: Box) {
 		if (!this.fx) return
 		const Colour = this.ActivationColours[Source.id] ?? 0xffffff
@@ -349,6 +396,7 @@ export class Playtest {
 		ed.addChild(fx)
 		this.fx = fx
 		this.ObjectHitboxes = null
+		this.OrbitGraphics = null
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
 		document.body.classList.add("playtesting")
@@ -389,6 +437,7 @@ export class Playtest {
 		this.fx?.destroy({ children: true })
 		this.fx = null
 		this.ObjectHitboxes = null
+		this.OrbitGraphics = null
 		this.bits = []
 		this.booms = []
 		this.rig = null
@@ -588,6 +637,7 @@ export class Playtest {
 		if (this.state !== "running" || !this.cube) return
 		dt *= this.timeScale
 		this.updateFx(dt)
+		this.AmbientParticles(dt)
 		if (this.dead > 0) {
 			this.dead -= dt
 			if (this.dead <= 0) this.respawn()
