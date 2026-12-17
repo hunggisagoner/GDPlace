@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
         info: "Turns off the colour changes of the background.",
     },
     showGrid: {
+        inView: true,
         group: "Visual",
         enabled: true,
         label: "Show grid lines",
@@ -39,6 +40,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     hideGround: {
+        inView: true,
         group: "Visual",
         enabled: false,
         label: "Hide ground",
@@ -48,6 +50,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     showObjInfo: {
+        inView: true,
         group: "Editor",
         enabled: false,
         label: "Show object info on select",
@@ -60,6 +63,7 @@ const DEFAULT_SETTINGS = {
         info: "Draws an outline around every object.",
     },
     hideDecoObjects: {
+        inView: true,
         group: "Visual",
         enabled: false,
         label: "Hide decoration objects",
@@ -78,6 +82,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     showHitboxes: {
+        inView: true,
         group: "Visual",
         enabled: false,
         label: "Show hitboxes",
@@ -87,6 +92,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     noclip: {
+        inView: true,
         group: "Gameplay",
         enabled: false,
         label: "Noclip (hazards do not kill)",

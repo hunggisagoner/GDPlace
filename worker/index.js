@@ -883,7 +883,6 @@ async function removeBatch(req, env, ctx) {
 async function updateBatch(req, env, ctx) {
   const u = await auth(req, env);
   if (!u) return unauth(req);
-  if (u.place_timer !== 0) return err(403, "Not allowed");
   const body = await req.json().catch(() => ({}));
   const items = body?.items;
   if (!Array.isArray(items) || items.length < 1 || items.length > 100)
@@ -905,10 +904,22 @@ async function updateBatch(req, env, ctx) {
     wanted.set(id, { chunk: it.chunkId, text: it.text, transform: it.transform === true, props: it.props === true });
   }
 
-  const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind IN ('add','upd') AND by = ? AND at > ?")
-    .bind(u.username, now - 10000)
-    .first();
-  if (recent.n + wanted.size > NO_COOLDOWN_FLOOD) return err(429, "Slow down! Too many objects too fast");
+  const timer = u.place_timer ?? st.placeTimer;
+  const hasCooldown = timer > 0;
+  if (hasCooldown) {
+    for (const w of wanted.values()) if (!w.transform || w.props) return err(403, "You can only move, rotate, flip or scale objects");
+    const claim = await env.DB.prepare(
+      "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
+    ).bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000).run();
+    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
+  } else {
+    const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind IN ('add','upd') AND by = ? AND at > ?")
+      .bind(u.username, now - 10000)
+      .first();
+    if (recent.n + wanted.size > NO_COOLDOWN_FLOOD) return err(429, "Slow down! Too many objects too fast");
+  }
+  const RefundCooldown = () =>
+    hasCooldown ? env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?").bind(u.last_placed, u.account_id).run().catch(() => {}) : null;
 
   const ids = [...wanted.keys()];
   const marks = ids.map(() => "?").join(",");
@@ -951,17 +962,18 @@ async function updateBatch(req, env, ctx) {
     );
     updated.push({ key, chunk: newChunk, text: w.text });
   }
-  if (!found.length) return err(404, "Object not found (maybe someone already deleted it)");
+  if (!found.length) { await RefundCooldown(); return err(404, "Object not found (maybe someone already deleted it)"); }
   if (statements.length) {
     try {
       await env.DB.batch(statements);
     } catch (e) {
       console.error("Batch update failed", e);
+      await RefundCooldown();
       return err(500, "Database error");
     }
   }
   if (Math.random() < 0.02) ctx.waitUntil(pruneChanges(env));
-  return json({ ok: true, serverTime: now, updated });
+  return json({ ok: true, serverTime: now, updated, lastPlaced: hasCooldown ? now : u.last_placed });
 }
 
 const pruneChanges = (env) => env.DB.prepare("DELETE FROM changes WHERE at < ?").bind(Date.now() - 6 * 3600 * 1000).run();

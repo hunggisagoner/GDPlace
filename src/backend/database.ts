@@ -269,6 +269,7 @@ export const updateObjectsInLevel = async (
     items: { objId: string; chunkId: string; text: string; transform?: boolean; props?: boolean }[]
 ) => {
     const r = await updateObjects({ items })
+    if (r?.lastPlaced) patchUser({ lastPlaced: serverToLocal(r.lastPlaced) })
     pollChangesNow()
     return r
 }

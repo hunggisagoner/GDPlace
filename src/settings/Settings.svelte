@@ -67,7 +67,7 @@
                             </div>
                         {:else}
                             <div class="gd_grid">
-                                {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
+                                {#each Object.keys(settings).filter((k) => settings[k].group === tab && !settings[k].inView) as key}
                                     <div class="gd_item">
                                         <button class="gd_info" aria-label="Info" on:click={() => (infoText = settings[key].info ?? "")}>
                                             <img draggable="false" alt="" src="/ui/panel/info.png" />

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { fly } from "svelte/transition"
     import GDPanel from "../ui/GDPanel.svelte"
 
     import { LazyHowl } from "../utils/audio"
@@ -395,10 +396,7 @@
         const n = pixiApp?.editorNode
         if (!n || !cb) return
         if (n.hasSelection()) {
-            if (!swipeAllowed) {
-                toast.push("Editing placed objects needs a personal place timer of 0.", toastErrorTheme)
-                return
-            }
+            if (PropsOnly && !swipeAllowed) return
             n.transformSelection(cb, PropsOnly)
             bump()
             return
@@ -974,6 +972,7 @@
         const n = pixiApp?.editorNode
         if (!n) return null
         if (n.multiCount() > 0) return n.multiList()[0]?.node.obj ?? null
+        if (n.selectedObjectNode && !n.objectPreview) return n.selectedObjectNode.obj
         return n.objectPreview ?? n.pendingObjects[n.pendingObjects.length - 1] ?? null
     }
     const applyPendingEdit = (cb: (o: GDObject) => void): boolean => {
@@ -992,8 +991,8 @@
     const applyColorEdit = (fn: (o: GDObject) => void) => {
         const n = pixiApp?.editorNode
         if (!n) return
-        if (n.multiCount() > 0) {
-            n.recolorSelection(fn)
+        if (n.hasSelection()) {
+            if (swipeAllowed) n.recolorSelection(fn)
         } else if (n.objectPreview) {
             fn(n.objectPreview)
             n.updateObjectPreview()
@@ -1095,6 +1094,7 @@
     let objectOptionsOpen = false
     let baseColorOpen = false
     $: ToolActive = hasSelection || !!colorObj || pendingObjectCount > 0
+    $: FullToolActive = ToolActive && (swipeAllowed || !hasSelection)
     $: ActiveObjectId = colorObj?.id ?? 0
     $: ActiveIsOrb = ORB_OBJECT_IDS.includes(ActiveObjectId)
     $: ActiveIsPortal = PORTAL_OBJECT_IDS.includes(ActiveObjectId)
@@ -1111,7 +1111,7 @@
             o.trig = Detail.trig
         }, true)
     const EditObjectClick = () => {
-        if (!ToolActive) return
+        if (!FullToolActive) return
         if (ActiveIsPortal) flagPopup = "portal"
         else if (!ActiveIsTrigger) objectOptionsOpen = true
         else {
@@ -1171,6 +1171,7 @@
             : n.multiCount() > 0
               ? n.multiList().some((m) => getObjSettings(m.node.obj.id).tintable)
               : !!colorObj && !!getObjSettings(colorObj.id).tintable
+        if (hasSelection && !swipeAllowed) colorTintable = false
     }
 
     // ---------- Place: staged objects + recolours, in requests of 100 ----------
@@ -1193,7 +1194,10 @@
         const n = pixiApp?.editorNode
         if (!n || placeTimeLeft > 0 || placeButtonDisabled) return
 
-        const updates = n.takePendingUpdates()
+        let updates = n.takePendingUpdates()
+        const OnCooldown = placeTimerMax > 0
+        if (OnCooldown && (n.pendingObjects.length || n.objectPreview)) updates = []
+        if (OnCooldown) updates = updates.slice(0, PLACE_BATCH)
         if (!n.pendingObjects.length && !n.objectPreview && !updates.length) return
         if (n.pendingObjects.length + (n.objectPreview ? 1 : 0) > n.maxPending + 1) {
             toast.push(`You can place at most ${n.maxPending + 1} blocks at once.`, toastErrorTheme)
@@ -1472,8 +1476,8 @@
     type ViewToggleKey = "preview" | "hitbox" | "hideInvis" | "ldm" | "anims" | "particle" | "shader" | "ground" | "objInfo" | "grid" | "selectFilter" | "ignoreDamage" | "effectLines" | "durationLines" | "songLines" | "bpmLines" | "keyframeLines" | "traceIn" | "traceOut"
     const VIEW_TOGGLES: { key: ViewToggleKey; label: string; icon: string; works: boolean }[] = [
         { key: "preview", label: "Preview Mode", icon: "edit_previewModeBtn_001", works: true },
-        { key: "hitbox", label: "Hitbox", icon: "edit_hitboxesBtn_001", works: false },
-        { key: "ldm", label: "LDM", icon: "edit_LDMBtn_001", works: false },
+        { key: "hitbox", label: "Hitbox", icon: "edit_hitboxesBtn_001", works: true },
+        { key: "ldm", label: "LDM", icon: "edit_LDMBtn_001", works: true },
         { key: "anims", label: "Anims", icon: "edit_animsBtn_001", works: false },
         { key: "particle", label: "Particle", icon: "edit_particlesBtn_001", works: false },
         { key: "shader", label: "Shader", icon: "edit_shadersBtn_001", works: false },
@@ -1481,7 +1485,7 @@
         { key: "objInfo", label: "O.Info", icon: "edit_objInfoBtn_001", works: true },
         { key: "grid", label: "Grid", icon: "edit_gridBtn_001", works: true },
         { key: "selectFilter", label: "Select Filter", icon: "edit_selectFilterBtn_001", works: false },
-        { key: "ignoreDamage", label: "Ignore Damage", icon: "edit_ignoreDamageBtn_001", works: false },
+        { key: "ignoreDamage", label: "Ignore Damage", icon: "edit_ignoreDamageBtn_001", works: true },
         { key: "effectLines", label: "Effect Lines", icon: "edit_effectLinesBtn_001", works: false },
         { key: "durationLines", label: "Dur Lines", icon: "edit_durationLinesBtn_001", works: false },
         { key: "songLines", label: "Song Lines", icon: "edit_songLinesBtn_001", works: false },
@@ -1499,19 +1503,40 @@
         }
     }
     let viewToggles: Record<string, boolean> = loadViewToggles()
+    const VIEW_SETTING: Record<string, { Key: string; Inverted: boolean }> = {
+        hitbox: { Key: "showHitboxes", Inverted: false },
+        ldm: { Key: "hideDecoObjects", Inverted: false },
+        ground: { Key: "hideGround", Inverted: true },
+        objInfo: { Key: "showObjInfo", Inverted: false },
+        grid: { Key: "showGrid", Inverted: false },
+        ignoreDamage: { Key: "noclip", Inverted: false },
+    }
+    const ComputeViewState = (Key: string): boolean => {
+        const Link = VIEW_SETTING[Key]
+        if (!Link) return !!viewToggles[Key]
+        return !!settings[Link.Key].enabled !== Link.Inverted
+    }
+    const ComputeViewStates = (_Settings: unknown, _Toggles: unknown) => Object.fromEntries(VIEW_TOGGLES.map((Toggle) => [Toggle.key, ComputeViewState(Toggle.key)]))
+    $: ViewState = ComputeViewStates($settings_writable, viewToggles)
     const toggleView = (key: ViewToggleKey) => {
+        const Link = VIEW_SETTING[key]
+        if (Link) {
+            const Setting = settings[Link.Key]
+            Setting.enabled = !Setting.enabled
+            Setting.cb && Setting.cb()
+            settings_writable.update((Current) => Current)
+            saveSettings()
+            return
+        }
         viewToggles[key] = !viewToggles[key]
         viewToggles = viewToggles
         try {
             localStorage.setItem(VIEW_TOGGLE_KEY, JSON.stringify(viewToggles))
         } catch {}
     }
-    $: if (pixiApp?.editorNode) {
+    $: if (pixiApp?.editorNode && $settings_writable) {
         const previewing = !!viewToggles.preview
-        settings.showGrid.enabled = !!viewToggles.grid && !previewing
-        if (pixiApp.editorNode.gridGraph) pixiApp.editorNode.gridGraph.visible = settings.showGrid.enabled
-        pixiApp.editorNode.groundTiling.visible = !!viewToggles.ground
-        settings.showTooltips.enabled = !!viewToggles.objInfo && !previewing
+        if (pixiApp.editorNode.gridGraph) pixiApp.editorNode.gridGraph.visible = !!settings.showGrid.enabled && !previewing
     }
     let viewMode = false // "View": hides the build menu so the whole level can be looked at
     $: if (typeof document !== "undefined") document.body.classList.toggle("viewing", viewMode)
@@ -2018,14 +2043,15 @@
         </div>
     {/if}
 
+    {#if $appReady && canFullscreen && !settings.hideMenu.enabled}
+        <button class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
+    {/if}
+
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
         <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
             <img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
-        {#if canFullscreen}
-            <button class="fs_btn invis_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
-        {/if}
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
@@ -2058,13 +2084,13 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
                     <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb} aria-label="Edit special" title="Edit special: orbs (multi activate)" on:click={() => { if (ActiveIsOrb) flagPopup = "orb" }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !FullToolActive} aria-label="Edit special" title="Edit special: orbs (multi activate)" on:click={() => { if (ActiveIsOrb && FullToolActive) flagPopup = "orb" }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (ToolActive) groupPopupOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (FullToolActive) groupPopupOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
@@ -2073,10 +2099,10 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ValuesCopied || !ToolActive} aria-label="Paste state" title="Paste the copied rotation, flip and scale" on:click={pasteState}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteStateBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ValuesCopied || !ToolActive} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ValuesCopied || !FullToolActive} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
                     <img draggable="false" src={colorIcon === "hsv" ? "/gd/editor/btn/GJ_hsvBtn_001.png" : "/gd/editor/btn/GJ_editHSVBtn2_001.png"} alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Go to layer" title="Go to the editor layer of the object" on:click={GoToObjectLayer}>
@@ -2639,9 +2665,9 @@
                     {#each VIEW_TOGGLES as toggle}
                         <button
                             class="ge_tile gray invis_button wiggle_button view_tile"
-                            class:sel={viewToggles[toggle.key]}
+                            class:sel={ViewState[toggle.key]}
                             class:not_wired={!toggle.works}
-                            aria-pressed={!!viewToggles[toggle.key]}
+                            aria-pressed={!!ViewState[toggle.key]}
                             title={toggle.label + (toggle.works ? "" : " (setting is saved, no effect in GD Place yet)")}
                             on:click={() => toggleView(toggle.key)}
                         >
@@ -2690,7 +2716,7 @@
             {/if}
         </div>
     {:else if !settings.hideMenu.enabled}
-        <div class="login_requirement_message">
+        <div class="login_requirement_message" out:fly={{ x: -260, duration: 500 }} in:fly={{ x: -260, duration: 600 }}>
             You must be signed in to help build the level!
             <div style="transform:scale(0.8);opacity:0.5;margin-top:10px;">
                 (click the icon in the top right corner)
@@ -2882,10 +2908,6 @@
             min-height: 80px !important;
         }
 
-        .login_requirement_message {
-            max-height: 25vh;
-            font-size: calc(var(--font-medium) - 6px) !important;
-        }
 
         .loading {
             width: 100%;
@@ -3020,21 +3042,24 @@
     }
 
     .login_requirement_message {
-        width: calc(100% - 32px);
-        height: 300px;
+        position: fixed;
+        left: calc(8 * var(--u));
+        bottom: calc(8 * var(--u));
+        width: calc(210 * var(--u));
+        height: fit-content;
         z-index: 10;
         display: flex;
-        margin: 16px;
+        margin: 0;
         background-color: #000c;
-        border-radius: 16px;
-        padding: var(--font-large); /* ?? */
+        border-radius: calc(10 * var(--u));
+        padding: calc(8 * var(--u));
         justify-content: center;
         flex-direction: column;
         gap: 10px;
         align-items: center;
         font-family: Pusab, Helvetica, sans-serif;
         color: white;
-        font-size: calc(var(--font-large) - 6px);
+        font-size: calc(13 * var(--u));
         backdrop-filter: blur(24px);
         -webkit-backdrop-filter: blur(24px);
         text-align: center;
@@ -4304,9 +4329,6 @@
         .tab_button {
             font-size: calc(var(--font-small) * 0.8);
         }
-        .login_requirement_message {
-            font-size: calc(var(--font-large) - 6px);
-        }
     }
 
     /* ---------- Build / Edit / Delete: the real Geometry Dash editor button images (from the reference editor sheet) ---------- */
@@ -4823,7 +4845,9 @@
         border: 0;
         opacity: 0.9;
         animation: ui_from_left 1s cubic-bezier(0.19, 1, 0.22, 1) 0.1s backwards;
+        transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1);
     }
+    .fs_btn.guest { left: calc(16 * var(--u)); top: calc(274 * var(--u)); }
     .fs_btn img { width: 100%; height: 100%; object-fit: contain; }
     @media (pointer: coarse) {
         .fs_btn { display: flex; }

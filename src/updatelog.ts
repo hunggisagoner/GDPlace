@@ -10,6 +10,18 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.5",
+        date: "Dec 18, 2026",
+        title: "Move objects & View tab",
+        changes: [
+            "Everyone can now select a placed object, move, rotate, flip or scale it, then press Place. It uses your normal wait time.",
+            "Go to layer and the Edit group and Edit object buttons now work as soon as you select an object.",
+            "Buttons you cannot use are now greyed out instead of showing a message.",
+            "The View tab buttons for Hitbox, LDM, Ground, O.Info, Grid and Ignore Damage now work, and they were removed from Settings.",
+            "The full screen button is now also shown before you sign in, and the sign-in hint moved to the corner.",
+        ],
+    },
+    {
         version: "2.1.4",
         date: "Dec 17, 2026",
         title: "Editor shortcuts",

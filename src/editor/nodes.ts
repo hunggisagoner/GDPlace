@@ -544,7 +544,7 @@ export class EditorNode extends PIXI.Container {
     // change the colour of every selected object NOW (local), sent to the server on Place
     recolorSelection(fn: (o: GDObject) => void) {
         let changed = 0
-        for (const { node, chunk, key } of this.multiList()) {
+        for (const { node, chunk, key } of this.selectionTargets()) {
             if (!getObjSettings(node.obj.id).tintable) continue
             const next = node.obj.clone()
             fn(next)
