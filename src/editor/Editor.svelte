@@ -4680,6 +4680,16 @@
         paint-order: stroke fill;
         text-shadow: 0 calc(2 * var(--u)) 0 rgba(0, 0, 0, 0.35);
     }
+    .menu .place_button {
+        flex-direction: column;
+        gap: 0;
+        overflow: hidden;
+        --timer-font: calc(21 * var(--u));
+    }
+    .menu .place_button > div {
+        line-height: 0.95;
+        white-space: nowrap;
+    }
     .menu .place_button:not(:disabled):active { filter: brightness(0.85); }
     .menu .place_button:disabled { filter: grayscale(0.35) brightness(0.9); }
     .menu .delete_button { background: url(/ui/btn/red_l.png) left center / auto 100% no-repeat, url(/ui/btn/red_r.png) right center / auto 100% no-repeat, url(/ui/btn/red_m.png) center / calc(100% - var(--cap) * 2 + 2px) 100% no-repeat !important; }

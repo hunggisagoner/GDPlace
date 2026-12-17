@@ -118,10 +118,10 @@
     /* GD's exMark_001 sprite (GJ_GameSheet03) instead of a number / "!" in a circle */
     .corner_btn > img.badge {
         position: absolute;
-        top: -6px;
-        right: -4px;
+        top: -2px;
+        right: 4px;
         width: auto;
-        height: 46%;
+        height: 40%;
         object-fit: contain;
         pointer-events: none;
         filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
