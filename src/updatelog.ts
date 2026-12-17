@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.2",
+        date: "Dec 17, 2026",
+        title: "Toggle size & hitboxes",
+        changes: ["The Toggle trigger is now the same size as the other triggers.", "Show hitboxes now also outlines portals in the editor.", "Selected objects stay green while you move them."],
+    },
+    {
         version: "2.1.1",
         date: "Dec 17, 2026",
         title: "Playtest fix",

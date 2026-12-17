@@ -446,6 +446,13 @@ export class EditorNode extends PIXI.Container {
             node.mainSprite().alpha = 1.0
             node.detailSprite().alpha = 1.0
         }
+        const SingleNode = this.selectedObjectNode
+        if (SingleNode && !SingleNode.destroyed) {
+            SingleNode.mainSprite().tint = 0x00ff00
+            SingleNode.detailSprite().tint = 0x00ff00
+            SingleNode.mainSprite().alpha = 1.0
+            SingleNode.detailSprite().alpha = 1.0
+        }
     }
 
     // add (or, when toggle is set, flip) one object in the selection
@@ -1232,7 +1239,7 @@ export class ObjectNode extends PIXI.Container {
     // and flipped together with the object. Red = hazard, blue = solid, yellow = pad / ring.
     hitboxGfx: PIXI.Graphics | null = null
     setHitbox(show: boolean) {
-        const box = (HITBOXES as any)[this.obj.id]
+        const box = (HITBOXES as any)[this.obj.id] ?? (PORTAL_HITBOX_IDS.has(this.obj.id) ? { k: "portal", w: 34, h: 86 } : null)
         if (!show || !box) {
             if (this.hitboxGfx) this.hitboxGfx.visible = false
             return
@@ -1341,6 +1348,7 @@ export class ObjectNode extends PIXI.Container {
     }
 }
 
+const PORTAL_HITBOX_IDS = new Set([10, 11, 12, 13, 45, 46, 47, 99, 101, 111, 200, 201, 202, 203, 660, 745, 747, 1331, 1334, 1933])
 const ToggleTriggerHex = (Source: GDObject | null, Fallback: string) => (Source?.id === 1049 ? (Source.startSpeed ? "00ff00" : "ff0000") : Fallback)
 
 let userPlacedCache = {}

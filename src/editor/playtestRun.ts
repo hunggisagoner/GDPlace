@@ -194,7 +194,7 @@ export class Playtest {
 		const Canvas = this.ObjectHitboxes
 		Canvas.clear()
 		for (const Thing of this.near()) {
-			const Colour = Thing.kind === "hazard" ? 0x0000ff : Thing.kind === "solid" ? 0xff0000 : Thing.kind === "special" ? 0x00ff00 : 0xff8800
+			const Colour = Thing.kind === "hazard" ? 0xff0000 : Thing.kind === "solid" ? 0x0000ff : 0x00ff00
 			Canvas.lineStyle(1.5, Colour, 1).beginFill(Colour, 0.15)
 			if (Thing.r) Canvas.drawCircle(Thing.cx, Thing.cy, Thing.r)
 			else {
