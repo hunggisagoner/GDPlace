@@ -348,6 +348,7 @@ export class Playtest {
 		fx.zOrder = 350
 		ed.addChild(fx)
 		this.fx = fx
+		this.ObjectHitboxes = null
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
 		document.body.classList.add("playtesting")
@@ -387,6 +388,7 @@ export class Playtest {
 		this.cube = null
 		this.fx?.destroy({ children: true })
 		this.fx = null
+		this.ObjectHitboxes = null
 		this.bits = []
 		this.booms = []
 		this.rig = null

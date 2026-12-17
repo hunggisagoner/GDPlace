@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.1",
+        date: "Dec 17, 2026",
+        title: "Playtest fix",
+        changes: ["Fixed the second playtest freezing with no buttons when Show hitboxes was on."],
+    },
+    {
         version: "2.1.0",
         date: "Dec 17, 2026",
         title: "Edit tab speed & look",
