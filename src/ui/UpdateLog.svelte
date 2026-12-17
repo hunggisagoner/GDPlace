@@ -125,7 +125,7 @@
     /* shown while the newest entry has not been opened yet. */
     /* GD's exMark_001 sprite (GJ_GameSheet03) instead of a number / "!" in a circle */
     :global(html body .corner_btn.left.news_btn_move) { transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1); }
-    :global(html body .corner_btn.left.news_guest:not(.keep)) { left: calc(88 * var(--u)); top: calc(90 * var(--u)); }
+    :global(html body .corner_btn.left.news_guest:not(.keep)) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); }
     .corner_btn > img.badge {
         position: absolute;
         top: -2px;
