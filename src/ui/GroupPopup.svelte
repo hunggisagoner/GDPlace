@@ -22,20 +22,20 @@
 	]
 	const Emit = () => dispatch("change", { editorLayer, group, zLayer, zOrder })
 	const HELP = [
-		[{ text: "Editor L", color: "#40ff40" }, { text: " chooses the editor layer the object belongs to." }],
+		[{ text: "Editor Layer", color: "#40ff40" }, { text: " chooses the editor layer the object belongs to." }],
 		[{ text: "Group ID", color: "#ffff00" }, { text: " is the group the object is part of; triggers target it." }],
 		[{ text: "Z Layer", color: "#60b0ff" }, { text: " decides what is drawn in front: B = behind the player, T = in front." }],
 	]
 </script>
 
 <GDDialog title="Edit Group" width={840} height={620} helpLines={HELP} on:close>
-	<div class="at" style="left: 210px; top: 120px"><GDText font="gold" text="Editor L" size={30} /></div>
-	<div class="at" style="left: 210px; top: 176px"><GDGroupId value={editorLayer} max={9999} on:change={(e) => { editorLayer = e.detail; Emit() }} /></div>
-	<div class="at" style="left: 630px; top: 120px"><GDText font="gold" text="Add Group ID" size={30} /></div>
-	<div class="at" style="left: 630px; top: 176px"><GDGroupId value={group} on:change={(e) => { group = e.detail; Emit() }} /></div>
-	<div class="at" style="left: 420px; top: 300px"><GDText font="gold" text="Z Layer" size={30} /></div>
-	<div class="at" style="left: 420px; top: 470px"><GDText font="gold" text="Z Order" size={30} /></div>
-	<div class="at" style="left: 420px; top: 526px"><GDGroupId value={Math.max(0, zOrder)} max={121} on:change={(e) => { zOrder = e.detail; Emit() }} /></div>
+	<div class="at" style="left: 210px; top: 100px"><GDText font="gold" text="Editor Layer" size={30} /></div>
+	<div class="at" style="left: 210px; top: 150px"><GDGroupId value={editorLayer} max={9999} on:change={(e) => { editorLayer = e.detail; Emit() }} /></div>
+	<div class="at" style="left: 630px; top: 100px"><GDText font="gold" text="Add Group ID" size={30} /></div>
+	<div class="at" style="left: 630px; top: 150px"><GDGroupId value={group} on:change={(e) => { group = e.detail; Emit() }} /></div>
+	<div class="at" style="left: 420px; top: 250px"><GDText font="gold" text="Z Layer" size={30} /></div>
+	<div class="at" style="left: 420px; top: 385px"><GDText font="gold" text="Z Order" size={30} /></div>
+	<div class="at" style="left: 420px; top: 435px"><GDGroupId value={Math.max(0, zOrder)} max={121} on:change={(e) => { zOrder = e.detail; Emit() }} /></div>
 	<div class="zrow">
 		{#each Z_LAYERS as Layer}
 			<GDButton color={zLayer === Layer.value ? "green" : "purple"} label={Layer.label} on:click={() => { zLayer = Layer.value; Emit() }} />
@@ -51,7 +51,7 @@
 	.zrow {
 		position: absolute;
 		left: 50%;
-		top: 400px;
+		top: 330px;
 		transform: translate(-50%, -50%) scale(1.1);
 		display: flex;
 		gap: 8px;

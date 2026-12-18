@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.10",
+        date: "Dec 18, 2026",
+        title: "Edit Group window",
+        changes: ["The Edit Group window is tidier: the Z Order value is no longer hidden behind the OK button, and Editor Layer has its full name."],
+    },
+    {
         version: "2.1.9",
         date: "Dec 18, 2026",
         title: "Placing fixes",
