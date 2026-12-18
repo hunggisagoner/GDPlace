@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.9",
+        date: "Dec 18, 2026",
+        title: "Placing fixes",
+        changes: [
+            "Your name no longer disappears and slides in again after you place or edit something.",
+            "With a wait time, tapping another spot now simply moves the block you are holding instead of showing an error.",
+            "After you place a moved or edited object it is deselected cleanly.",
+        ],
+    },
+    {
         version: "2.1.8",
         date: "Dec 18, 2026",
         title: "Popup fix",

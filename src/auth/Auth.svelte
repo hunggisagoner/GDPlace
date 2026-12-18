@@ -31,6 +31,21 @@
         }
         LastOwnLook = OwnLook
     }
+    $: OwnName = $currentUserData?.data?.username
+    let OwnStyle: Awaited<ReturnType<typeof getUsernameStyle>> = null
+    let OwnBadge = 0
+    let OwnLookReady = false
+    const LoadOwnLook = async (Name: string, _Version: number) => {
+        if (!Name) {
+            OwnLookReady = false
+            return
+        }
+        const [LoadedStyle, LoadedBadge] = await Promise.all([getUsernameStyle(Name), getUsernameBadge(Name)])
+        OwnStyle = LoadedStyle
+        OwnBadge = LoadedBadge
+        OwnLookReady = true
+    }
+    $: LoadOwnLook(OwnName, OwnLookVersion)
     let showLoader = false
 
     // focus the username field when the login window opens
@@ -167,20 +182,18 @@
                 alt="sign out"
             />
         </button>
-        {#key OwnLookVersion}
-        {#await getUsernameStyle($currentUserData?.data?.username) then nameStyle}
+        {#if OwnLookReady}
             <div
                 class="username_display pos_move"
                 use:TrackNameWidth
                 class:with_admin={!!$currentUserData?.data?.admin}
-                style="{nameCss(nameStyle)}-webkit-text-stroke: {complement(
-                    styleColors(nameStyle)
+                style="{nameCss(OwnStyle)}-webkit-text-stroke: {complement(
+                    styleColors(OwnStyle)
                 )};"
             >
-                <span class="name_badge">{#await getUsernameBadge($currentUserData?.data?.username) then badge}<UserBadge {badge} />{/await}{loadedUserData.data.username}</span>
+                <span class="name_badge"><UserBadge badge={OwnBadge} />{loadedUserData.data.username}</span>
             </div>
-        {/await}
-        {/key}
+        {/if}
     {/if}
 
     {#if loginPopupVisible}

@@ -625,10 +625,10 @@
 
     // how many objects can wait for Place: 100 normally, 300 for swipe players (sent as requests of 100)
     const PLACE_BATCH = 100
-    const applyMaxPending = () => {
-        if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = swipeAllowed ? 299 : 99
+    const applyMaxPending = (_Swipe?: boolean, _Timer?: number) => {
+        if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = placeTimerMax > 0 ? 0 : swipeAllowed ? 299 : 99
     }
-    $: swipeAllowed, applyMaxPending()
+    $: applyMaxPending(swipeAllowed, placeTimerMax)
 
     // ---------- secret swipe tool ----------
     // Only for players whose personal place timer is 0 (Admin panel -> "Personal place timer" = 0).
@@ -1195,7 +1195,6 @@
         return [...n.pendingUpdates.values()].every((u) => u.free === true)
     }
     $: FreeOnlyPending = ComputeFreeOnly(rev, pendingUpdateCount, pendingObjectCount)
-    $: if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = placeTimerMax > 0 ? 0 : 99
 
     const doPlace = async () => {
         const n = pixiApp?.editorNode
@@ -1246,6 +1245,10 @@
                     )
                 )
                 n.dropPendingUpdates(slice)
+            }
+            if (updates.length) {
+                n.clearMulti()
+                n.deselectObject()
             }
             // a text floats up from where the objects were placed ("Placed by <name>")
             if (objs.length) floatAction("Placed", objs)
@@ -1817,7 +1820,7 @@
 
                     // Clicking another cell stages the previous preview locally, then moves
                     // the active preview to the new cell. The server is untouched until Place.
-                    if (movingToAnotherCell) {
+                    if (movingToAnotherCell && editorNode.maxPending > 0) {
                         if (editorNode.pendingObjects.length >= editorNode.maxPending) {
                             toast.push(
                                 `You can place at most ${editorNode.maxPending + 1} blocks at once. Press Place to submit them first.`,
