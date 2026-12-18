@@ -10,6 +10,17 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.7",
+        date: "Dec 18, 2026",
+        title: "Place turns",
+        changes: [
+            "With a wait time you can now place only one block per turn.",
+            "Everyone can edit triggers, orbs and portals on placed objects.",
+            "Setting an object's group, layer or Z order does not use your place turn.",
+            "Moving or editing a placed object asks you first, because it uses your place turn.",
+        ],
+    },
+    {
         version: "2.1.6",
         date: "Dec 18, 2026",
         title: "News button",

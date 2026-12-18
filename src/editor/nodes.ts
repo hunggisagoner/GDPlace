@@ -87,7 +87,7 @@ export class EditorNode extends PIXI.Container {
     // recoloured objects waiting for Place (key = "chunk:key")
     public pendingUpdates: Map<
         string,
-        { chunk: string; key: string; obj: GDObject; transform?: boolean; props?: boolean }
+        { chunk: string; key: string; obj: GDObject; transform?: boolean; props?: boolean; free?: boolean }
     > = new Map()
     // a marquee just ended: ignore the map object "pointerup" that comes with it
     public suppressSelectUntil: number = 0
@@ -555,6 +555,7 @@ export class EditorNode extends PIXI.Container {
                 chunk,
                 key,
                 obj: next,
+                free: false,
             })
             changed++
         }
@@ -574,7 +575,7 @@ export class EditorNode extends PIXI.Container {
         return this.selectionTargets().length > 0
     }
 
-    transformSelection(fn: (o: GDObject) => void, PropsOnly = false) {
+    transformSelection(fn: (o: GDObject) => void, PropsOnly = false, Free = false) {
         let changed = 0
         for (const { node, chunk, key } of this.selectionTargets()) {
             const next = node.obj.clone()
@@ -582,7 +583,8 @@ export class EditorNode extends PIXI.Container {
             node.obj = next
             node.update(next)
             const pendingKey = this.multiKey(chunk, key)
-            this.pendingUpdates.set(pendingKey, { chunk, key, obj: next, transform: true, props: PropsOnly })
+            const Previous = this.pendingUpdates.get(pendingKey)
+            this.pendingUpdates.set(pendingKey, { chunk, key, obj: next, transform: true, props: PropsOnly, free: (Previous ? Previous.free === true : true) && Free })
             changed++
         }
         this.redrawMulti()

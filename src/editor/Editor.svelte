@@ -392,12 +392,11 @@
         { units: 3, icon: "edit_upBtn_yellow", scale: 0.5, label: "0.1", fine: true },
     ]
     const stepLabel = (u: number) => String(Math.round((u / 30) * 100) / 100)
-    const applyEdit = (cb: ((o: GDObject) => void) | null, PropsOnly = false) => {
+    const applyEdit = (cb: ((o: GDObject) => void) | null, PropsOnly = false, Free = false) => {
         const n = pixiApp?.editorNode
         if (!n || !cb) return
         if (n.hasSelection()) {
-            if (PropsOnly && !swipeAllowed) return
-            n.transformSelection(cb, PropsOnly)
+            n.transformSelection(cb, PropsOnly, Free)
             bump()
             return
         }
@@ -1111,7 +1110,7 @@
             o.trig = Detail.trig
         }, true)
     const EditObjectClick = () => {
-        if (!FullToolActive) return
+        if (!ToolActive) return
         if (ActiveIsPortal) flagPopup = "portal"
         else if (!ActiveIsTrigger) objectOptionsOpen = true
         else {
@@ -1190,14 +1189,26 @@
         }
     }
 
+    const ComputeFreeOnly = (_Rev: number = 0, _Updates: number = 0, _Objects: number = 0) => {
+        const n = pixiApp?.editorNode
+        if (!n || !n.pendingUpdates.size || n.pendingObjects.length || n.objectPreview) return false
+        return [...n.pendingUpdates.values()].every((u) => u.free === true)
+    }
+    $: FreeOnlyPending = ComputeFreeOnly(rev, pendingUpdateCount, pendingObjectCount)
+    $: if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = placeTimerMax > 0 ? 0 : 99
+
     const doPlace = async () => {
         const n = pixiApp?.editorNode
-        if (!n || placeTimeLeft > 0 || placeButtonDisabled) return
+        if (!n || (placeTimeLeft > 0 && !ComputeFreeOnly()) || placeButtonDisabled) return
 
         let updates = n.takePendingUpdates()
         const OnCooldown = placeTimerMax > 0
         if (OnCooldown && (n.pendingObjects.length || n.objectPreview)) updates = []
         if (OnCooldown) updates = updates.slice(0, PLACE_BATCH)
+        if (OnCooldown && updates.some((u) => !u.free)) {
+            const Accepted = await toast.ask("This edit uses your place turn, so you will have to wait before you can place again. Continue?")
+            if (!Accepted) return
+        }
         if (!n.pendingObjects.length && !n.objectPreview && !updates.length) return
         if (n.pendingObjects.length + (n.objectPreview ? 1 : 0) > n.maxPending + 1) {
             toast.push(`You can place at most ${n.maxPending + 1} blocks at once.`, toastErrorTheme)
@@ -2084,13 +2095,13 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
                     <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !FullToolActive} aria-label="Edit special" title="Edit special: orbs (multi activate)" on:click={() => { if (ActiveIsOrb && FullToolActive) flagPopup = "orb" }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !ToolActive} aria-label="Edit special" title="Edit special: orbs (multi activate)" on:click={() => { if (ActiveIsOrb && ToolActive) flagPopup = "orb" }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (FullToolActive) groupPopupOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (ToolActive) groupPopupOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
@@ -2687,7 +2698,7 @@
             {#if currentMenu != EditorMenu.Delete}
                 <button
                     class="place_button invis_button wiggle_button"
-                    disabled={placeButtonDisabled || placeTimeLeft > 0}
+                    disabled={placeButtonDisabled || (placeTimeLeft > 0 && !FreeOnlyPending)}
                     on:click={doPlace}
                 >
                     <div
@@ -2808,7 +2819,7 @@
             group={colorObj.group}
             zLayer={colorObj.zLayer}
             zOrder={colorObj.zOrder}
-            on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer; o.zOrder = e.detail.zOrder }, true)}
+            on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer; o.zOrder = e.detail.zOrder }, true, true)}
             on:close={() => (groupPopupOpen = false)}
         />
     {/if}

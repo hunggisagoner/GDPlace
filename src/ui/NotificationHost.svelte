@@ -17,7 +17,14 @@
     $: k = Math.max(0.62, Math.min(1, g / 5.6)) // frame border scale
 
     const close = () => {
-        if (current) toast.pop(current.id)
+        if (!current) return
+        current.answer?.(false)
+        toast.pop(current.id)
+    }
+    const accept = () => {
+        if (!current) return
+        current.answer?.(true)
+        toast.pop(current.id)
     }
 </script>
 
@@ -27,7 +34,8 @@
     on:keydown={(e) => {
         if (current && (e.key === "Enter" || e.key === "Escape")) {
             e.preventDefault()
-            close()
+            if (e.key === "Enter" && current.answer) accept()
+            else close()
         }
     }}
 />
@@ -51,7 +59,14 @@
                     maxWidth={520}
                     align="center"
                 />
-                <GDButton label="OK" color="green" textSize={btnSize} on:click={close} />
+                {#if current.answer}
+                    <div class="answers">
+                        <GDButton label="Yes" color="green" textSize={btnSize} on:click={accept} />
+                        <GDButton label="No" color="red" textSize={btnSize} on:click={close} />
+                    </div>
+                {:else}
+                    <GDButton label="OK" color="green" textSize={btnSize} on:click={close} />
+                {/if}
             </div>
         </div>
     {/key}
@@ -91,6 +106,11 @@
     }
     .notif :global(.gdtext) {
         position: relative;
+        z-index: 1;
+    }
+    .answers {
+        display: flex;
+        gap: 14px;
         z-index: 1;
     }
     .notif :global(.gdbtn) {

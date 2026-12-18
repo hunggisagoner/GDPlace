@@ -7,6 +7,7 @@ export type Notice = {
     kind: "success" | "error" | "info"
     title: string
     msg: string
+    answer?: (Accepted: boolean) => void
 }
 
 const TITLES = { success: "Success", error: "Error", info: "Notice" }
@@ -26,6 +27,12 @@ export const toast = {
                 : [...list, { id, kind, title: TITLES[kind], msg: text }]
         )
         return id
+    },
+    ask(msg: string): Promise<boolean> {
+        const id = nextId++
+        return new Promise((resolve) => {
+            notices.update((list) => [...list, { id, kind: "info", title: "Confirm", msg, answer: resolve }])
+        })
     },
     // pop(id) closes one notification, pop() closes all of them
     pop(id?: number) {

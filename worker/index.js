@@ -691,6 +691,7 @@ async function placeBatch(req, env, ctx) {
 
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;
+  if (hasCooldown && texts.length > 1) return err(403, "You can only place one object at a time");
   if (hasCooldown) {
     const claim = await env.DB.prepare(
       "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
@@ -880,6 +881,9 @@ async function removeBatch(req, env, ctx) {
 
 // Batch recolor (multi-select): only for no-cooldown players. Only the colour / blending / opacity
 // fields may change: id, position, rotation, flip, scale and layer must stay exactly as stored.
+
+const FREE_EDIT_FIELDS = new Set([6, 13, 16, 17]);
+
 async function updateBatch(req, env, ctx) {
   const u = await auth(req, env);
   if (!u) return unauth(req);
@@ -907,19 +911,16 @@ async function updateBatch(req, env, ctx) {
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;
   if (hasCooldown) {
-    for (const w of wanted.values()) if (!w.transform || w.props) return err(403, "You can only move, rotate, flip or scale objects");
-    const claim = await env.DB.prepare(
-      "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
-    ).bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000).run();
-    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
-  } else {
-    const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind IN ('add','upd') AND by = ? AND at > ?")
-      .bind(u.username, now - 10000)
-      .first();
-    if (recent.n + wanted.size > NO_COOLDOWN_FLOOD) return err(429, "Slow down! Too many objects too fast");
+    for (const w of wanted.values()) if (!w.transform && !w.props) return err(403, "You can only move, rotate, flip, scale or edit objects");
   }
+  const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind IN ('add','upd') AND by = ? AND at > ?")
+    .bind(u.username, now - 10000)
+    .first();
+  if (recent.n + wanted.size > NO_COOLDOWN_FLOOD) return err(429, "Slow down! Too many objects too fast");
+  let costly = false;
+  let claimed = false;
   const RefundCooldown = () =>
-    hasCooldown ? env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?").bind(u.last_placed, u.account_id).run().catch(() => {}) : null;
+    claimed ? env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?").bind(u.last_placed, u.account_id).run().catch(() => {}) : null;
 
   const ids = [...wanted.keys()];
   const marks = ids.map(() => "?").join(",");
@@ -939,6 +940,7 @@ async function updateBatch(req, env, ctx) {
     )
       return err(400, w.transform ? "Only position, rotation, flip and scale can be changed" : "Only the colours can be changed");
     if (row.data === w.text) continue;
+    if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => FREE_EDIT_FIELDS.has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0")))) costly = true;
     const key = String(row.id);
     const newChunk = w.transform && !w.props ? `${Math.floor(parseFloat(newP[1]) / CHUNK)},${Math.floor(parseFloat(newP[2]) / CHUNK)}` : row.chunk;
     if (!CHUNK_RE.test(newChunk)) return err(400, "Invalid position");
@@ -962,7 +964,14 @@ async function updateBatch(req, env, ctx) {
     );
     updated.push({ key, chunk: newChunk, text: w.text });
   }
-  if (!found.length) { await RefundCooldown(); return err(404, "Object not found (maybe someone already deleted it)"); }
+  if (!found.length) return err(404, "Object not found (maybe someone already deleted it)");
+  if (hasCooldown && costly && statements.length) {
+    const claim = await env.DB.prepare(
+      "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
+    ).bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000).run();
+    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
+    claimed = true;
+  }
   if (statements.length) {
     try {
       await env.DB.batch(statements);
@@ -973,7 +982,7 @@ async function updateBatch(req, env, ctx) {
     }
   }
   if (Math.random() < 0.02) ctx.waitUntil(pruneChanges(env));
-  return json({ ok: true, serverTime: now, updated, lastPlaced: hasCooldown ? now : u.last_placed });
+  return json({ ok: true, serverTime: now, updated, lastPlaced: claimed ? now : u.last_placed });
 }
 
 const pruneChanges = (env) => env.DB.prepare("DELETE FROM changes WHERE at < ?").bind(Date.now() - 6 * 3600 * 1000).run();
