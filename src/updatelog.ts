@@ -10,6 +10,12 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.8",
+        date: "Dec 18, 2026",
+        title: "Popup fix",
+        changes: ["The Select Color window of trigger objects now shows in full on phones."],
+    },
+    {
         version: "2.1.7",
         date: "Dec 18, 2026",
         title: "Place turns",

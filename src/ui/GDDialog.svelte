@@ -77,6 +77,7 @@
 		max-height: none !important;
 	}
 	.stage {
+		--ui-zoom: 1;
 		position: relative;
 		transform: scale(var(--k));
 		flex: none;
@@ -84,6 +85,7 @@
 	.stage :global(.inner) {
 		overflow: visible;
 		padding: 0;
+		zoom: 1;
 	}
 	.board {
 		position: relative;
