@@ -1,4 +1,5 @@
 <script lang="ts">
+    import GDSlider from "../ui/GDSlider.svelte"
     import { fly } from "svelte/transition"
     import GDPanel from "../ui/GDPanel.svelte"
 
@@ -410,7 +411,7 @@
         n.updateObjectPreview()
     }
     const moveBy = (dx: number, dy: number) => applyEdit((o) => { o.x = Math.round((o.x + dx * moveStep) * 100) / 100; o.y = Math.round((o.y + dy * moveStep) * 100) / 100 })
-    type GeTool = { icon: string; title: string; cb: ((o: GDObject) => void) | null; free?: boolean; mark?: string }
+    type GeTool = { icon: string; title: string; cb: ((o: GDObject) => void) | null; free?: boolean; mark?: string; panel?: boolean }
     const GE_TOOLS: GeTool[] = [
         { icon: "edit_flipXBtn", title: "Flip horizontally", cb: (o) => o.transform(0, true, false, true) },
         { icon: "edit_flipYBtn", title: "Flip vertically", cb: (o) => o.transform(0, false, true, true) },
@@ -420,10 +421,45 @@
         { icon: "edit_rotate45rBtn", title: "Rotate 45° clockwise", free: true, cb: (o) => o.transform(45, false, false, false) },
         { icon: "edit_freeRotateBtn", title: "Free rotate (not available)", cb: null },
         { icon: "edit_rotateSnapBtn", title: "Rotate snap (not available)", cb: null },
-        { icon: "edit_scaleBtn", title: "Scale up", mark: "+", cb: (o) => (o.scale += 0.1) },
-        { icon: "edit_scaleBtn", title: "Scale down", mark: "−", cb: (o) => (o.scale -= 0.1) },
+        { icon: "edit_scaleBtn", title: "Scale", cb: null, panel: true },
+        { icon: "edit_scaleXYBtn", title: "Scale X / Y (not available)", cb: null },
         { icon: "edit_warpBtn", title: "Warp (not available)", cb: null },
     ]
+
+    let ScalePanelOpen = false
+    let ScaleFactor = 1
+    let ScaleLockPosition = true
+    const SCALE_MIN = 0.5
+    const SCALE_MAX = 2
+    const ClampScale = (Scale: number) => Math.min(SCALE_MAX, Math.max(SCALE_MIN, Scale))
+    const ToggleScalePanel = () => {
+        ScalePanelOpen = !ScalePanelOpen
+        ScaleFactor = 1
+    }
+    const ApplyScaleFactor = (NewFactor: number) => {
+        const EditorNode = pixiApp?.editorNode
+        if (!EditorNode || !EditorNode.hasSelection()) return
+        const Ratio = NewFactor / ScaleFactor
+        const Targets = EditorNode.selectionTargets()
+        let CenterX = 0
+        let CenterY = 0
+        for (const Target of Targets) {
+            CenterX += Target.node.obj.x
+            CenterY += Target.node.obj.y
+        }
+        CenterX /= Targets.length
+        CenterY /= Targets.length
+        applyEdit((SelectedObject) => {
+            SelectedObject.scale = Math.round(ClampScale(SelectedObject.scale * Ratio) * 100) / 100
+            if (!ScaleLockPosition) {
+                SelectedObject.x = Math.round((CenterX + (SelectedObject.x - CenterX) * Ratio) * 100) / 100
+                SelectedObject.y = Math.round((CenterY + (SelectedObject.y - CenterY) * Ratio) * 100) / 100
+            }
+        })
+        ScaleFactor = NewFactor
+    }
+    const ScaleSliderInput = (SliderEvent: CustomEvent<number>) => ApplyScaleFactor(Math.round((SCALE_MIN + SliderEvent.detail * (SCALE_MAX - SCALE_MIN)) * 100) / 100)
+    $: if (!hasSelection && ScalePanelOpen) { ScalePanelOpen = false; ScaleFactor = 1 }
 
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash edit tab
     const PAGE_SIZE = 12
@@ -2647,9 +2683,20 @@
                                         {/each}
                                     </div>
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
+                                    {#if ScalePanelOpen}
+                                        <div class="scale_panel">
+                                            <div class="scale_row">
+                                                <span class="scale_label">Scale:</span>
+                                                <span class="scale_value">{ScaleFactor.toFixed(2)}</span>
+                                                <button class="scale_reset invis_button wiggle_button" aria-label="Reset scale" title="Reset scale" on:click={() => ApplyScaleFactor(1)}><img draggable="false" src="/gd/editor/edit/resetBtn.png" alt="" /></button>
+                                                <button class="scale_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects scale in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
+                                            </div>
+                                            <div class="scale_slider"><GDSlider height={26} value={(ScaleFactor - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)} on:input={ScaleSliderInput} /></div>
+                                        </div>
+                                    {/if}
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || !ToolActive || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.panel} class:sel={t.panel && ScalePanelOpen} disabled={(!t.cb && !t.panel) || !ToolActive || (t.panel && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (t.panel ? ToggleScalePanel() : applyEdit(t.cb))}>
                                                 <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>
@@ -4932,6 +4979,13 @@
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
+    .scale_panel { position: fixed; left: 50%; top: calc(14 * var(--u)); transform: translateX(-50%); width: calc(420 * var(--u)); pointer-events: auto; z-index: 30; }
+    .scale_row { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); }
+    .scale_label { font-family: Pusab, Helvetica, sans-serif; font-size: calc(30 * var(--u)); color: #ffc34a; -webkit-text-stroke: calc(1 * var(--u)) #000; paint-order: stroke fill; }
+    .scale_value { font-family: Pusab, Helvetica, sans-serif; font-size: calc(26 * var(--u)); color: #fff; background: rgba(0, 20, 80, 0.7); padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: calc(6 * var(--u)); min-width: calc(80 * var(--u)); text-align: center; }
+    .scale_reset img, .scale_lock img { height: calc(40 * var(--u)); }
+    .scale_slider { margin-top: calc(10 * var(--u)); }
+    .ge_tile.sel { filter: brightness(1.25); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
     .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(206 * var(--u)); padding-right: calc(206 * var(--u)); box-sizing: border-box; }
     .gd_edit > * { pointer-events: auto; position: relative !important; left: auto !important; top: auto !important; flex: none; }

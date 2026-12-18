@@ -10,6 +10,15 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.11",
+        date: "Dec 18, 2026",
+        title: "Scale panel",
+        changes: [
+            "The Scale button in the Edit tab now opens a Scale panel with a slider, a value and a reset button.",
+            "The padlock keeps every selected object in its place while it grows or shrinks; unlock it to spread them out from the middle of the selection.",
+        ],
+    },
+    {
         version: "2.1.10",
         date: "Dec 18, 2026",
         title: "Edit Group window",
