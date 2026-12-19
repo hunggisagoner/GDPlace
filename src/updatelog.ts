@@ -17,6 +17,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "In Warp, dragging a corner now scales the whole object in any direction.",
             "Press and drag the centre button sideways to change the width, or up and down to change the height.",
             "Turn on the Free corners button to move each corner on its own.",
+            "The News window and other windows now pop open with a bouncy animation, like in Geometry Dash.",
         ],
     },
     {

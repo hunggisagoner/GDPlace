@@ -1,5 +1,6 @@
 <script lang="ts">
     import GDPanel from "./GDPanel.svelte"
+    import { gdPopIn, gdPopOut } from "./gdAnim"
     import GDText from "./GDText.svelte"
     import GDButton from "./GDButton.svelte"
     import { appReady } from "../editor/app"
@@ -66,7 +67,7 @@
         {#if isOpen}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <div class="overlay" on:click|self={closeLog}>
-                <div class="news">
+                <div class="news" in:gdPopIn out:gdPopOut>
                     <div class="frame"></div>
                     <img class="deco tl" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
                     <img class="deco tr" draggable="false" src="/ui/panel/dailyLevelCorner_001.png" alt="" />
