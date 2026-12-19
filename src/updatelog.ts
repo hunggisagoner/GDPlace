@@ -15,8 +15,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
         title: "Edit fixes",
         changes: [
             "Deselecting now undoes any edits you made but did not place yet, so objects no longer stay changed until you refresh.",
-            "The Warp buttons now sit above the object and move with it.",
-            "Scale X/Y now has a single Scale slider that resizes the whole object, and the padlock uses the Geometry Dash warp lock icon.",
+            "Warp now lets you drag each corner of an object on its own, just like the Geometry Dash editor. The Warp buttons and the Scale panels sit right above the object and move with it.",
+            "The Scale button resizes the whole object with one slider, and Scale X/Y has separate X and Y sliders. The padlock uses the Geometry Dash warp lock icon.",
         ],
     },
     {

@@ -434,22 +434,34 @@
         ScaleXY,
         Warp,
     }
+    type ScreenPoint = { X: number; Y: number }
     let ActiveShapeMode = ShapeMode.Off
     let ScaleLockPosition = true
-    let ShapeBox = { Left: 0, Top: 0, Width: 0, Height: 0 }
     let WarpFree = false
     let WarpGrid = false
     let WarpRotate = false
-    let ShapeReadout = ""
+    let ShapeBox = { Left: 0, Top: 0, Width: 0, Height: 0 }
     let ShapeValues = { Scale: 1, ScaleX: 1, ScaleY: 1 }
+    let WarpCornerPoints: ScreenPoint[] = []
     let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
-    const WARP_LIMIT = 75
+    const WARP_LIMIT = 120
     const ClampBetween = (Input: number, Low: number, High: number) => Math.min(High, Math.max(Low, Input))
     const RoundHundredths = (Input: number) => Math.round(Input * 100) / 100
     const ToggleShapeMode = (Mode: ShapeMode) => {
         ActiveShapeMode = ActiveShapeMode === Mode ? ShapeMode.Off : Mode
+    }
+    const CanvasRatio = () => {
+        const CanvasElement = pixiApp.app.view as HTMLCanvasElement
+        const CanvasRect = CanvasElement.getBoundingClientRect()
+        return { Rect: CanvasRect, Horizontal: CanvasRect.width / (CanvasElement.width || 1), Vertical: CanvasRect.height / (CanvasElement.height || 1) }
+    }
+    const WarpBaseHalfSize = (TargetNode: any) => {
+        const MainSprite = TargetNode.mainSprite()
+        const HalfWidth = (Math.abs(MainSprite.scale.x) * (MainSprite.texture.orig.width || 120)) / 2
+        const HalfHeight = (Math.abs(MainSprite.scale.y) * (MainSprite.texture.orig.height || 120)) / 2
+        return { HalfWidth, HalfHeight }
     }
     const MeasureShapeBox = () => {
         const EditorNode = pixiApp?.editorNode
@@ -466,18 +478,25 @@
             Right = Math.max(Right, Bounds.x + Bounds.width)
             Bottom = Math.max(Bottom, Bounds.y + Bounds.height)
         }
-        const CanvasRect = (pixiApp.app.view as HTMLCanvasElement).getBoundingClientRect()
-        const Horizontal = CanvasRect.width / ((pixiApp.app.view as HTMLCanvasElement).width || 1)
-        const Vertical = CanvasRect.height / ((pixiApp.app.view as HTMLCanvasElement).height || 1)
-        ShapeBox = { Left: CanvasRect.left + Left * Horizontal, Top: CanvasRect.top + Top * Vertical, Width: (Right - Left) * Horizontal, Height: (Bottom - Top) * Vertical }
-        const First = Targets[0].node.obj
+        const { Rect, Horizontal, Vertical } = CanvasRatio()
+        ShapeBox = { Left: Rect.left + Left * Horizontal, Top: Rect.top + Top * Vertical, Width: (Right - Left) * Horizontal, Height: (Bottom - Top) * Vertical }
+        const FirstNode = Targets[0].node
+        const First = FirstNode.obj
         ShapeValues = { Scale: First.scale, ScaleX: First.scaleX, ScaleY: First.scaleY }
-        ShapeReadout =
-            ActiveShapeMode === ShapeMode.Scale
-                ? "Scale: " + First.scale.toFixed(2)
-                : ActiveShapeMode === ShapeMode.ScaleXY
-                ? "X: " + First.scaleX.toFixed(2) + "  Y: " + First.scaleY.toFixed(2)
-                : "Warp: " + Math.round(First.warp) + "°"
+        if (ActiveShapeMode === ShapeMode.Warp) {
+            const { HalfWidth, HalfHeight } = WarpBaseHalfSize(FirstNode)
+            const Offsets = First.warp.length === 8 ? First.warp : [0, 0, 0, 0, 0, 0, 0, 0]
+            const LocalCorners = [
+                [-HalfWidth, -HalfHeight],
+                [HalfWidth, -HalfHeight],
+                [-HalfWidth, HalfHeight],
+                [HalfWidth, HalfHeight],
+            ]
+            WarpCornerPoints = LocalCorners.map(([LocalX, LocalY], Index) => {
+                const Global = FirstNode.worldTransform.apply({ x: LocalX + Offsets[Index * 2], y: LocalY + Offsets[Index * 2 + 1] })
+                return { X: Rect.left + Global.x * Horizontal, Y: Rect.top + Global.y * Vertical }
+            })
+        }
     }
     const RunShapeFrame = () => {
         if (ActiveShapeMode !== ShapeMode.Off) MeasureShapeBox()
@@ -497,7 +516,7 @@
         }
         return { CenterX: CenterX / Targets.length, CenterY: CenterY / Targets.length }
     }
-    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "warp" | "rotate", Amount: number) => {
+    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "rotate", Amount: number) => {
         const EditorNode = pixiApp?.editorNode
         if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(Amount)) return
         const { CenterX, CenterY } = SelectionCenter()
@@ -507,13 +526,31 @@
             if (Kind === "scale") SelectedObject.scale = RoundHundredths(ClampBetween(SelectedObject.scale * Amount, SCALE_MIN, SCALE_MAX))
             else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(SelectedObject.scaleX * Amount, SCALE_MIN, SCALE_MAX))
             else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(SelectedObject.scaleY * Amount, SCALE_MIN, SCALE_MAX))
-            else if (Kind === "rotate") SelectedObject.rotation = (((Math.round(SelectedObject.rotation + Amount) % 360) + 360) % 360)
-            else SelectedObject.warp = RoundHundredths(ClampBetween(SelectedObject.warp + Amount, -WARP_LIMIT, WARP_LIMIT))
-            if (ScaleLockPosition) return
+            else SelectedObject.rotation = ((Math.round(SelectedObject.rotation + Amount) % 360) + 360) % 360
+            if (ScaleLockPosition || Kind === "rotate") return
             const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / BeforeX
             const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / BeforeY
             SelectedObject.x = RoundHundredths(CenterX + (SelectedObject.x - CenterX) * RatioX)
             SelectedObject.y = RoundHundredths(CenterY + (SelectedObject.y - CenterY) * RatioY)
+        })
+    }
+    const MoveWarpCorners = (CornerIndexes: number[], ScreenDeltaX: number, ScreenDeltaY: number) => {
+        const EditorNode = pixiApp?.editorNode
+        const FirstTarget = EditorNode?.selectionTargets()[0]
+        if (!FirstTarget) return
+        const { Horizontal, Vertical } = CanvasRatio()
+        const Transform = FirstTarget.node.worldTransform
+        const Start = Transform.applyInverse({ x: 0, y: 0 })
+        const End = Transform.applyInverse({ x: ScreenDeltaX / Horizontal, y: ScreenDeltaY / Vertical })
+        const LocalDeltaX = End.x - Start.x
+        const LocalDeltaY = End.y - Start.y
+        applyEdit((SelectedObject) => {
+            const Offsets = SelectedObject.warp.length === 8 ? [...SelectedObject.warp] : [0, 0, 0, 0, 0, 0, 0, 0]
+            for (const CornerIndex of CornerIndexes) {
+                Offsets[CornerIndex * 2] = RoundHundredths(ClampBetween(Offsets[CornerIndex * 2] + LocalDeltaX, -WARP_LIMIT, WARP_LIMIT))
+                Offsets[CornerIndex * 2 + 1] = RoundHundredths(ClampBetween(Offsets[CornerIndex * 2 + 1] + LocalDeltaY, -WARP_LIMIT, WARP_LIMIT))
+            }
+            SelectedObject.warp = Offsets.every((Offset) => Offset === 0) ? [] : Offsets
         })
     }
     const SliderToScale = (SliderPosition: number) => RoundHundredths(SCALE_MIN + SliderPosition * (SCALE_MAX - SCALE_MIN))
@@ -526,47 +563,27 @@
         const Current = Kind === "scale" ? ShapeValues.Scale : Kind === "x" ? ShapeValues.ScaleX : ShapeValues.ScaleY
         if (Current > 0) ApplyShapeChange(Kind, 1 / Current)
     }
-    const ResetShape = () => {
+    const ResetWarp = () => {
         const EditorNode = pixiApp?.editorNode
         if (!EditorNode || !EditorNode.hasSelection()) return
         applyEdit((SelectedObject) => {
-            if (ActiveShapeMode === ShapeMode.Scale) SelectedObject.scale = 1
-            else if (ActiveShapeMode === ShapeMode.ScaleXY) {
-                SelectedObject.scaleX = 1
-                SelectedObject.scaleY = 1
-            } else {
-                SelectedObject.warp = 0
-            }
+            SelectedObject.warp = []
         })
     }
-    type ShapeDrag = { PointerId: number; Kind: "scale" | "x" | "y" | "warp" | "rotate" | "cornerX" | "cornerY" | "left" | "bottom"; LastX: number; LastY: number }
+    type ShapeDrag = { PointerId: number; Kind: "rotate" | "corner" | "edge" | "slideTop" | "slideRight"; Corners: number[]; LastX: number; LastY: number }
     let ActiveShapeDrag: ShapeDrag | null = null
-    const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"]) => {
+    const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"], Corners: number[] = []) => {
         ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
-        ActiveShapeDrag = { PointerId: PointerEvent_.pointerId, Kind, LastX: PointerEvent_.clientX, LastY: PointerEvent_.clientY }
+        ActiveShapeDrag = { PointerId: PointerEvent_.pointerId, Kind, Corners, LastX: PointerEvent_.clientX, LastY: PointerEvent_.clientY }
         PointerEvent_.stopPropagation()
         PointerEvent_.preventDefault()
     }
     const MoveShapeDrag = (PointerEvent_: PointerEvent) => {
         const Drag = ActiveShapeDrag
         if (!Drag || Drag.PointerId !== PointerEvent_.pointerId) return
-        const DeltaX = PointerEvent_.clientX - Drag.LastX
-        const DeltaY = PointerEvent_.clientY - Drag.LastY
-        const HalfWidth = Math.max(20, ShapeBox.Width / 2)
-        const HalfHeight = Math.max(20, ShapeBox.Height / 2)
-        const Step = (Amount: number, Unit: number) => (WarpGrid ? Math.round(Amount / Unit) * Unit : Amount)
-        if (Drag.Kind === "scale") ApplyShapeChange("scale", 1 + (DeltaX - DeltaY) / (HalfWidth + HalfHeight))
-        else if (Drag.Kind === "x") ApplyShapeChange("x", 1 + DeltaX / HalfWidth)
-        else if (Drag.Kind === "left") ApplyShapeChange("x", 1 - DeltaX / HalfWidth)
-        else if (Drag.Kind === "y") ApplyShapeChange("y", 1 - DeltaY / HalfHeight)
-        else if (Drag.Kind === "bottom") ApplyShapeChange("y", 1 + DeltaY / HalfHeight)
-        else if (Drag.Kind === "cornerX") {
-            if (WarpFree) ApplyShapeChange("scale", 1 + (DeltaX - DeltaY) / (HalfWidth + HalfHeight))
-            else {
-                ApplyShapeChange("x", 1 + DeltaX / HalfWidth)
-                ApplyShapeChange("y", 1 + DeltaY / HalfHeight)
-            }
-        } else if (Drag.Kind === "rotate") {
+        let DeltaX = PointerEvent_.clientX - Drag.LastX
+        let DeltaY = PointerEvent_.clientY - Drag.LastY
+        if (Drag.Kind === "rotate") {
             const CenterScreenX = ShapeBox.Left + ShapeBox.Width / 2
             const CenterScreenY = ShapeBox.Top + ShapeBox.Height / 2
             const Before = Math.atan2(Drag.LastY - CenterScreenY, Drag.LastX - CenterScreenX)
@@ -574,8 +591,12 @@
             let Turn = ((After - Before) * 180) / Math.PI
             if (Turn > 180) Turn -= 360
             if (Turn < -180) Turn += 360
-            ApplyShapeChange("rotate", Step(Turn, 15))
-        } else ApplyShapeChange("warp", Step((DeltaX / HalfWidth) * 40, 5))
+            ApplyShapeChange("rotate", WarpGrid ? Math.round(Turn / 15) * 15 : Turn)
+        } else {
+            if (Drag.Kind === "slideTop") DeltaY = 0
+            if (Drag.Kind === "slideRight") DeltaX = 0
+            MoveWarpCorners(Drag.Corners, DeltaX, DeltaY)
+        }
         Drag.LastX = PointerEvent_.clientX
         Drag.LastY = PointerEvent_.clientY
         PointerEvent_.stopPropagation()
@@ -2999,42 +3020,55 @@
 </div>
 
 {#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && hasSelection}
-    <div class="shape_panel">
+    <div class="shape_panel" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(ActiveShapeMode === ShapeMode.Scale ? 118 : 196, ShapeBox.Top - 10)}px">
         <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+        {#if ActiveShapeMode === ShapeMode.Scale}
             <div class="shape_row">
                 <GDText font="gold" text="Scale:" size={26} />
                 <span class="shape_value">{ShapeValues.Scale.toFixed(2)}</span>
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale" title="Reset scale" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.Scale)} on:input={(Event_) => SliderSetShape("scale", Event_.detail)} /></div>
+        {:else}
+            <div class="shape_row">
+                <GDText font="gold" text="ScaleY:" size={26} />
+                <span class="shape_value">{ShapeValues.ScaleY.toFixed(2)}</span>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("y")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            </div>
+            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleY)} on:input={(Event_) => SliderSetShape("y", Event_.detail)} /></div>
+            <div class="shape_row">
+                <GDText font="gold" text="ScaleX:" size={26} />
+                <span class="shape_value">{ShapeValues.ScaleX.toFixed(2)}</span>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("x")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            </div>
+            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleX)} on:input={(Event_) => SliderSetShape("x", Event_.detail)} /></div>
+        {/if}
     </div>
 {/if}
 
-{#if ActiveShapeMode === ShapeMode.Warp && hasSelection}
-    {#if ShapeBox.Width > 0}
-        <div class="shape_overlay" style="left: {ShapeBox.Left}px; top: {ShapeBox.Top}px; width: {ShapeBox.Width}px; height: {ShapeBox.Height}px">
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 0; top: 0" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "cornerX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 100%; top: 0" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "cornerX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 0; top: 100%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "cornerX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 100%; top: 100%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "cornerX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 0; top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "left")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 100%; top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "x")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 50%; top: 0" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "y")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 50%; top: 100%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "bottom")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle static" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: 50%; top: 50%" />
-            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: 50%; top: calc(0px - 44px)" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "warp")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            <img class="shape_handle tall" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: calc(100% + 44px); top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "warp")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-<div class="warp_row">
-                <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
-                <button class="invis_button wiggle_button" aria-label="Free corners" title={WarpFree ? "Corners keep the shape" : "Corners scale X and Y separately"} on:click={() => (WarpFree = !WarpFree)}><img draggable="false" src={WarpFree ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
-                <button class="invis_button wiggle_button" aria-label="Snap to steps" title={WarpGrid ? "Snapping on" : "Snapping off"} on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
-                <button class="invis_button wiggle_button" aria-label="Rotate handle" title={WarpRotate ? "Rotate handle on" : "Rotate handle off"} on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
-            </div>
-            {#if WarpRotate}
-                <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: calc(100% + 96px); top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "rotate")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-            {/if}
+{#if ActiveShapeMode === ShapeMode.Warp && hasSelection && WarpCornerPoints.length === 4}
+    <div class="shape_overlay">
+        <div class="warp_row" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {ShapeBox.Top - 64}px">
+            <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Free corners" title="Free corners" on:click={() => (WarpFree = !WarpFree)}><img draggable="false" src={WarpFree ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Snap to steps" title="Snap" on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Rotate handle" title="Rotate handle" on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
         </div>
-    {/if}
+                <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[0].X}px; top: {WarpCornerPoints[0].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [0])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[1].X}px; top: {WarpCornerPoints[1].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[2].X}px; top: {WarpCornerPoints[2].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[3].X}px; top: {WarpCornerPoints[3].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[1].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[1].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[2].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[2].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [2, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[2].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[2].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[1].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[1].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [1, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[1].X) / 2}px; top: {WarpCornerPoints[0].Y < WarpCornerPoints[1].Y ? WarpCornerPoints[0].Y - 48 : WarpCornerPoints[1].Y - 48}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "slideTop", [0, 1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle tall" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: {Math.max(WarpCornerPoints[1].X, WarpCornerPoints[3].X) + 48}px; top: {(WarpCornerPoints[1].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "slideRight", [1, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle static" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {ShapeBox.Top + ShapeBox.Height / 2}px" />
+        {#if WarpRotate}
+            <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: {ShapeBox.Left + ShapeBox.Width + 96}px; top: {ShapeBox.Top + ShapeBox.Height / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "rotate")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        {/if}
+    </div>
 {/if}
 
 <style>
@@ -5133,7 +5167,7 @@
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_tile.sel { filter: brightness(1.25); }
-    .shape_panel { position: fixed; z-index: 40; left: 50%; top: 46px; transform: translateX(-50%); width: min(330px, 56vw); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: auto; }
+    .shape_panel { position: fixed; z-index: 40; transform: translate(-50%, -100%); width: min(330px, 56vw); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: auto; }
     .shape_lock img { height: 30px; display: block; }
     .shape_row { display: flex; align-items: center; justify-content: center; gap: 10px; }
     .shape_value { position: relative; isolation: isolate; font-family: chatFont, Pusab, sans-serif; font-size: 20px; color: #fff; min-width: 70px; text-align: center; padding: 4px 8px; }
@@ -5141,11 +5175,11 @@
     .shape_reset img { height: 28px; display: block; }
     .shape_slider { width: 100%; }
     .shape_slider :global(.slider) { margin: 14px 0; }
-    .shape_overlay { position: fixed; z-index: 40; pointer-events: none; }
+    .shape_overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
     .shape_handle { position: absolute; height: 26px; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; user-select: none; }
     .shape_handle.static { pointer-events: none; }
     .shape_handle.tall { transform: translate(-50%, -50%) rotate(90deg); }
-    .warp_row { position: absolute; left: 50%; top: -96px; transform: translate(-50%, -100%); display: flex; flex-direction: row; gap: 14px; pointer-events: auto; }
+    .warp_row { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: row; gap: 14px; pointer-events: auto; }
     .warp_row img { height: 38px; display: block; }
     .ge_tile.sel { filter: brightness(1.25); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }

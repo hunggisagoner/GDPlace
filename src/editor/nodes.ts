@@ -1283,14 +1283,48 @@ export class ObjectNode extends PIXI.Container {
         }
     }
 
+    ApplyWarp(WarpCorners: number[]) {
+        for (const Child of this.children) {
+            if (!(Child instanceof PIXI.Sprite)) continue
+            const WarpedSprite = Child as any
+            const HadWarp = WarpedSprite.WarpOffsets?.length === 8
+            if (WarpCorners.length !== 8 && !HadWarp) continue
+            WarpedSprite.WarpOffsets = WarpCorners.length === 8 ? WarpCorners : null
+            WarpedSprite._transformID = -1
+            if (WarpedSprite.WarpPatched) continue
+            WarpedSprite.WarpPatched = true
+            const OriginalCalculateVertices = PIXI.Sprite.prototype.calculateVertices
+            const ScratchPoint = new PIXI.Point()
+            WarpedSprite.calculateVertices = function () {
+                if (!this.WarpOffsets && !this.WarpDirty) return OriginalCalculateVertices.call(this)
+                this._transformID = -1
+                OriginalCalculateVertices.call(this)
+                this.WarpDirty = !!this.WarpOffsets
+                if (!this.WarpOffsets || !this.parent) return
+                const NodeTransform = this.parent.worldTransform
+                const VertexList = this.vertexData
+                for (let Index = 0; Index < 4; Index++) {
+                    ScratchPoint.set(VertexList[Index * 2], VertexList[Index * 2 + 1])
+                    const LocalPoint = NodeTransform.applyInverse(ScratchPoint)
+                    const CornerIndex = (LocalPoint.x < 0 ? 0 : 1) + (LocalPoint.y < 0 ? 0 : 2)
+                    const OffsetX = this.WarpOffsets[CornerIndex * 2]
+                    const OffsetY = this.WarpOffsets[CornerIndex * 2 + 1]
+                    VertexList[Index * 2] += NodeTransform.a * OffsetX + NodeTransform.c * OffsetY
+                    VertexList[Index * 2 + 1] += NodeTransform.b * OffsetX + NodeTransform.d * OffsetY
+                }
+            }
+            WarpedSprite.WarpDirty = true
+        }
+    }
+
     update(obj: GDObject) {
         this.scale.set(obj.scale * obj.scaleX, obj.scale * obj.scaleY)
-        this.skew.set((-obj.warp * Math.PI) / 360, (-obj.warp * Math.PI) / 360)
         if (obj.flip) {
             this.scale.x *= -1
         }
         this.rotation = -(obj.rotation * Math.PI) / 180.0
         this.position.set(obj.x, obj.y)
+        this.ApplyWarp(obj.warp)
 
         if (obj.mainColor.hex) this.setMainColor(obj.mainColor)
         if (obj.detailColor.hex) this.setDetailColor(obj.detailColor, obj)
