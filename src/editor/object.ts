@@ -63,6 +63,20 @@ export class GDObject {
         return `${this.scaleX},${this.scaleY}${this.warp.length === 8 ? "," + this.warp.join(",") : ""}`
     }
 
+    WarpAxes(HalfWidth = 15, HalfHeight = 15) {
+        const Offsets = this.warp.length === 8 ? this.warp : [0, 0, 0, 0, 0, 0, 0, 0]
+        const XAxisX = 2 * HalfWidth + (Offsets[2] - Offsets[0] + Offsets[6] - Offsets[4]) / 2
+        const XAxisY = (Offsets[3] - Offsets[1] + Offsets[7] - Offsets[5]) / 2
+        const YAxisX = (Offsets[4] - Offsets[0] + Offsets[6] - Offsets[2]) / 2
+        const YAxisY = 2 * HalfHeight + (Offsets[5] - Offsets[1] + Offsets[7] - Offsets[3]) / 2
+        return {
+            RatioX: Math.hypot(XAxisX, XAxisY) / (2 * HalfWidth),
+            RatioY: Math.hypot(YAxisX, YAxisY) / (2 * HalfHeight),
+            XAxisAngle: (Math.atan2(XAxisY, XAxisX) * 180) / Math.PI,
+            YAxisAngle: (Math.atan2(-YAxisX, YAxisY) * 180) / Math.PI,
+        }
+    }
+
     HasOption(Bit: number) {
         return (this.optionFlags & (1 << Bit)) !== 0
     }

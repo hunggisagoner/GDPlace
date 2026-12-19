@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.13",
+        date: "Dec 19, 2026",
+        title: "Glow and export",
+        changes: [
+            "Objects that have a glow in Geometry Dash now show it in the editor.",
+            "Exported levels now keep Scale X/Y, Warp, trigger settings, colours and object options.",
+            "Playtest hitboxes now follow Scale X/Y and Warp.",
+        ],
+    },
+    {
         version: "2.1.12",
         date: "Dec 19, 2026",
         title: "Edit fixes",

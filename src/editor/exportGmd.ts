@@ -54,6 +54,8 @@ const MOVE_TIMES = [0.25, 0.5, 1, 2, 4]
 const ALPHA_FADES = [0, 0.5, 1, 2, 4]
 const GD_GAMEMODE = [0, 1, 2, 3, 5, 6] // cube, ship, ball, ufo, robot, spider (GD's wave is 4)
 
+const Num = (Value: number) => String(Math.round(Value * 10000) / 10000)
+
 function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
     const mode = o.startMode || 0
     const sp = o.startSpeed || 0
@@ -61,40 +63,105 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
     switch (o.id) {
         case 31: // Start Pos: game mode and speed
             return `,kA2,${GD_GAMEMODE[mode] ?? 0},kA4,${sp}`
+        case 29:
+        case 30:
+        case 900: {
+            const [r, g, b] = rgb(o.mainColor.hex)
+            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},35,${Num(o.mainColor.opacity)}${o.mainColor.blending ? ",17,1" : ""}`
+            break
+        }
         case 899: {
             const [r, g, b] = rgb(o.mainColor.hex)
-            // colour channel 1000 = background, 1001 = ground
-            k = `,7,${r},8,${g},9,${b},10,${COLOUR_FADES[sp] ?? 0},23,${mode ? 1001 : 1000},35,1`
+            const Channel = o.TriggerValue(1, mode ? 1001 : 1000)
+            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},23,${Math.round(Channel)},35,${Num(Number.isFinite(o.mainColor.opacity) ? o.mainColor.opacity : 1)}${o.mainColor.blending ? ",17,1" : ""}`
             break
         }
         case 901: {
-            const d = MOVE_DISTANCES[Math.floor(sp / 4) % 5]
-            const dir = sp % 4 // up, down, left, right (y-up like the game)
-            const dx = dir === 2 ? -d : dir === 3 ? d : 0
-            const dy = dir === 0 ? d : dir === 1 ? -d : 0
-            k = `,28,${dx},29,${dy},10,${MOVE_TIMES[Math.floor(sp / 20) % 5]},51,${mode}`
+            const p = sp
+            const d = MOVE_DISTANCES[Math.floor(p / 4) % 5]
+            const dir = p % 4
+            const dx = o.TriggerValue(0, dir === 2 ? -d : dir === 3 ? d : 0)
+            const dy = o.TriggerValue(1, dir === 0 ? d : dir === 1 ? -d : 0)
+            k = `,28,${Num(dx)},29,${Num(dy)},10,${Num(o.TriggerValue(2, MOVE_TIMES[Math.floor(p / 20) % 5]))},51,${mode}`
+            if (o.TriggerValue(3, 0)) k += ",11,1"
+            if (o.TriggerValue(5, 0)) k += ",58,1"
+            if (o.TriggerValue(6, 0)) k += ",59,1"
+            if (o.TriggerValue(4, 0)) k += ",62,1,87,1"
             break
         }
         case 1049:
             k = `,51,${mode},56,${sp ? 1 : 0}`
+            if (o.TriggerValue(0, 0) & 8) k += ",11,1"
+            if (o.TriggerValue(0, 0) & 16) k += ",62,1,87,1"
             break
         case 1007:
-            k = `,35,${((sp % 11) / 10).toFixed(1)},10,${ALPHA_FADES[Math.floor(sp / 11) % 5]},51,${mode}`
+            k = `,35,${Num(o.TriggerValue(0, (sp % 11) / 10))},10,${Num(o.TriggerValue(1, ALPHA_FADES[Math.floor(sp / 11) % 5]))},51,${mode}`
             break
         case 1006: {
             const c = PULSE_HEX[sp % 10]
-            k = `,7,${(c >> 16) & 255},8,${(c >> 8) & 255},9,${c & 255},45,0,46,0,47,${PULSE_TIMES[Math.floor(sp / 10) % 10]},52,1,51,${mode}`
+            k = `,7,${(c >> 16) & 255},8,${(c >> 8) & 255},9,${c & 255},45,0,46,0,47,${Num(o.TriggerValue(0, PULSE_TIMES[Math.floor(sp / 10) % 10]))},52,1,51,${mode}`
             break
         }
         case 1268:
-            k = `,51,${mode},63,${SPAWN_DELAYS[sp % 10]}`
+            k = `,51,${mode},63,${Num(o.TriggerValue(0, SPAWN_DELAYS[sp % 10]))}`
+            if (o.TriggerValue(2, 0) & 8) k += ",11,1"
+            break
+        case 1346:
+            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}`
+            break
+        case 2067:
+            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}`
+            break
+        case 1912:
+            k = `,51,${mode},10,${Num(o.TriggerValue(0, 0))}`
+            break
+        case 1347:
+            k = `,51,${mode},71,${Math.round(o.TriggerValue(0, 0))},10,${Num(o.TriggerValue(1, 0))},72,${Num(o.TriggerValue(2, 1))},73,${Num(o.TriggerValue(3, 1))}`
+            break
+        case 1916:
+            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}`
+            break
+        case 1520:
+            k = `,75,${Num(o.TriggerValue(0, 3))},10,${Num(o.TriggerValue(1, 1))}`
+            break
+        case 2066:
+            k = `,148,${Num(o.TriggerValue(0, 1))}`
+            break
+        case 1913:
+            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}`
+            break
+        case 1935:
+            k = `,120,${Num(o.TriggerValue(0, 0.5))}`
             break
         default:
             return ""
     }
-    // a trigger whose own group is spawned by a Spawn trigger only runs when spawned (GD: "spawn triggered")
-    if (o.group && spawnTargets.has(o.group)) k += ",62,1,87,1"
+    if (o.id !== 901 && o.id !== 1049 && o.group && spawnTargets.has(o.group)) k += ",62,1,87,1"
+    else if ((o.id === 901 || o.id === 1049) && o.group && spawnTargets.has(o.group) && !k.includes(",62,")) k += ",62,1,87,1"
     return k
+}
+
+const OPTION_KEYS: Record<number, number> = { 0: 64, 1: 103, 3: 67, 4: 121, 6: 116, 7: 134, 8: 96, 10: 135 }
+
+const ShapeKeys = (o: GDObject) => {
+    const HasWarp = o.warp.length === 8
+    const ScaleX = o.scale * o.scaleX
+    const ScaleY = o.scale * o.scaleY
+    let p = ""
+    if (!HasWarp && o.scaleX === o.scaleY) {
+        if (o.scale && o.scale !== 1) p += `,32,${Num(o.scale)}`
+        if (o.rotation) p += `,6,${o.rotation}`
+        return p
+    }
+    if (!HasWarp) {
+        p += `,128,${Num(ScaleX)},129,${Num(ScaleY)}`
+        if (o.rotation) p += `,6,${o.rotation}`
+        return p
+    }
+    const Axes = o.WarpAxes()
+    p += `,128,${Num(ScaleX * Axes.RatioX)},129,${Num(ScaleY * Axes.RatioY)}`
+    p += `,131,${Num(o.rotation - Axes.YAxisAngle)},132,${Num(o.rotation - Axes.XAxisAngle)}`
+    return p
 }
 
 export async function exportLevel(format: "gdlvl" | "gmd") {
@@ -134,12 +201,12 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (!Number.isFinite(o.id) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue
         let p = `1,${o.id},2,${o.x},3,${o.y}`
         if (o.flip) p += ",4,1"
-        if (o.rotation) p += `,6,${o.rotation}`
-        if (o.scale && o.scale !== 1) p += `,32,${o.scale}`
+        p += ShapeKeys(o)
         if (o.zLayer) p += `,24,${o.zLayer + 4}`
         if (o.zOrder) p += `,25,${o.zOrder}`
         if (o.group) p += `,57,${o.group}`
         if (o.editorLayer) p += `,20,${o.editorLayer}`
+        for (const [Bit, Key] of Object.entries(OPTION_KEYS)) if (o.HasOption(Number(Bit))) p += `,${Key},1`
         if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`
         p += triggerKeys(o, spawnTargets)
         p += `,21,${channelOf(o.mainColor)},22,${channelOf(o.detailColor)}`

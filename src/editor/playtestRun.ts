@@ -582,7 +582,7 @@ export class Playtest {
 				if (!h) continue
 				const s = o.scale || 1
 				out.push({
-					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1), h: (h.h ?? 0) * s * (o.scaleY || 1), rot: -((o.rotation || 0) * Math.PI) / 180,
+					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX, h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY, rot: -((o.rotation || 0) * Math.PI) / 180,
 					r: (h.r ?? 0) * s, id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0),
 				})
 			}

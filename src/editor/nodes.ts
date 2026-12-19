@@ -1,3 +1,4 @@
+import GLOW_OBJECT_IDS_LIST from "../glowIds.json"
 import * as PIXI from "pixi.js"
 import * as PIXI_LAYERS from "@pixi/layers"
 import { toast } from "../ui/notify"
@@ -1173,6 +1174,8 @@ export function PlayObjectEntrance(Node: ObjectNode) {
 	}
 }
 
+const GLOW_OBJECT_IDS = new Set<number>(GLOW_OBJECT_IDS_LIST)
+
 export class ObjectNode extends PIXI.Container {
     isHovering: boolean = false
     mainColor: GdColor = new GdColor("ffffff", false, 1.0)
@@ -1236,6 +1239,18 @@ export class ObjectNode extends PIXI.Container {
         }
 
         this.addChild(detailSprite)
+        this.MainSpriteRef = mainSprite
+        this.DetailSpriteRef = detailSprite
+        if (GLOW_OBJECT_IDS.has(obj.id)) {
+            const GlowSprite = new PIXI.Sprite(getTexture(`/gd/objects/glow/${obj.id}.png`))
+            GlowSprite.anchor.set(0.5)
+            GlowSprite.scale.set(0.25, -0.25)
+            GlowSprite.blendMode = PIXI.BLEND_MODES.ADD
+            GlowSprite.alpha = 0.425
+            GlowSprite.interactive = false
+            this.GlowSprite = GlowSprite
+            this.addChildAt(GlowSprite, 0)
+        }
 
         // performance: most objects have no detail image. A sprite that draws nothing should not be hit-tested on
         // every pointer move, so it only becomes interactive once (and if) its texture really loaded.
@@ -1325,6 +1340,10 @@ export class ObjectNode extends PIXI.Container {
         this.rotation = -(obj.rotation * Math.PI) / 180.0
         this.position.set(obj.x, obj.y)
         this.ApplyWarp(obj.warp)
+        if (this.GlowSprite) {
+            this.GlowSprite.visible = !obj.HasOption(8)
+            this.GlowSprite.tint = parseInt(obj.mainColor.hex || "ffffff", 16) || 0xffffff
+        }
 
         if (obj.mainColor.hex) this.setMainColor(obj.mainColor)
         if (obj.detailColor.hex) this.setDetailColor(obj.detailColor, obj)
@@ -1358,11 +1377,14 @@ export class ObjectNode extends PIXI.Container {
         this.syncText()
     }
 
+    GlowSprite: PIXI.Sprite | null = null
+    MainSpriteRef: PIXI.Sprite | null = null
+    DetailSpriteRef: PIXI.Sprite | null = null
     mainSprite() {
-        return this.getChildAt(0) as PIXI.Sprite
+        return (this.MainSpriteRef ?? this.getChildAt(0)) as PIXI.Sprite
     }
     detailSprite() {
-        return this.getChildAt(1) as PIXI.Sprite
+        return (this.DetailSpriteRef ?? this.getChildAt(1)) as PIXI.Sprite
     }
 
     setMainColor(color: GdColor) {
