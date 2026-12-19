@@ -53,6 +53,7 @@
     } from "../const"
     import { onMount } from "svelte"
     import GDSlider from "../ui/GDSlider.svelte"
+    import { EditorParticleSettings } from "./editorParticles"
     import GDText from "../ui/GDText.svelte"
     import { settings, settings_writable, saveSettings } from "../settings/settings"
     import {
@@ -1675,7 +1676,7 @@
         { key: "hitbox", label: "Hitbox", icon: "edit_hitboxesBtn_001", works: true },
         { key: "ldm", label: "LDM", icon: "edit_LDMBtn_001", works: true },
         { key: "anims", label: "Anims", icon: "edit_animsBtn_001", works: false },
-        { key: "particle", label: "Particle", icon: "edit_particlesBtn_001", works: false },
+        { key: "particle", label: "Particle", icon: "edit_particlesBtn_001", works: true },
         { key: "shader", label: "Shader", icon: "edit_shadersBtn_001", works: false },
         { key: "ground", label: "Ground", icon: "edit_groundBtn_001", works: true },
         { key: "objInfo", label: "O.Info", icon: "edit_objInfoBtn_001", works: true },
@@ -1691,7 +1692,7 @@
         { key: "traceOut", label: "Trace Out", icon: "edit_traceOutBtn_001", works: false },
     ]
     const loadViewToggles = (): Record<string, boolean> => {
-        const defaults: Record<string, boolean> = { ground: true, grid: true, objInfo: true }
+        const defaults: Record<string, boolean> = { ground: true, grid: true, objInfo: true, particle: true }
         try {
             return { ...defaults, ...JSON.parse(localStorage.getItem(VIEW_TOGGLE_KEY) ?? "{}") }
         } catch {
@@ -1714,6 +1715,7 @@
     }
     const ComputeViewStates = (_Settings: unknown, _Toggles: unknown) => Object.fromEntries(VIEW_TOGGLES.map((Toggle) => [Toggle.key, ComputeViewState(Toggle.key)]))
     $: ViewState = ComputeViewStates($settings_writable, viewToggles)
+    $: EditorParticleSettings.enabled = !!viewToggles.particle
     const toggleView = (key: ViewToggleKey) => {
         const Link = VIEW_SETTING[key]
         if (Link) {

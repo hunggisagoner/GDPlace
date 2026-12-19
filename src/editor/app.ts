@@ -1,3 +1,5 @@
+import { StartMusicScrub, StepMusicScrub, StopMusicScrub } from "./playtestRun"
+import { EditorParticles } from "./editorParticles"
 import * as PIXI from "pixi.js"
 import * as PIXI_LAYERS from "@pixi/layers"
 import { writable, type Writable } from "svelte/store"
@@ -125,6 +127,7 @@ export class EditorApp {
     public bgColorOverride: number | null = null
     public groundColorOverride: number | null = null
     public musicLine: PIXI.Graphics
+    public editorParticles: EditorParticles | null = null
     public startLine: PIXI.Graphics
     public music: any
 
@@ -141,6 +144,7 @@ export class EditorApp {
             this.musicLine.position.x = pos
             this.musicLine.visible = true
         }
+        StartMusicScrub(pos)
         const start_time = x_to_time(pos)
         this.music.stop()
         this.music.seek(start_time)
@@ -151,6 +155,7 @@ export class EditorApp {
         if (this.music) this.music.stop()
         this.playingMusic = false
         musicPlaying.set(false)
+        StopMusicScrub()
         if (this.musicLine) this.musicLine.visible = false
     }
 
@@ -309,7 +314,9 @@ export class EditorApp {
                 return x === 0 ? 0 : Math.pow(2, 10 * x - 10)
             }
 
+            this.editorParticles = new EditorParticles(this.editorNode, this.canvas)
             this.app.ticker.add(() => {
+                this.editorParticles?.Update(this.app.ticker.deltaMS / 1000)
                 if (this.editorNode.obamaEndingStart != null) {
                     const obama = this.app.stage.getChildByName("obama")
                     const d = Date.now() - this.editorNode.obamaEndingStart
@@ -450,7 +457,10 @@ export class EditorApp {
                 if (this.playingMusic) {
                     const time = this.music ? this.music.seek() : 0
                     if (time >= 250) this.stopMusic()
-                    else this.musicLine.position.x = time_to_x(time)
+                    else {
+                        this.musicLine.position.x = time_to_x(time)
+                        StepMusicScrub(this.musicLine.position.x, this.app.ticker.deltaMS / 1000)
+                    }
                 }
                 // GD Background 1 + Ground 1, default blue (does not change over time)
                 // background + ground always come from /world, with the default blue colours

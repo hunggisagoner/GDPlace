@@ -1,5 +1,6 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
+import { ORB_ORBIT_COLOURS, PORTAL_PARTICLE_COLOURS, ACTIVATION_COLOURS } from "./editorParticles"
 import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
 import { pixiApp, DEFAULT_BG_COLOR } from "./app"
@@ -208,11 +209,11 @@ export class Playtest {
 			Canvas.endFill()
 		}
 	}
-	private ActivationColours: Record<number, number> = { 35: 0xffff00, 36: 0xffff00, 140: 0xff55cc, 141: 0xff55cc, 1332: 0xff3030, 1333: 0xff3030, 67: 0x3fa9ff, 84: 0x3fa9ff, 1022: 0x40ff40, 1704: 0x40ff40, 1751: 0xff55cc, 1330: 0xb0b0b0 }
+	private ActivationColours = ACTIVATION_COLOURS
 	private OrbitGraphics: PIXI.Graphics | null = null
 	private OrbitAngle = 0
-	private OrbOrbitColours: Record<number, number> = { 36: 0xfffb57, 84: 0x58ffff, 141: 0xff52f0, 444: 0xff00d2, 1022: 0x63ff5f, 1330: 0xffffff, 1333: 0xff6326, 1594: 0x6cff6b, 1704: 0x04ff04, 1751: 0xff00d2, 3644: 0xff8c1a }
-	private PortalParticleColours: Record<number, number> = { 10: 0x29bfff, 11: 0xebf224, 12: 0x4dff00, 13: 0xff00ff, 45: 0xffa500, 46: 0xffff00, 47: 0xff0000, 99: 0x4dff00, 101: 0xff00ff, 111: 0xffa500, 286: 0xffa500, 287: 0xffff00, 660: 0xffff00, 745: 0xffffff, 747: 0xffff00, 749: 0xffa500, 1331: 0x9400d3, 1933: 0xffff00, 2926: 0x00ff00, 200: 0x4dff00, 201: 0x4dff00, 202: 0x4dff00, 203: 0x4dff00, 1334: 0x4dff00 }
+	private OrbOrbitColours = ORB_ORBIT_COLOURS
+	private PortalParticleColours = PORTAL_PARTICLE_COLOURS
 	private AmbientParticles(Seconds: number) {
 		if (!this.fx) return
 		if (!this.OrbitGraphics) {
@@ -296,11 +297,7 @@ export class Playtest {
 		this.onEnd = onEnd
 	}
 
-	start() {
-		const ed = pixiApp?.editorNode
-		if (!ed || this.state !== "idle") return
-		this.saved = { zoom: ed.zoomLevel, cam: { x: ed.cameraPos.x, y: ed.cameraPos.y } }
-		const size = vec(window.innerWidth, window.innerHeight)
+	private CollectLevel(ed: any, size: any) {
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
 		this.startY = 0
 		// without a Start Pos the level's own default (Level settings popup) decides
@@ -384,6 +381,59 @@ export class Playtest {
 		this.gEvents.sort((a, b) => a.x - b.x)
 		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
 		if (this.endX <= this.startX) this.endX = Infinity
+	}
+
+	private ScrubActive = false
+
+	StartScrub(FromX: number) {
+		const ed = pixiApp?.editorNode
+		if (!ed || this.state !== "idle" || this.ScrubActive) return
+		this.CollectLevel(ed, vec(window.innerWidth, window.innerHeight))
+		for (const Event of this.gEvents) Event.touchY = undefined
+		for (const Pool of this.spawnPool.values()) for (const Event of Pool) Event.touchY = undefined
+		this.startX = FromX
+		this.x = FromX
+		this.y = 0
+		this.cols = [DEFAULT_BG_COLOR, 0x0066ff]
+		this.fades = []
+		for (const Entry of get(levelSettings).channels.split(",")) {
+			const [Channel, Hex] = Entry.split(":")
+			if (Channel && Hex) this.cols[10000 + +Channel] = parseInt(Hex, 16)
+		}
+		this.trigI = 0
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= FromX) this.cols[this.triggers[this.trigI].target] = this.triggers[this.trigI++].hex
+		this.channelsDirty = true
+		this.applyCols()
+		this.resetGroups()
+		this.gEvI = 0
+		while (this.gEvI < this.gEvents.length && this.gEvents[this.gEvI].x <= FromX) this.fireGroup(this.gEvents[this.gEvI++], true)
+		this.applyGroups()
+		this.ScrubActive = true
+	}
+
+	StepScrub(CurrentX: number, Seconds: number) {
+		if (!this.ScrubActive) return
+		this.x = CurrentX
+		this.updateTriggers(Seconds)
+		this.updateGroups(Seconds)
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.gDirty) this.applyGroups()
+	}
+
+	StopScrub() {
+		if (!this.ScrubActive) return
+		this.ScrubActive = false
+		pixiApp.bgColorOverride = pixiApp.groundColorOverride = null
+		this.restoreGroups()
+		this.restoreChannelTints()
+		this.applyHiddenObjects(true)
+	}
+
+	start() {
+		const ed = pixiApp?.editorNode
+		if (!ed || this.state !== "idle") return
+		this.saved = { zoom: ed.zoomLevel, cam: { x: ed.cameraPos.x, y: ed.cameraPos.y } }
+		const size = vec(window.innerWidth, window.innerHeight)
+		this.CollectLevel(ed, size)
 		const cube = new PIXI.Container()
 		cube.sortableChildren = false
 		cube.parentGroup = ed.layerGroup
@@ -1474,3 +1524,9 @@ export class Playtest {
 		if (snap) this.draw(0)
 	}
 }
+
+let MusicScrub: Playtest | null = null
+const GetMusicScrub = () => (MusicScrub ??= new Playtest(() => {}))
+export const StartMusicScrub = (FromX: number) => GetMusicScrub().StartScrub(FromX)
+export const StepMusicScrub = (CurrentX: number, Seconds: number) => MusicScrub?.StepScrub(CurrentX, Seconds)
+export const StopMusicScrub = () => MusicScrub?.StopScrub()
