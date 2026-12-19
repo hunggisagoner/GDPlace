@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.14",
+        date: "Dec 19, 2026",
+        title: "Warp controls",
+        changes: [
+            "In Warp, dragging a corner now scales the whole object in any direction.",
+            "Press and drag the centre button sideways to change the width, or up and down to change the height.",
+            "Turn on the Free corners button to move each corner on its own.",
+        ],
+    },
+    {
         version: "2.1.13",
         date: "Dec 19, 2026",
         title: "Glow, particles and music preview",
