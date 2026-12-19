@@ -1,5 +1,4 @@
 <script lang="ts">
-    import GDSlider from "../ui/GDSlider.svelte"
     import { fly } from "svelte/transition"
     import GDPanel from "../ui/GDPanel.svelte"
 
@@ -411,7 +410,7 @@
         n.updateObjectPreview()
     }
     const moveBy = (dx: number, dy: number) => applyEdit((o) => { o.x = Math.round((o.x + dx * moveStep) * 100) / 100; o.y = Math.round((o.y + dy * moveStep) * 100) / 100 })
-    type GeTool = { icon: string; title: string; cb: ((o: GDObject) => void) | null; free?: boolean; mark?: string; panel?: boolean }
+    type GeTool = { icon: string; title: string; cb: ((o: GDObject) => void) | null; free?: boolean; mark?: string; mode?: number }
     const GE_TOOLS: GeTool[] = [
         { icon: "edit_flipXBtn", title: "Flip horizontally", cb: (o) => o.transform(0, true, false, true) },
         { icon: "edit_flipYBtn", title: "Flip vertically", cb: (o) => o.transform(0, false, true, true) },
@@ -421,45 +420,136 @@
         { icon: "edit_rotate45rBtn", title: "Rotate 45° clockwise", free: true, cb: (o) => o.transform(45, false, false, false) },
         { icon: "edit_freeRotateBtn", title: "Free rotate (not available)", cb: null },
         { icon: "edit_rotateSnapBtn", title: "Rotate snap (not available)", cb: null },
-        { icon: "edit_scaleBtn", title: "Scale", cb: null, panel: true },
-        { icon: "edit_scaleXYBtn", title: "Scale X / Y (not available)", cb: null },
-        { icon: "edit_warpBtn", title: "Warp (not available)", cb: null },
+        { icon: "edit_scaleBtn", title: "Scale", cb: null, mode: 1 },
+        { icon: "edit_scaleXYBtn", title: "Scale X / Y", cb: null, mode: 2 },
+        { icon: "edit_warpBtn", title: "Warp", cb: null, mode: 3 },
     ]
 
-    let ScalePanelOpen = false
-    let ScaleFactor = 1
+    enum ShapeMode {
+        Off,
+        Scale,
+        ScaleXY,
+        Warp,
+    }
+    let ActiveShapeMode = ShapeMode.Off
     let ScaleLockPosition = true
+    let ShapeBox = { Left: 0, Top: 0, Width: 0, Height: 0 }
+    let ShapeReadout = ""
+    let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
-    const ClampScale = (Scale: number) => Math.min(SCALE_MAX, Math.max(SCALE_MIN, Scale))
-    const ToggleScalePanel = () => {
-        ScalePanelOpen = !ScalePanelOpen
-        ScaleFactor = 1
+    const SKEW_LIMIT = 45
+    const ClampBetween = (Input: number, Low: number, High: number) => Math.min(High, Math.max(Low, Input))
+    const RoundHundredths = (Input: number) => Math.round(Input * 100) / 100
+    const ToggleShapeMode = (Mode: ShapeMode) => {
+        ActiveShapeMode = ActiveShapeMode === Mode ? ShapeMode.Off : Mode
     }
-    const ApplyScaleFactor = (NewFactor: number) => {
+    const MeasureShapeBox = () => {
         const EditorNode = pixiApp?.editorNode
-        if (!EditorNode || !EditorNode.hasSelection()) return
-        const Ratio = NewFactor / ScaleFactor
-        const Targets = EditorNode.selectionTargets()
+        const Targets = EditorNode?.selectionTargets() ?? []
+        if (!Targets.length) return
+        let Left = Infinity
+        let Top = Infinity
+        let Right = -Infinity
+        let Bottom = -Infinity
+        for (const Target of Targets) {
+            const Bounds = Target.node.getBounds()
+            Left = Math.min(Left, Bounds.x)
+            Top = Math.min(Top, Bounds.y)
+            Right = Math.max(Right, Bounds.x + Bounds.width)
+            Bottom = Math.max(Bottom, Bounds.y + Bounds.height)
+        }
+        const CanvasRect = (pixiApp.app.view as HTMLCanvasElement).getBoundingClientRect()
+        const Horizontal = CanvasRect.width / ((pixiApp.app.view as HTMLCanvasElement).width || 1)
+        const Vertical = CanvasRect.height / ((pixiApp.app.view as HTMLCanvasElement).height || 1)
+        ShapeBox = { Left: CanvasRect.left + Left * Horizontal, Top: CanvasRect.top + Top * Vertical, Width: (Right - Left) * Horizontal, Height: (Bottom - Top) * Vertical }
+        const First = Targets[0].node.obj
+        ShapeReadout =
+            ActiveShapeMode === ShapeMode.Scale
+                ? "Scale: " + First.scale.toFixed(2)
+                : ActiveShapeMode === ShapeMode.ScaleXY
+                ? "X: " + First.scaleX.toFixed(2) + "  Y: " + First.scaleY.toFixed(2)
+                : "Skew X: " + Math.round(First.skewX) + "°  Y: " + Math.round(First.skewY) + "°"
+    }
+    const RunShapeFrame = () => {
+        if (ActiveShapeMode !== ShapeMode.Off) MeasureShapeBox()
+        ShapeFrame = requestAnimationFrame(RunShapeFrame)
+    }
+    onMount(() => {
+        ShapeFrame = requestAnimationFrame(RunShapeFrame)
+        return () => cancelAnimationFrame(ShapeFrame)
+    })
+    const SelectionCenter = () => {
+        const Targets = pixiApp.editorNode.selectionTargets()
         let CenterX = 0
         let CenterY = 0
         for (const Target of Targets) {
             CenterX += Target.node.obj.x
             CenterY += Target.node.obj.y
         }
-        CenterX /= Targets.length
-        CenterY /= Targets.length
+        return { CenterX: CenterX / Targets.length, CenterY: CenterY / Targets.length }
+    }
+    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "skewX" | "skewY", Amount: number) => {
+        const EditorNode = pixiApp?.editorNode
+        if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(Amount)) return
+        const { CenterX, CenterY } = SelectionCenter()
         applyEdit((SelectedObject) => {
-            SelectedObject.scale = Math.round(ClampScale(SelectedObject.scale * Ratio) * 100) / 100
-            if (!ScaleLockPosition) {
-                SelectedObject.x = Math.round((CenterX + (SelectedObject.x - CenterX) * Ratio) * 100) / 100
-                SelectedObject.y = Math.round((CenterY + (SelectedObject.y - CenterY) * Ratio) * 100) / 100
+            const BeforeX = SelectedObject.scale * SelectedObject.scaleX
+            const BeforeY = SelectedObject.scale * SelectedObject.scaleY
+            if (Kind === "scale") SelectedObject.scale = RoundHundredths(ClampBetween(SelectedObject.scale * Amount, SCALE_MIN, SCALE_MAX))
+            else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(SelectedObject.scaleX * Amount, SCALE_MIN, SCALE_MAX))
+            else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(SelectedObject.scaleY * Amount, SCALE_MIN, SCALE_MAX))
+            else if (Kind === "skewX") SelectedObject.skewX = RoundHundredths(ClampBetween(SelectedObject.skewX + Amount, -SKEW_LIMIT, SKEW_LIMIT))
+            else SelectedObject.skewY = RoundHundredths(ClampBetween(SelectedObject.skewY + Amount, -SKEW_LIMIT, SKEW_LIMIT))
+            if (ScaleLockPosition) return
+            const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / BeforeX
+            const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / BeforeY
+            SelectedObject.x = RoundHundredths(CenterX + (SelectedObject.x - CenterX) * RatioX)
+            SelectedObject.y = RoundHundredths(CenterY + (SelectedObject.y - CenterY) * RatioY)
+        })
+    }
+    const ResetShape = () => {
+        const EditorNode = pixiApp?.editorNode
+        if (!EditorNode || !EditorNode.hasSelection()) return
+        applyEdit((SelectedObject) => {
+            if (ActiveShapeMode === ShapeMode.Scale) SelectedObject.scale = 1
+            else if (ActiveShapeMode === ShapeMode.ScaleXY) {
+                SelectedObject.scaleX = 1
+                SelectedObject.scaleY = 1
+            } else {
+                SelectedObject.skewX = 0
+                SelectedObject.skewY = 0
             }
         })
-        ScaleFactor = NewFactor
     }
-    const ScaleSliderInput = (SliderEvent: CustomEvent<number>) => ApplyScaleFactor(Math.round((SCALE_MIN + SliderEvent.detail * (SCALE_MAX - SCALE_MIN)) * 100) / 100)
-    $: if (!hasSelection && ScalePanelOpen) { ScalePanelOpen = false; ScaleFactor = 1 }
+    type ShapeDrag = { PointerId: number; Kind: "scale" | "x" | "y" | "skewX" | "skewY"; LastX: number; LastY: number }
+    let ActiveShapeDrag: ShapeDrag | null = null
+    const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"]) => {
+        ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
+        ActiveShapeDrag = { PointerId: PointerEvent_.pointerId, Kind, LastX: PointerEvent_.clientX, LastY: PointerEvent_.clientY }
+        PointerEvent_.stopPropagation()
+        PointerEvent_.preventDefault()
+    }
+    const MoveShapeDrag = (PointerEvent_: PointerEvent) => {
+        const Drag = ActiveShapeDrag
+        if (!Drag || Drag.PointerId !== PointerEvent_.pointerId) return
+        const DeltaX = PointerEvent_.clientX - Drag.LastX
+        const DeltaY = PointerEvent_.clientY - Drag.LastY
+        const HalfWidth = Math.max(20, ShapeBox.Width / 2)
+        const HalfHeight = Math.max(20, ShapeBox.Height / 2)
+        if (Drag.Kind === "scale") ApplyShapeChange("scale", 1 + (DeltaX - DeltaY) / (HalfWidth + HalfHeight))
+        else if (Drag.Kind === "x") ApplyShapeChange("x", 1 + DeltaX / HalfWidth)
+        else if (Drag.Kind === "y") ApplyShapeChange("y", 1 - DeltaY / HalfHeight)
+        else if (Drag.Kind === "skewX") ApplyShapeChange("skewX", (DeltaX / HalfWidth) * 30)
+        else ApplyShapeChange("skewY", (-DeltaY / HalfHeight) * 30)
+        Drag.LastX = PointerEvent_.clientX
+        Drag.LastY = PointerEvent_.clientY
+        PointerEvent_.stopPropagation()
+    }
+    const EndShapeDrag = (PointerEvent_: PointerEvent) => {
+        if (ActiveShapeDrag?.PointerId === PointerEvent_.pointerId) ActiveShapeDrag = null
+    }
+    $: if (!hasSelection && ActiveShapeMode !== ShapeMode.Off) ActiveShapeMode = ShapeMode.Off
 
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash edit tab
     const PAGE_SIZE = 12
@@ -2683,20 +2773,9 @@
                                         {/each}
                                     </div>
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
-                                    {#if ScalePanelOpen}
-                                        <div class="scale_panel">
-                                            <div class="scale_row">
-                                                <span class="scale_label">Scale:</span>
-                                                <span class="scale_value">{ScaleFactor.toFixed(2)}</span>
-                                                <button class="scale_reset invis_button wiggle_button" aria-label="Reset scale" title="Reset scale" on:click={() => ApplyScaleFactor(1)}><img draggable="false" src="/gd/editor/edit/resetBtn.png" alt="" /></button>
-                                                <button class="scale_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects scale in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
-                                            </div>
-                                            <div class="scale_slider"><GDSlider height={26} value={(ScaleFactor - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)} on:input={ScaleSliderInput} /></div>
-                                        </div>
-                                    {/if}
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.panel} class:sel={t.panel && ScalePanelOpen} disabled={(!t.cb && !t.panel) || !ToolActive || (t.panel && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (t.panel ? ToggleScalePanel() : applyEdit(t.cb))}>
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!t.cb && !t.mode) || !ToolActive || (!!t.mode && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
                                                 <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>
@@ -2883,6 +2962,25 @@
         />
     {/if}
 </div>
+
+{#if ActiveShapeMode !== ShapeMode.Off && hasSelection && ShapeBox.Width > 0}
+    <div class="shape_overlay" style="left: {ShapeBox.Left}px; top: {ShapeBox.Top}px; width: {ShapeBox.Width}px; height: {ShapeBox.Height}px">
+        <div class="shape_bar" class:below={ShapeBox.Top < 70}>
+            <span class="shape_readout">{ShapeReadout}</span>
+            <button class="invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={ResetShape}><img draggable="false" src="/gd/editor/edit/resetBtn.png" alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
+        </div>
+        {#if ActiveShapeMode === ShapeMode.Scale}
+            <div class="shape_handle" style="left: 100%; top: 100%" aria-label="Drag to scale" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "scale")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+        {:else if ActiveShapeMode === ShapeMode.ScaleXY}
+            <div class="shape_handle" style="left: 100%; top: 50%" aria-label="Drag to scale X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "x")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+            <div class="shape_handle" style="left: 50%; top: 0" aria-label="Drag to scale Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "y")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+        {:else}
+            <div class="shape_handle warp" style="left: 50%; top: 0" aria-label="Drag to skew X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+            <div class="shape_handle warp" style="left: 100%; top: 50%" aria-label="Drag to skew Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewY")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+        {/if}
+    </div>
+{/if}
 
 <style>
     :root {
@@ -4979,12 +5077,14 @@
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
-    .scale_panel { position: fixed; left: 50%; top: calc(14 * var(--u)); transform: translateX(-50%); width: calc(420 * var(--u)); pointer-events: auto; z-index: 30; }
-    .scale_row { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); }
-    .scale_label { font-family: Pusab, Helvetica, sans-serif; font-size: calc(30 * var(--u)); color: #ffc34a; -webkit-text-stroke: calc(1 * var(--u)) #000; paint-order: stroke fill; }
-    .scale_value { font-family: Pusab, Helvetica, sans-serif; font-size: calc(26 * var(--u)); color: #fff; background: rgba(0, 20, 80, 0.7); padding: calc(4 * var(--u)) calc(14 * var(--u)); border-radius: calc(6 * var(--u)); min-width: calc(80 * var(--u)); text-align: center; }
-    .scale_reset img, .scale_lock img { height: calc(40 * var(--u)); }
-    .scale_slider { margin-top: calc(10 * var(--u)); }
+    .ge_tile.sel { filter: brightness(1.25); }
+    .shape_overlay { position: fixed; z-index: 40; pointer-events: none; border: 2px dashed #7dff3a; box-sizing: border-box; }
+    .shape_bar { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: auto; }
+    .shape_bar.below { bottom: auto; top: calc(100% + 24px); }
+    .shape_readout { font-family: Pusab, Helvetica, sans-serif; font-size: 18px; color: #fff; background: rgba(0, 20, 80, 0.75); padding: 4px 12px; border-radius: 6px; -webkit-text-stroke: 1px #000; paint-order: stroke fill; }
+    .shape_bar button img { height: 34px; display: block; }
+    .shape_handle { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #7dff3a; border: 3px solid #fff; box-shadow: 0 0 0 2px #000; pointer-events: auto; touch-action: none; box-sizing: border-box; }
+    .shape_handle.warp { background: #ffb13a; border-radius: 6px; }
     .ge_tile.sel { filter: brightness(1.25); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
     .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(206 * var(--u)); padding-right: calc(206 * var(--u)); box-sizing: border-box; }

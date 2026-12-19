@@ -12,10 +12,11 @@ export const UPDATE_LOG: UpdateEntry[] = [
     {
         version: "2.1.11",
         date: "Dec 18, 2026",
-        title: "Scale panel",
+        title: "Scale, Scale X/Y and Warp",
         changes: [
-            "The Scale button in the Edit tab now opens a Scale panel with a slider, a value and a reset button.",
-            "The padlock keeps every selected object in its place while it grows or shrinks; unlock it to spread them out from the middle of the selection.",
+            "Scale, Scale X/Y and Warp now work: select an object, open the Edit tab and tap the button, then drag the handles on the object itself.",
+            "Scale X/Y stretches an object wider or taller, and Warp slants it sideways or up and down.",
+            "The padlock keeps every selected object in its place while it changes; unlock it to spread them out from the middle of the selection. The reset button restores the original shape.",
         ],
     },
     {

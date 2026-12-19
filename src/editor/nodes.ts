@@ -1268,7 +1268,8 @@ export class ObjectNode extends PIXI.Container {
     }
 
     update(obj: GDObject) {
-        this.scale.set(obj.scale)
+        this.scale.set(obj.scale * obj.scaleX, obj.scale * obj.scaleY)
+        this.skew.set((obj.skewX * Math.PI) / 180, (obj.skewY * Math.PI) / 180)
         if (obj.flip) {
             this.scale.x *= -1
         }

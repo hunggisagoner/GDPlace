@@ -488,9 +488,11 @@ async function userColor(url, env) {
   return json({ color: r ? r.c : null, badge: r && r.badge ? r.badge : 0 });
 }
 
+const FieldForCompare = (field) => (!field || field === "0,0,0" ? "0" : field);
+
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
-  if (props.length < 13 || props.length > 21) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
+  if (props.length < 13 || props.length > 22) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
   if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
   if (props.length > 14) {
     // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
@@ -507,7 +509,14 @@ function validateObject(props, st, isAdmin = false) {
       return "Invalid object options";
     // field 17 is the editor layer (0-9999), field 18 the text of a text object (914): URI-encoded, 1-40 characters
     if (props.length >= 18 && !/^\d{1,4}$/.test(props[17])) return "Invalid object editor layer";
-    if (props.length === 21 && !/^\d{1,4},\d{1,4},\d{1,7}$/.test(props[20])) return "Invalid object options";
+    if (props.length >= 21 && !/^\d{1,4},\d{1,4},\d{1,7}$/.test(props[20])) return "Invalid object options";
+    if (props.length === 22) {
+      const shapeParts = props[21].split(",");
+      const shapeNumber = /^-?\d{1,2}(\.\d{1,2})?$/;
+      if (shapeParts.length !== 4 || !shapeParts.every((part) => shapeNumber.test(part))) return "Invalid object shape";
+      const [scaleX, scaleY, skewX, skewY] = shapeParts.map(parseFloat);
+      if (scaleX < 0.5 || scaleX > 2 || scaleY < 0.5 || scaleY > 2 || Math.abs(skewX) > 45 || Math.abs(skewY) > 45) return "Invalid object shape";
+    }
     if (props.length >= 20 && props[19] !== "") {
       if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594].includes(parseInt(props[0]))) return "Invalid object trigger values";
       if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,7}$/.test(props[19])) return "Invalid object trigger values";
@@ -933,10 +942,10 @@ async function updateBatch(req, env, ctx) {
     const oldP = row.data.split(";");
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder. A transform edit may change fields 1..5 (position, rotation, flip, scale); id, z order and every other field stay as stored.
-    const fixedFrom = w.props ? [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20];
+    const fixedFrom = w.props ? [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20, 21];
     if (
-      oldP.length < 13 || oldP.length > 21 ||
-      fixedFrom.some((i) => (oldP[i] ?? "0") !== (newP[i] ?? "0"))
+      oldP.length < 13 || oldP.length > 22 ||
+      fixedFrom.some((i) => FieldForCompare(oldP[i]) !== FieldForCompare(newP[i]))
     )
       return err(400, w.transform ? "Only position, rotation, flip and scale can be changed" : "Only the colours can be changed");
     if (row.data === w.text) continue;

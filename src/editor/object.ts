@@ -49,8 +49,20 @@ export class GDObject {
         public trig: string = "", // trigger values typed freely in the trigger popup: comma separated numbers (see TriggerValue)
         public mainChannel: number = 0, // colour channel of the base colour (0 = the object's default)
         public detailChannel: number = 0, // colour channel of the detail colour (0 = the object's default)
-        public optionFlags: number = 0 // Object Options checkboxes as a bit mask (see OBJECT_OPTION_NAMES)
+        public optionFlags: number = 0, // Object Options checkboxes as a bit mask (see OBJECT_OPTION_NAMES)
+        public scaleX: number = 1,
+        public scaleY: number = 1,
+        public skewX: number = 0,
+        public skewY: number = 0
     ) {}
+
+    HasShape() {
+        return this.scaleX !== 1 || this.scaleY !== 1 || this.skewX !== 0 || this.skewY !== 0
+    }
+
+    ShapeString() {
+        return `${this.scaleX},${this.scaleY},${this.skewX},${this.skewY}`
+    }
 
     HasOption(Bit: number) {
         return (this.optionFlags & (1 << Bit)) !== 0
@@ -70,6 +82,9 @@ export class GDObject {
     }
 
     toDatabaseString() {
+        if (this.HasShape()) {
+            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags};${this.ShapeString()}`
+        }
         if (this.HasExtendedFields()) {
             return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags}`
         }
@@ -114,7 +129,11 @@ export class GDObject {
             this.trig,
             this.mainChannel,
             this.detailChannel,
-            this.optionFlags
+            this.optionFlags,
+            this.scaleX,
+            this.scaleY,
+            this.skewX,
+            this.skewY
         )
     }
 
@@ -141,7 +160,9 @@ export class GDObject {
             text,
             trig,
             extended,
+            shape,
         ] = s.split(";")
+        const [ScaleXPart, ScaleYPart, SkewXPart, SkewYPart] = (shape || "").split(",").map((Part) => parseFloat(Part))
         const [mainChannel, detailChannel, optionFlags] = (extended || "").split(",").map((Part) => parseInt(Part) || 0)
         //console.log(color)
         return new GDObject(
@@ -172,7 +193,11 @@ export class GDObject {
             trig || "",
             mainChannel || 0,
             detailChannel || 0,
-            optionFlags || 0
+            optionFlags || 0,
+            Number.isFinite(ScaleXPart) ? ScaleXPart : 1,
+            Number.isFinite(ScaleYPart) ? ScaleYPart : 1,
+            Number.isFinite(SkewXPart) ? SkewXPart : 0,
+            Number.isFinite(SkewYPart) ? SkewYPart : 0
         )
     }
 
