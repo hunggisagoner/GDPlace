@@ -52,6 +52,8 @@
         toastSuccessTheme,
     } from "../const"
     import { onMount } from "svelte"
+    import GDSlider from "../ui/GDSlider.svelte"
+    import GDText from "../ui/GDText.svelte"
     import { settings, settings_writable, saveSettings } from "../settings/settings"
     import {
         getPlacedUsername,
@@ -435,6 +437,7 @@
     let ScaleLockPosition = true
     let ShapeBox = { Left: 0, Top: 0, Width: 0, Height: 0 }
     let ShapeReadout = ""
+    let ShapeValues = { Scale: 1, ScaleX: 1, ScaleY: 1 }
     let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
@@ -464,6 +467,7 @@
         const Vertical = CanvasRect.height / ((pixiApp.app.view as HTMLCanvasElement).height || 1)
         ShapeBox = { Left: CanvasRect.left + Left * Horizontal, Top: CanvasRect.top + Top * Vertical, Width: (Right - Left) * Horizontal, Height: (Bottom - Top) * Vertical }
         const First = Targets[0].node.obj
+        ShapeValues = { Scale: First.scale, ScaleX: First.scaleX, ScaleY: First.scaleY }
         ShapeReadout =
             ActiveShapeMode === ShapeMode.Scale
                 ? "Scale: " + First.scale.toFixed(2)
@@ -507,6 +511,16 @@
             SelectedObject.x = RoundHundredths(CenterX + (SelectedObject.x - CenterX) * RatioX)
             SelectedObject.y = RoundHundredths(CenterY + (SelectedObject.y - CenterY) * RatioY)
         })
+    }
+    const SliderToScale = (SliderPosition: number) => RoundHundredths(SCALE_MIN + SliderPosition * (SCALE_MAX - SCALE_MIN))
+    const ScaleToSlider = (Scale: number) => (Scale - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)
+    const SliderSetShape = (Kind: "scale" | "x" | "y", SliderPosition: number) => {
+        const Current = Kind === "scale" ? ShapeValues.Scale : Kind === "x" ? ShapeValues.ScaleX : ShapeValues.ScaleY
+        if (Current > 0) ApplyShapeChange(Kind, SliderToScale(SliderPosition) / Current)
+    }
+    const ResetShapePart = (Kind: "scale" | "x" | "y") => {
+        const Current = Kind === "scale" ? ShapeValues.Scale : Kind === "x" ? ShapeValues.ScaleX : ShapeValues.ScaleY
+        if (Current > 0) ApplyShapeChange(Kind, 1 / Current)
     }
     const ResetShape = () => {
         const EditorNode = pixiApp?.editorNode
@@ -2963,22 +2977,42 @@
     {/if}
 </div>
 
-{#if ActiveShapeMode !== ShapeMode.Off && hasSelection && ShapeBox.Width > 0}
+{#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && hasSelection}
+    <div class="shape_panel">
+        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
+        {#if ActiveShapeMode === ShapeMode.Scale}
+            <div class="shape_row">
+                <GDText font="gold" text="Scale:" size={26} />
+                <span class="shape_value">{ShapeValues.Scale.toFixed(2)}</span>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale" title="Reset scale" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            </div>
+            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.Scale)} on:input={(Event_) => SliderSetShape("scale", Event_.detail)} /></div>
+        {:else}
+            <div class="shape_row">
+                <GDText font="gold" text="ScaleY:" size={26} />
+                <span class="shape_value">{ShapeValues.ScaleY.toFixed(2)}</span>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale Y" title="Reset scale Y" on:click={() => ResetShapePart("y")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            </div>
+            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleY)} on:input={(Event_) => SliderSetShape("y", Event_.detail)} /></div>
+            <div class="shape_row">
+                <GDText font="gold" text="ScaleX:" size={26} />
+                <span class="shape_value">{ShapeValues.ScaleX.toFixed(2)}</span>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale X" title="Reset scale X" on:click={() => ResetShapePart("x")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            </div>
+            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleX)} on:input={(Event_) => SliderSetShape("x", Event_.detail)} /></div>
+        {/if}
+    </div>
+{/if}
+
+{#if ActiveShapeMode === ShapeMode.Warp && hasSelection && ShapeBox.Width > 0}
     <div class="shape_overlay" style="left: {ShapeBox.Left}px; top: {ShapeBox.Top}px; width: {ShapeBox.Width}px; height: {ShapeBox.Height}px">
         <div class="shape_bar" class:below={ShapeBox.Top < 70}>
-            <span class="shape_readout">{ShapeReadout}</span>
-            <button class="invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={ResetShape}><img draggable="false" src="/gd/editor/edit/resetBtn.png" alt="" /></button>
+            <GDText font="gold" text={ShapeReadout} size={24} />
+            <button class="invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={ResetShape}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
         </div>
-        {#if ActiveShapeMode === ShapeMode.Scale}
-            <div class="shape_handle" style="left: 100%; top: 100%" aria-label="Drag to scale" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "scale")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-        {:else if ActiveShapeMode === ShapeMode.ScaleXY}
-            <div class="shape_handle" style="left: 100%; top: 50%" aria-label="Drag to scale X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "x")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-            <div class="shape_handle" style="left: 50%; top: 0" aria-label="Drag to scale Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "y")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-        {:else}
-            <div class="shape_handle warp" style="left: 50%; top: 0" aria-label="Drag to skew X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-            <div class="shape_handle warp" style="left: 100%; top: 50%" aria-label="Drag to skew Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewY")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-        {/if}
+        <div class="shape_handle warp" style="left: 50%; top: 0" aria-label="Drag to skew X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+        <div class="shape_handle warp" style="left: 100%; top: 50%" aria-label="Drag to skew Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewY")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
     </div>
 {/if}
 
@@ -5078,6 +5112,14 @@
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_tile.sel { filter: brightness(1.25); }
+    .shape_panel { position: fixed; z-index: 40; left: 50%; top: 46px; transform: translateX(-50%); width: min(330px, 56vw); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: auto; }
+    .shape_lock img { height: 30px; display: block; }
+    .shape_row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .shape_value { position: relative; isolation: isolate; font-family: chatFont, Pusab, sans-serif; font-size: 20px; color: #fff; min-width: 70px; text-align: center; padding: 4px 8px; }
+    .shape_value::before { content: ""; position: absolute; inset: 0; z-index: -1; border-image: url(/ui/panel/square05_505769.png) 52 fill / 8px stretch; filter: brightness(0.55); }
+    .shape_reset img { height: 28px; display: block; }
+    .shape_slider { width: 100%; }
+    .shape_slider :global(.slider) { margin: 14px 0; }
     .shape_overlay { position: fixed; z-index: 40; pointer-events: none; border: 2px dashed #7dff3a; box-sizing: border-box; }
     .shape_bar { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: auto; }
     .shape_bar.below { bottom: auto; top: calc(100% + 24px); }

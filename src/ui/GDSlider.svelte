@@ -5,6 +5,7 @@
     export let value = 0 // 0..1
     export let disabled = false
     export let height = 32
+    export let variant: "knob" | "move" = "knob"
     const dispatch = createEventDispatcher()
 
     let groove: HTMLDivElement
@@ -40,6 +41,7 @@
 <div
     class="slider"
     class:disabled
+    class:move={variant === "move"}
     style="--h: var(--slider-h, {height}px); --v: {value}"
     bind:this={groove}
     on:pointerdown={down}
@@ -62,7 +64,7 @@
             class="knob"
             draggable="false"
             alt=""
-            src={holding ? "/ui/slider/SliderKnobHolding.png" : "/ui/slider/SliderKnob.png"}
+            src={variant === "move" ? (holding ? "/ui/slider/MoveButtonHolding.png" : "/ui/slider/MoveButton.png") : holding ? "/ui/slider/SliderKnobHolding.png" : "/ui/slider/SliderKnob.png"}
         />
     </div>
 </div>
@@ -93,6 +95,9 @@
         border-image: url("/ui/slider/SliderKnobGroove.png") 0 3.2% fill / 0 calc(var(--h) * 0.42) / 0 stretch;
         pointer-events: none;
     }
+    .slider.move .groove { border-image-source: url("/ui/slider/MoveButtonSliderGroove.png"); }
+    .slider.move .inner { display: none; }
+    .slider.move .knob { height: calc(var(--h) * 2.5); }
     .inner {
         position: absolute;
         left: calc(var(--h) * 0.22);
