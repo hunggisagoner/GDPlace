@@ -441,7 +441,7 @@
     let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
-    const SKEW_LIMIT = 45
+    const WARP_LIMIT = 75
     const ClampBetween = (Input: number, Low: number, High: number) => Math.min(High, Math.max(Low, Input))
     const RoundHundredths = (Input: number) => Math.round(Input * 100) / 100
     const ToggleShapeMode = (Mode: ShapeMode) => {
@@ -473,7 +473,7 @@
                 ? "Scale: " + First.scale.toFixed(2)
                 : ActiveShapeMode === ShapeMode.ScaleXY
                 ? "X: " + First.scaleX.toFixed(2) + "  Y: " + First.scaleY.toFixed(2)
-                : "Skew X: " + Math.round(First.skewX) + "°  Y: " + Math.round(First.skewY) + "°"
+                : "Warp: " + Math.round(First.warp) + "°"
     }
     const RunShapeFrame = () => {
         if (ActiveShapeMode !== ShapeMode.Off) MeasureShapeBox()
@@ -493,7 +493,7 @@
         }
         return { CenterX: CenterX / Targets.length, CenterY: CenterY / Targets.length }
     }
-    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "skewX" | "skewY", Amount: number) => {
+    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "warp", Amount: number) => {
         const EditorNode = pixiApp?.editorNode
         if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(Amount)) return
         const { CenterX, CenterY } = SelectionCenter()
@@ -503,8 +503,7 @@
             if (Kind === "scale") SelectedObject.scale = RoundHundredths(ClampBetween(SelectedObject.scale * Amount, SCALE_MIN, SCALE_MAX))
             else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(SelectedObject.scaleX * Amount, SCALE_MIN, SCALE_MAX))
             else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(SelectedObject.scaleY * Amount, SCALE_MIN, SCALE_MAX))
-            else if (Kind === "skewX") SelectedObject.skewX = RoundHundredths(ClampBetween(SelectedObject.skewX + Amount, -SKEW_LIMIT, SKEW_LIMIT))
-            else SelectedObject.skewY = RoundHundredths(ClampBetween(SelectedObject.skewY + Amount, -SKEW_LIMIT, SKEW_LIMIT))
+            else SelectedObject.warp = RoundHundredths(ClampBetween(SelectedObject.warp + Amount, -WARP_LIMIT, WARP_LIMIT))
             if (ScaleLockPosition) return
             const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / BeforeX
             const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / BeforeY
@@ -531,12 +530,11 @@
                 SelectedObject.scaleX = 1
                 SelectedObject.scaleY = 1
             } else {
-                SelectedObject.skewX = 0
-                SelectedObject.skewY = 0
+                SelectedObject.warp = 0
             }
         })
     }
-    type ShapeDrag = { PointerId: number; Kind: "scale" | "x" | "y" | "skewX" | "skewY"; LastX: number; LastY: number }
+    type ShapeDrag = { PointerId: number; Kind: "scale" | "x" | "y" | "warp"; LastX: number; LastY: number }
     let ActiveShapeDrag: ShapeDrag | null = null
     const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"]) => {
         ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
@@ -554,8 +552,7 @@
         if (Drag.Kind === "scale") ApplyShapeChange("scale", 1 + (DeltaX - DeltaY) / (HalfWidth + HalfHeight))
         else if (Drag.Kind === "x") ApplyShapeChange("x", 1 + DeltaX / HalfWidth)
         else if (Drag.Kind === "y") ApplyShapeChange("y", 1 - DeltaY / HalfHeight)
-        else if (Drag.Kind === "skewX") ApplyShapeChange("skewX", (DeltaX / HalfWidth) * 30)
-        else ApplyShapeChange("skewY", (-DeltaY / HalfHeight) * 30)
+        else ApplyShapeChange("warp", (DeltaX / HalfWidth) * 40)
         Drag.LastX = PointerEvent_.clientX
         Drag.LastY = PointerEvent_.clientY
         PointerEvent_.stopPropagation()
@@ -3011,8 +3008,7 @@
             <button class="invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={ResetShape}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
         </div>
-        <div class="shape_handle warp" style="left: 50%; top: 0" aria-label="Drag to skew X" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
-        <div class="shape_handle warp" style="left: 100%; top: 50%" aria-label="Drag to skew Y" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "skewY")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
+        <div class="shape_handle warp" style="left: 50%; top: 0" aria-label="Drag to warp" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "warp")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag}></div>
     </div>
 {/if}
 
@@ -5122,6 +5118,7 @@
     .shape_slider :global(.slider) { margin: 14px 0; }
     .shape_overlay { position: fixed; z-index: 40; pointer-events: none; border: 2px dashed #7dff3a; box-sizing: border-box; }
     .shape_bar { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: auto; }
+    .shape_bar :global(.gdtext) { white-space: nowrap; }
     .shape_bar.below { bottom: auto; top: calc(100% + 24px); }
     .shape_readout { font-family: Pusab, Helvetica, sans-serif; font-size: 18px; color: #fff; background: rgba(0, 20, 80, 0.75); padding: 4px 12px; border-radius: 6px; -webkit-text-stroke: 1px #000; paint-order: stroke fill; }
     .shape_bar button img { height: 34px; display: block; }

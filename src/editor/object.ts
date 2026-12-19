@@ -52,16 +52,15 @@ export class GDObject {
         public optionFlags: number = 0, // Object Options checkboxes as a bit mask (see OBJECT_OPTION_NAMES)
         public scaleX: number = 1,
         public scaleY: number = 1,
-        public skewX: number = 0,
-        public skewY: number = 0
+        public warp: number = 0
     ) {}
 
     HasShape() {
-        return this.scaleX !== 1 || this.scaleY !== 1 || this.skewX !== 0 || this.skewY !== 0
+        return this.scaleX !== 1 || this.scaleY !== 1 || this.warp !== 0
     }
 
     ShapeString() {
-        return `${this.scaleX},${this.scaleY},${this.skewX},${this.skewY}`
+        return `${this.scaleX},${this.scaleY},${this.warp}`
     }
 
     HasOption(Bit: number) {
@@ -132,8 +131,7 @@ export class GDObject {
             this.optionFlags,
             this.scaleX,
             this.scaleY,
-            this.skewX,
-            this.skewY
+            this.warp
         )
     }
 
@@ -162,7 +160,7 @@ export class GDObject {
             extended,
             shape,
         ] = s.split(";")
-        const [ScaleXPart, ScaleYPart, SkewXPart, SkewYPart] = (shape || "").split(",").map((Part) => parseFloat(Part))
+        const [ScaleXPart, ScaleYPart, WarpPart, LegacyWarpPart] = (shape || "").split(",").map((Part) => parseFloat(Part))
         const [mainChannel, detailChannel, optionFlags] = (extended || "").split(",").map((Part) => parseInt(Part) || 0)
         //console.log(color)
         return new GDObject(
@@ -196,8 +194,7 @@ export class GDObject {
             optionFlags || 0,
             Number.isFinite(ScaleXPart) ? ScaleXPart : 1,
             Number.isFinite(ScaleYPart) ? ScaleYPart : 1,
-            Number.isFinite(SkewXPart) ? SkewXPart : 0,
-            Number.isFinite(SkewYPart) ? SkewYPart : 0
+            (Number.isFinite(WarpPart) ? WarpPart : 0) + (Number.isFinite(LegacyWarpPart) ? LegacyWarpPart : 0)
         )
     }
 
