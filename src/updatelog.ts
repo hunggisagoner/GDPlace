@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.12",
+        date: "Dec 19, 2026",
+        title: "Edit fixes",
+        changes: [
+            "Deselecting now undoes any edits you made but did not place yet, so objects no longer stay changed until you refresh.",
+            "The Warp buttons now sit above the object and move with it.",
+            "Scale X/Y now has a single Scale slider that resizes the whole object, and the padlock uses the Geometry Dash warp lock icon.",
+        ],
+    },
+    {
         version: "2.1.11",
         date: "Dec 18, 2026",
         title: "Scale, Scale X/Y and Warp",

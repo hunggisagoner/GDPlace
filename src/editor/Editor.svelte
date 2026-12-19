@@ -129,6 +129,7 @@
             pixiApp.editorNode.tooltip.show = false
         } else {
             pixiApp.editorNode.setObjectsSelectable(false)
+            pixiApp.editorNode.DiscardPendingUpdates()
             pixiApp.editorNode.deselectObject()
             pixiApp.editorNode.tooltip.show = true
         }
@@ -1112,6 +1113,7 @@
     const deselectAll = () => {
         const n = pixiApp?.editorNode
         if (!n) return
+        n.DiscardPendingUpdates()
         n.clearMulti()
         n.deselectObject()
         if (n.pendingObjects.length && !placeButtonDisabled) cancelPending()
@@ -2998,38 +3000,17 @@
 
 {#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && hasSelection}
     <div class="shape_panel">
-        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/lock.png" : "/gd/editor/edit/lock_open.png"} alt="" /></button>
-        {#if ActiveShapeMode === ShapeMode.Scale}
+        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
             <div class="shape_row">
                 <GDText font="gold" text="Scale:" size={26} />
                 <span class="shape_value">{ShapeValues.Scale.toFixed(2)}</span>
                 <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale" title="Reset scale" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.Scale)} on:input={(Event_) => SliderSetShape("scale", Event_.detail)} /></div>
-        {:else}
-            <div class="shape_row">
-                <GDText font="gold" text="ScaleY:" size={26} />
-                <span class="shape_value">{ShapeValues.ScaleY.toFixed(2)}</span>
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale Y" title="Reset scale Y" on:click={() => ResetShapePart("y")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
-            </div>
-            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleY)} on:input={(Event_) => SliderSetShape("y", Event_.detail)} /></div>
-            <div class="shape_row">
-                <GDText font="gold" text="ScaleX:" size={26} />
-                <span class="shape_value">{ShapeValues.ScaleX.toFixed(2)}</span>
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset scale X" title="Reset scale X" on:click={() => ResetShapePart("x")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
-            </div>
-            <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleX)} on:input={(Event_) => SliderSetShape("x", Event_.detail)} /></div>
-        {/if}
     </div>
 {/if}
 
 {#if ActiveShapeMode === ShapeMode.Warp && hasSelection}
-    <div class="shape_panel warp_row">
-        <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
-        <button class="invis_button wiggle_button" aria-label="Free corners" title={WarpFree ? "Corners keep the shape" : "Corners scale X and Y separately"} on:click={() => (WarpFree = !WarpFree)}><img draggable="false" src={WarpFree ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
-        <button class="invis_button wiggle_button" aria-label="Snap to steps" title={WarpGrid ? "Snapping on" : "Snapping off"} on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
-        <button class="invis_button wiggle_button" aria-label="Rotate handle" title={WarpRotate ? "Rotate handle on" : "Rotate handle off"} on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
-    </div>
     {#if ShapeBox.Width > 0}
         <div class="shape_overlay" style="left: {ShapeBox.Left}px; top: {ShapeBox.Top}px; width: {ShapeBox.Width}px; height: {ShapeBox.Height}px">
             <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: 0; top: 0" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "cornerX")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
@@ -3043,6 +3024,12 @@
             <img class="shape_handle static" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: 50%; top: 50%" />
             <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: 50%; top: calc(0px - 44px)" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "warp")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
             <img class="shape_handle tall" draggable="false" src="/gd/editor/edit/warpBtn_03.png" alt="" style="left: calc(100% + 44px); top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "warp")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+<div class="warp_row">
+                <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+                <button class="invis_button wiggle_button" aria-label="Free corners" title={WarpFree ? "Corners keep the shape" : "Corners scale X and Y separately"} on:click={() => (WarpFree = !WarpFree)}><img draggable="false" src={WarpFree ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
+                <button class="invis_button wiggle_button" aria-label="Snap to steps" title={WarpGrid ? "Snapping on" : "Snapping off"} on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
+                <button class="invis_button wiggle_button" aria-label="Rotate handle" title={WarpRotate ? "Rotate handle on" : "Rotate handle off"} on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
+            </div>
             {#if WarpRotate}
                 <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: calc(100% + 96px); top: 50%" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "rotate")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
             {/if}
@@ -5158,7 +5145,7 @@
     .shape_handle { position: absolute; height: 26px; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; user-select: none; }
     .shape_handle.static { pointer-events: none; }
     .shape_handle.tall { transform: translate(-50%, -50%) rotate(90deg); }
-    .warp_row { flex-direction: row; gap: 18px; width: auto; }
+    .warp_row { position: absolute; left: 50%; top: -96px; transform: translate(-50%, -100%); display: flex; flex-direction: row; gap: 14px; pointer-events: auto; }
     .warp_row img { height: 38px; display: block; }
     .ge_tile.sel { filter: brightness(1.25); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }

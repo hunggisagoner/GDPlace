@@ -87,7 +87,7 @@ export class EditorNode extends PIXI.Container {
     // recoloured objects waiting for Place (key = "chunk:key")
     public pendingUpdates: Map<
         string,
-        { chunk: string; key: string; obj: GDObject; transform?: boolean; props?: boolean; free?: boolean }
+        { chunk: string; key: string; obj: GDObject; original?: GDObject; transform?: boolean; props?: boolean; free?: boolean }
     > = new Map()
     // a marquee just ended: ignore the map object "pointerup" that comes with it
     public suppressSelectUntil: number = 0
@@ -548,6 +548,7 @@ export class EditorNode extends PIXI.Container {
             if (!getObjSettings(node.obj.id).tintable) continue
             const next = node.obj.clone()
             fn(next)
+            const OriginalObject = this.pendingUpdates.get(this.multiKey(chunk, key))?.original ?? node.obj
             node.obj = next
             node.update(next)
             resetObjectColors(node)
@@ -555,6 +556,7 @@ export class EditorNode extends PIXI.Container {
                 chunk,
                 key,
                 obj: next,
+                original: OriginalObject,
                 free: false,
             })
             changed++
@@ -580,11 +582,12 @@ export class EditorNode extends PIXI.Container {
         for (const { node, chunk, key } of this.selectionTargets()) {
             const next = node.obj.clone()
             fn(next)
-            node.obj = next
-            node.update(next)
             const pendingKey = this.multiKey(chunk, key)
             const Previous = this.pendingUpdates.get(pendingKey)
-            this.pendingUpdates.set(pendingKey, { chunk, key, obj: next, transform: true, props: PropsOnly, free: (Previous ? Previous.free === true : true) && Free })
+            const OriginalObject = Previous?.original ?? node.obj
+            node.obj = next
+            node.update(next)
+            this.pendingUpdates.set(pendingKey, { chunk, key, obj: next, original: OriginalObject, transform: true, props: PropsOnly, free: (Previous ? Previous.free === true : true) && Free })
             changed++
         }
         this.redrawMulti()
@@ -593,6 +596,19 @@ export class EditorNode extends PIXI.Container {
 
     takePendingUpdates() {
         return [...this.pendingUpdates.values()]
+    }
+
+    DiscardPendingUpdates() {
+        for (const Pending of this.pendingUpdates.values()) {
+            if (!Pending.original) continue
+            const ChunkNode = this.world.getChildByName(Pending.chunk) as ChunkNode | null
+            const ObjectNodeToRestore = ChunkNode?.getChildByName(Pending.key) as ObjectNode | null
+            if (!ObjectNodeToRestore || ObjectNodeToRestore.destroyed) continue
+            ObjectNodeToRestore.obj = Pending.original
+            ObjectNodeToRestore.update(Pending.original)
+            resetObjectColors(ObjectNodeToRestore)
+        }
+        this.pendingUpdates.clear()
     }
 
     dropPendingUpdates(keys: { chunk: string; key: string }[]) {
