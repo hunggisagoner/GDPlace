@@ -15,7 +15,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         title: "Scale, Scale X/Y and Warp",
         changes: [
             "Scale, Scale X/Y and Warp now work: select an object, open the Edit tab and tap the button.",
-            "Scale and Scale X/Y open a panel with sliders, values and reset buttons, just like the Geometry Dash editor. Warp slants the object the way the Geometry Dash editor does, using a handle right on it.",
+            "Scale and Scale X/Y open a panel with sliders, values and reset buttons, just like the Geometry Dash editor. Warp shows the Geometry Dash handles around the object: drag the corners and edges to scale, the rectangle handles to warp, and turn on the rotate button for a rotation handle.",
             "The padlock keeps every selected object in its place while it changes; unlock it to spread them out from the middle of the selection.",
         ],
     },
