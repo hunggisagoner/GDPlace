@@ -620,6 +620,12 @@
             ActiveShapeDrag.Axis = (Corners[0] === 0 && Corners[1] === 1) || (Corners[0] === 2 && Corners[1] === 3) ? "y" : "x"
             ActiveShapeDrag.StartDistance = Math.max(8, (PointerEvent_.clientX - ReferenceX) * ActiveShapeDrag.DirX + (PointerEvent_.clientY - ReferenceY) * ActiveShapeDrag.DirY)
         }
+        if (Kind === "corner" && WarpCornerPoints.length === 4) {
+            const CornerPoint = WarpCornerPoints[Corners[0]]
+            ActiveShapeDrag.DirX = CornerPoint.X >= ReferenceX ? 1 : -1
+            ActiveShapeDrag.DirY = CornerPoint.Y >= ReferenceY ? 1 : -1
+            ActiveShapeDrag.StartDistance = Math.max(8, Math.hypot(CornerPoint.X - ReferenceX, CornerPoint.Y - ReferenceY))
+        }
         PointerEvent_.stopPropagation()
         PointerEvent_.preventDefault()
     }
@@ -661,8 +667,9 @@
                 else ApplyShapeChange("y", SnapToGrid(Drag.StartScaleY * Ratio), true, BuildAnchorShift(Drag))
             }
         } else {
-            const Distance = Math.hypot(PointerEvent_.clientX - Drag.CenterX, PointerEvent_.clientY - Drag.CenterY)
-            ApplyShapeChange("scale", SnapToGrid(Drag.StartScale * (Distance / Drag.StartDistance)), true, BuildAnchorShift(Drag))
+            const Push = ((PointerEvent_.clientX - Drag.StartX) * Drag.DirX + (PointerEvent_.clientY - Drag.StartY) * Drag.DirY) * 0.7071
+            const Ratio = Math.max(0.05, (Drag.StartDistance + Push) / Drag.StartDistance)
+            ApplyShapeChange("scale", SnapToGrid(Drag.StartScale * Ratio), true, BuildAnchorShift(Drag))
         }
         Drag.LastX = PointerEvent_.clientX
         Drag.LastY = PointerEvent_.clientY
@@ -5237,7 +5244,7 @@
     .shape_lock img { height: 30px; display: block; }
     .shape_row { display: flex; align-items: center; justify-content: center; gap: 10px; }
     .shape_value { position: relative; isolation: isolate; font-family: chatFont, Pusab, sans-serif; font-size: 20px; color: #fff; min-width: 70px; text-align: center; padding: 4px 8px; }
-    .shape_value::before { content: ""; position: absolute; inset: 0; z-index: -1; border-image: url(/ui/panel/square05_505769.png) 52 fill / 8px stretch; filter: brightness(0.5) saturate(2.4) hue-rotate(-12deg); }
+    .shape_value::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.4); border-radius: 10px; }
     .shape_reset img { height: 28px; display: block; }
     .shape_slider { width: 100%; }
     .shape_slider :global(.slider) { margin: 14px 0; }

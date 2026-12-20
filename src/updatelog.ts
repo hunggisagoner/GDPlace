@@ -15,7 +15,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
         title: "Warp buttons and bounce",
         changes: [
             "Warp buttons now work like in Geometry Dash: Lock keeps the object in place while rotating, Anchor keeps the opposite corner or side still while you drag, and Grid snaps the size to the grid with a small click. Position lock is off by default.",
-            "The Scale panels are smaller and stay attached to the object.",
+            "The Scale panels are smaller, stay attached to the object and the number boxes are now soft rounded boxes.",
+            "In Warp, the corner buttons now scale the object when dragged in any direction: left, right, up or down.",
             "The News window and other windows now pop open with an elastic bounce, and buttons grow and bounce back when pressed, like in Geometry Dash.",
         ],
     },
