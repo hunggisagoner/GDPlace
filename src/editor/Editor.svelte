@@ -1625,6 +1625,10 @@
     }
     $: FreeOnlyPending = ComputeFreeOnly(rev, pendingUpdateCount, pendingObjectCount)
 
+    const PressPlace = () => {
+        RotateGizmoOn = false
+        doPlace()
+    }
     const doPlace = async () => {
         const n = pixiApp?.editorNode
         if (!n || (placeTimeLeft > 0 && !ComputeFreeOnly()) || placeButtonDisabled) return
@@ -1690,6 +1694,7 @@
             // staged blocks stay visible so the player can retry
         } finally {
             placeButtonDisabled = false
+            RotateGizmoOn = false
             pendingObjectCount = n.pendingObjects.length
             syncMulti()
         }
@@ -3136,7 +3141,7 @@
                 <button
                     class="place_button invis_button wiggle_button"
                     disabled={placeButtonDisabled || (placeTimeLeft > 0 && !FreeOnlyPending)}
-                    on:click={doPlace}
+                    on:click={PressPlace}
                 >
                     <div
                         style="opacity: {placeTimeLeft == 0
@@ -3347,7 +3352,7 @@
             on:pointerup={EndKnobDrag}
             on:pointercancel={EndKnobDrag}
         />
-        <div class="rotate_readout" style="left: {RotateGizmoCentre.X + Math.cos((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius + 70}px; top: {RotateGizmoCentre.Y + Math.sin((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px">
+        <div class="rotate_readout" style="left: {RotateGizmoCentre.X + Math.cos((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius + 120}px; top: {RotateGizmoCentre.Y + Math.sin((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px">
             <GDNumberField Value={RotateGizmoAngle} on:commit={(Event_) => SetPreviewRotation(Event_.detail)} />
             <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => SetPreviewRotation(0)}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
         </div>

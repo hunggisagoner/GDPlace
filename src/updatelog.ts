@@ -15,6 +15,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         title: "Type your numbers",
         changes: [
             "The numbers for rotation, scale and HSV are now boxes: tap one, type a value and press Enter.",
+            "The Rotate ring now goes away as soon as you press Place, and its number box sits further from the knob.",
         ],
     },
     {
