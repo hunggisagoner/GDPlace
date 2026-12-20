@@ -2562,8 +2562,8 @@
             <div class="cp_label">{currentChannel === ColorChannel.Main ? "OBJ" : "DET"}</div>
             <div class="cp_panel cp_col" class:cp_off={!colorTintable}>
                 {#if colorTintable}
-                    <div class="cp_bar cp_hue" use:track={(_x, y) => { wH = (1 - y) * 360; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {wH / 3.6}%" /></div>
-                    <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = 1 - y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {wS * 100}%" /></div>
+                    <div class="cp_bar cp_hue" use:track={(_x, y) => { wH = y * 360; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - (wH || 360) / 360) * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wS) * 100}%" /></div>
                     <div class="cp_bar" style="background: linear-gradient(to bottom, #fff, #000)" use:track={(_x, y) => { wV = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wV) * 100}%" /></div>
                     <div class="cp_bar" style="background: linear-gradient(to bottom, #{curHex}, #{curHex}00)" use:track={(_x, y) => setOpacityPct(y)}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - curOpacity) * 100}%" /></div>
                     <button class="cp_swatch invis_button" aria-label="Switch Main / Detail" style="background: #{curHex}" on:click={() => (currentChannel = currentChannel === ColorChannel.Main ? ColorChannel.Detail : ColorChannel.Main)}></button>
@@ -5473,12 +5473,12 @@
     .cp_close img { width: 100%; height: 100%; }
     .cp_label { position: fixed; z-index: 12; left: calc(290 * var(--u)); top: calc(108 * var(--u)); font-family: Pusab, Helvetica, sans-serif; color: #ffb62d; font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(2 * var(--u)) #000; paint-order: stroke fill; }
     .cp_panel { position: fixed; z-index: 11; left: calc(210 * var(--u)); top: calc(150 * var(--u)); width: calc(260 * var(--u)); height: calc(260 * var(--u)); box-sizing: border-box; padding: calc(16 * var(--u)); background: rgba(8, 26, 78, 0.82); border-radius: calc(14 * var(--u)); }
-    .cp_col { display: flex; gap: calc(18 * var(--u)); align-items: stretch; }
+    .cp_col { display: flex; gap: calc(34 * var(--u)); padding: calc(24 * var(--u)) calc(30 * var(--u)) calc(16 * var(--u)); align-items: stretch; }
     .cp_col.cp_off { opacity: 0.5; }
-    .cp_bar { position: relative; flex: 1; border-radius: calc(8 * var(--u)); border: 2px solid #fff6; touch-action: none; }
-    .cp_hue { background: linear-gradient(to bottom, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
-    .cp_knob { position: absolute; left: 50%; width: calc(40 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
-    .cp_swatch { position: absolute; right: calc(-40 * var(--u)); top: calc(10 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); border: 3px solid #fff; border-radius: calc(4 * var(--u)); }
+    .cp_bar { position: relative; flex: 1; border-radius: 0; touch-action: none; }
+    .cp_hue { background: linear-gradient(to bottom, #f06, #f0f 8%, #00f 33%, #0ff 50%, #0f0 67%, #ff0 83%, #f00); }
+    .cp_knob { position: absolute; left: 50%; width: calc(52 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+    .cp_swatch { position: absolute; right: calc(-44 * var(--u)); bottom: calc(16 * var(--u)); width: calc(44 * var(--u)); height: calc(84 * var(--u)); border: 0; border-radius: 0; padding: 0; }
     .cp_hsv { height: auto; width: calc(330 * var(--u)); }
     .cp_hrow { font-family: Pusab, Helvetica, sans-serif; color: #fff; font-size: calc(20 * var(--u)); text-align: center; margin-top: calc(10 * var(--u)); -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
     .cp_hbar { position: relative; height: calc(18 * var(--u)); margin: calc(8 * var(--u)) calc(14 * var(--u)); border-radius: calc(9 * var(--u)); background: #e8b83a; border: 2px solid #5a3b00; touch-action: none; }
