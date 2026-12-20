@@ -438,7 +438,7 @@
     type ScreenPoint = { X: number; Y: number }
     let ActiveShapeMode = ShapeMode.Off
     let ScaleLockPosition = false
-    let WarpFree = false
+    let WarpAnchor = false
     let WarpGrid = false
     let WarpRotate = false
     let ShapeBox = { Left: 0, Top: 0, Width: 0, Height: 0 }
@@ -447,7 +447,6 @@
     let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
-    const WARP_LIMIT = 120
     const ClampBetween = (Input: number, Low: number, High: number) => Math.min(High, Math.max(Low, Input))
     const RoundHundredths = (Input: number) => Math.round(Input * 100) / 100
     const ToggleShapeMode = (Mode: ShapeMode) => {
@@ -517,7 +516,7 @@
         }
         return { CenterX: CenterX / Targets.length, CenterY: CenterY / Targets.length }
     }
-    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "rotate", Amount: number, Absolute = false) => {
+    const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "rotate", Amount: number, Absolute = false, AfterScale: ((SelectedObject: any) => void) | null = null) => {
         const EditorNode = pixiApp?.editorNode
         if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(Amount)) return
         const { CenterX, CenterY } = SelectionCenter()
@@ -528,30 +527,24 @@
             else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleX * Amount, SCALE_MIN, SCALE_MAX))
             else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleY * Amount, SCALE_MIN, SCALE_MAX))
             else SelectedObject.rotation = ((Math.round(SelectedObject.rotation + Amount) % 360) + 360) % 360
-            if (ScaleLockPosition || Kind === "rotate") return
+            if (AfterScale) {
+                AfterScale(SelectedObject)
+                return
+            }
+            if (Kind === "rotate") {
+                if (ScaleLockPosition) return
+                const Radians = (Amount * Math.PI) / 180
+                const OffsetX = SelectedObject.x - CenterX
+                const OffsetY = SelectedObject.y - CenterY
+                SelectedObject.x = RoundHundredths(CenterX + OffsetX * Math.cos(Radians) + OffsetY * Math.sin(Radians))
+                SelectedObject.y = RoundHundredths(CenterY - OffsetX * Math.sin(Radians) + OffsetY * Math.cos(Radians))
+                return
+            }
+            if (ScaleLockPosition) return
             const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / BeforeX
             const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / BeforeY
             SelectedObject.x = RoundHundredths(CenterX + (SelectedObject.x - CenterX) * RatioX)
             SelectedObject.y = RoundHundredths(CenterY + (SelectedObject.y - CenterY) * RatioY)
-        })
-    }
-    const MoveWarpCorners = (CornerIndexes: number[], ScreenDeltaX: number, ScreenDeltaY: number) => {
-        const EditorNode = pixiApp?.editorNode
-        const FirstTarget = EditorNode?.selectionTargets()[0]
-        if (!FirstTarget) return
-        const { Horizontal, Vertical } = CanvasRatio()
-        const Transform = FirstTarget.node.worldTransform
-        const Start = Transform.applyInverse({ x: 0, y: 0 })
-        const End = Transform.applyInverse({ x: ScreenDeltaX / Horizontal, y: ScreenDeltaY / Vertical })
-        const LocalDeltaX = End.x - Start.x
-        const LocalDeltaY = End.y - Start.y
-        applyEdit((SelectedObject) => {
-            const Offsets = SelectedObject.warp.length === 8 ? [...SelectedObject.warp] : [0, 0, 0, 0, 0, 0, 0, 0]
-            for (const CornerIndex of CornerIndexes) {
-                Offsets[CornerIndex * 2] = RoundHundredths(ClampBetween(Offsets[CornerIndex * 2] + LocalDeltaX, -WARP_LIMIT, WARP_LIMIT))
-                Offsets[CornerIndex * 2 + 1] = RoundHundredths(ClampBetween(Offsets[CornerIndex * 2 + 1] + LocalDeltaY, -WARP_LIMIT, WARP_LIMIT))
-            }
-            SelectedObject.warp = Offsets.every((Offset) => Offset === 0) ? [] : Offsets
         })
     }
     const SliderToScale = (SliderPosition: number) => RoundHundredths(SCALE_MIN + SliderPosition * (SCALE_MAX - SCALE_MIN))
@@ -564,19 +557,33 @@
         const Current = Kind === "scale" ? ShapeValues.Scale : Kind === "x" ? ShapeValues.ScaleX : ShapeValues.ScaleY
         if (Current > 0) ApplyShapeChange(Kind, 1 / Current)
     }
-    const ResetWarp = () => {
-        const EditorNode = pixiApp?.editorNode
-        if (!EditorNode || !EditorNode.hasSelection()) return
-        applyEdit((SelectedObject) => {
-            SelectedObject.warp = []
-        })
-    }
-    type ShapeDrag = { PointerId: number; Kind: "rotate" | "corner" | "edge"; Corners: number[]; DirX: number; DirY: number; CenterX: number; CenterY: number; LastX: number; LastY: number; StartX: number; StartY: number; StartScale: number; StartScaleX: number; StartScaleY: number; StartDistance: number; Axis: "x" | "y" | null }
+    type ShapeDrag = { PointerId: number; Kind: "rotate" | "corner" | "edge"; Corners: number[]; DirX: number; DirY: number; CenterX: number; CenterY: number; AnchorLocalX: number; AnchorLocalY: number; StartPositionX: number; StartPositionY: number; StartNodeScaleX: number; StartNodeScaleY: number; StartNodeRotation: number; StartObjectScaleX: number; StartObjectScaleY: number; LastX: number; LastY: number; StartX: number; StartY: number; StartScale: number; StartScaleX: number; StartScaleY: number; StartDistance: number; Axis: "x" | "y" | null }
     let ActiveShapeDrag: ShapeDrag | null = null
     const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"], Corners: number[] = []) => {
         ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
-        const CenterScreenX = ShapeBox.Left + ShapeBox.Width / 2
-        const CenterScreenY = ShapeBox.Top + ShapeBox.Height / 2
+        const FirstTarget = pixiApp?.editorNode?.selectionTargets()[0]
+        let ReferenceX = ShapeBox.Left + ShapeBox.Width / 2
+        let ReferenceY = ShapeBox.Top + ShapeBox.Height / 2
+        let AnchorLocalX = 0
+        let AnchorLocalY = 0
+        if (Kind !== "rotate" && FirstTarget && WarpCornerPoints.length === 4) {
+            const OppositeCorners = Corners.map((Corner) => 3 - Corner)
+            if (WarpAnchor) {
+                ReferenceX = OppositeCorners.reduce((Sum, Corner) => Sum + WarpCornerPoints[Corner].X, 0) / OppositeCorners.length
+                ReferenceY = OppositeCorners.reduce((Sum, Corner) => Sum + WarpCornerPoints[Corner].Y, 0) / OppositeCorners.length
+            }
+            const { HalfWidth, HalfHeight } = WarpBaseHalfSize(FirstTarget.node)
+            const Offsets = FirstTarget.node.obj.warp.length === 8 ? FirstTarget.node.obj.warp : [0, 0, 0, 0, 0, 0, 0, 0]
+            const LocalCorners = [
+                [-HalfWidth, -HalfHeight],
+                [HalfWidth, -HalfHeight],
+                [-HalfWidth, HalfHeight],
+                [HalfWidth, HalfHeight],
+            ]
+            AnchorLocalX = OppositeCorners.reduce((Sum, Corner) => Sum + LocalCorners[Corner][0] + Offsets[Corner * 2], 0) / OppositeCorners.length
+            AnchorLocalY = OppositeCorners.reduce((Sum, Corner) => Sum + LocalCorners[Corner][1] + Offsets[Corner * 2 + 1], 0) / OppositeCorners.length
+        }
+        const FirstNode = FirstTarget?.node
         ActiveShapeDrag = {
             PointerId: PointerEvent_.pointerId,
             Kind,
@@ -588,30 +595,55 @@
             StartScale: ShapeValues.Scale,
             StartScaleX: ShapeValues.ScaleX,
             StartScaleY: ShapeValues.ScaleY,
-            StartDistance: Math.max(8, Math.hypot(PointerEvent_.clientX - CenterScreenX, PointerEvent_.clientY - CenterScreenY)),
+            StartDistance: Math.max(8, Math.hypot(PointerEvent_.clientX - ReferenceX, PointerEvent_.clientY - ReferenceY)),
             Axis: null,
             DirX: 0,
             DirY: 0,
-            CenterX: CenterScreenX,
-            CenterY: CenterScreenY,
+            CenterX: ReferenceX,
+            CenterY: ReferenceY,
+            AnchorLocalX,
+            AnchorLocalY,
+            StartPositionX: FirstNode?.obj.x ?? 0,
+            StartPositionY: FirstNode?.obj.y ?? 0,
+            StartNodeScaleX: FirstNode?.scale.x ?? 1,
+            StartNodeScaleY: FirstNode?.scale.y ?? 1,
+            StartNodeRotation: FirstNode?.rotation ?? 0,
+            StartObjectScaleX: (FirstNode?.obj.scale ?? 1) * (FirstNode?.obj.scaleX ?? 1),
+            StartObjectScaleY: (FirstNode?.obj.scale ?? 1) * (FirstNode?.obj.scaleY ?? 1),
         }
         if (Kind === "edge" && WarpCornerPoints.length === 4) {
-            const EdgeX = (WarpCornerPoints[Corners[0]].X + WarpCornerPoints[Corners[1]].X) / 2 - CenterScreenX
-            const EdgeY = (WarpCornerPoints[Corners[0]].Y + WarpCornerPoints[Corners[1]].Y) / 2 - CenterScreenY
+            const EdgeX = (WarpCornerPoints[Corners[0]].X + WarpCornerPoints[Corners[1]].X) / 2 - ReferenceX
+            const EdgeY = (WarpCornerPoints[Corners[0]].Y + WarpCornerPoints[Corners[1]].Y) / 2 - ReferenceY
             const EdgeLength = Math.max(1, Math.hypot(EdgeX, EdgeY))
             ActiveShapeDrag.DirX = EdgeX / EdgeLength
             ActiveShapeDrag.DirY = EdgeY / EdgeLength
-            ActiveShapeDrag.Axis = Corners[0] === 0 && Corners[1] === 1 || Corners[0] === 2 && Corners[1] === 3 ? "y" : "x"
-            ActiveShapeDrag.StartDistance = Math.max(8, (PointerEvent_.clientX - CenterScreenX) * ActiveShapeDrag.DirX + (PointerEvent_.clientY - CenterScreenY) * ActiveShapeDrag.DirY)
+            ActiveShapeDrag.Axis = (Corners[0] === 0 && Corners[1] === 1) || (Corners[0] === 2 && Corners[1] === 3) ? "y" : "x"
+            ActiveShapeDrag.StartDistance = Math.max(8, (PointerEvent_.clientX - ReferenceX) * ActiveShapeDrag.DirX + (PointerEvent_.clientY - ReferenceY) * ActiveShapeDrag.DirY)
         }
         PointerEvent_.stopPropagation()
         PointerEvent_.preventDefault()
     }
+    const SnapToGrid = (ScaleAmount: number) => {
+        if (!WarpGrid) return ScaleAmount
+        const Nearest = Math.round(ScaleAmount * 4) / 4
+        return Math.abs(ScaleAmount - Nearest) < 0.06 ? Nearest : ScaleAmount
+    }
+    const BuildAnchorShift = (Drag: ShapeDrag) => {
+        if (!WarpAnchor || (pixiApp?.editorNode?.selectionTargets() ?? []).length !== 1) return null
+        return (SelectedObject: any) => {
+            const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / (Drag.StartObjectScaleX || 1)
+            const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / (Drag.StartObjectScaleY || 1)
+            const LocalShiftX = Drag.StartNodeScaleX * (1 - RatioX) * Drag.AnchorLocalX
+            const LocalShiftY = Drag.StartNodeScaleY * (1 - RatioY) * Drag.AnchorLocalY
+            const Cosine = Math.cos(Drag.StartNodeRotation)
+            const Sine = Math.sin(Drag.StartNodeRotation)
+            SelectedObject.x = RoundHundredths(Drag.StartPositionX + LocalShiftX * Cosine - LocalShiftY * Sine)
+            SelectedObject.y = RoundHundredths(Drag.StartPositionY + LocalShiftX * Sine + LocalShiftY * Cosine)
+        }
+    }
     const MoveShapeDrag = (PointerEvent_: PointerEvent) => {
         const Drag = ActiveShapeDrag
         if (!Drag || Drag.PointerId !== PointerEvent_.pointerId) return
-        let DeltaX = PointerEvent_.clientX - Drag.LastX
-        let DeltaY = PointerEvent_.clientY - Drag.LastY
         if (Drag.Kind === "rotate") {
             const CenterScreenX = ShapeBox.Left + ShapeBox.Width / 2
             const CenterScreenY = ShapeBox.Top + ShapeBox.Height / 2
@@ -621,26 +653,16 @@
             if (Turn > 180) Turn -= 360
             if (Turn < -180) Turn += 360
             ApplyShapeChange("rotate", WarpGrid ? Math.round(Turn / 15) * 15 : Turn)
-        } else if (Drag.Kind === "edge" && !WarpFree) {
-            const CenterScreenX = Drag.CenterX
-            const CenterScreenY = Drag.CenterY
-            const Reach = (PointerEvent_.clientX - CenterScreenX) * Drag.DirX + (PointerEvent_.clientY - CenterScreenY) * Drag.DirY
+        } else if (Drag.Kind === "edge") {
+            const Reach = (PointerEvent_.clientX - Drag.CenterX) * Drag.DirX + (PointerEvent_.clientY - Drag.CenterY) * Drag.DirY
             if (Reach > 4) {
-                if (Drag.Axis === "x") ApplyShapeChange("x", Drag.StartScaleX * (Reach / Drag.StartDistance), true)
-                else ApplyShapeChange("y", Drag.StartScaleY * (Reach / Drag.StartDistance), true)
+                const Ratio = Reach / Drag.StartDistance
+                if (Drag.Axis === "x") ApplyShapeChange("x", SnapToGrid(Drag.StartScaleX * Ratio), true, BuildAnchorShift(Drag))
+                else ApplyShapeChange("y", SnapToGrid(Drag.StartScaleY * Ratio), true, BuildAnchorShift(Drag))
             }
-        } else if (Drag.Kind === "corner" && !WarpFree) {
-            const CenterScreenX = Drag.CenterX
-            const CenterScreenY = Drag.CenterY
-            const Distance = Math.hypot(PointerEvent_.clientX - CenterScreenX, PointerEvent_.clientY - CenterScreenY)
-            ApplyShapeChange("scale", Drag.StartScale * (Distance / Drag.StartDistance), true)
         } else {
-            if (Drag.Kind === "edge") {
-                const Along = DeltaX * Drag.DirX + DeltaY * Drag.DirY
-                DeltaX = Along * Drag.DirX
-                DeltaY = Along * Drag.DirY
-            }
-            MoveWarpCorners(Drag.Corners, DeltaX, DeltaY)
+            const Distance = Math.hypot(PointerEvent_.clientX - Drag.CenterX, PointerEvent_.clientY - Drag.CenterY)
+            ApplyShapeChange("scale", SnapToGrid(Drag.StartScale * (Distance / Drag.StartDistance)), true, BuildAnchorShift(Drag))
         }
         Drag.LastX = PointerEvent_.clientX
         Drag.LastY = PointerEvent_.clientY
@@ -3067,7 +3089,7 @@
 
 {#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && hasSelection}
     <div class="shape_panel" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(ActiveShapeMode === ShapeMode.Scale ? 70 : 110, ShapeBox.Top - 10)}px">
-        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked: objects change in place" : "Position unlocked: objects spread from the selection centre"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
         {#if ActiveShapeMode === ShapeMode.Scale}
             <div class="shape_row">
                 <GDText font="gold" text="Scale:" size={26} />
@@ -3096,7 +3118,7 @@
     <div class="shape_overlay">
         <div class="warp_row" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(40, ShapeBox.Top - 56)}px">
             <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
-            <button class="invis_button wiggle_button" aria-label="Free corners" title={WarpFree ? "Corners move freely" : "Corners scale the whole object"} on:click={() => (WarpFree = !WarpFree)}><img draggable="false" src={WarpFree ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Anchor opposite side" title={WarpAnchor ? "Opposite side stays in place" : "Scale around the centre"} on:click={() => (WarpAnchor = !WarpAnchor)}><img draggable="false" src={WarpAnchor ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
             <button class="invis_button wiggle_button" aria-label="Snap to steps" title="Snap" on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
             <button class="invis_button wiggle_button" aria-label="Rotate handle" title="Rotate handle" on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
         </div>

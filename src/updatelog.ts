@@ -10,15 +10,22 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.15",
+        date: "Dec 20, 2026",
+        title: "Warp buttons and bounce",
+        changes: [
+            "Warp buttons now work like in Geometry Dash: Lock keeps the object in place while rotating, Anchor keeps the opposite corner or side still while you drag, and Grid snaps the size to the grid with a small click. Position lock is off by default.",
+            "The Scale panels are smaller and stay attached to the object.",
+            "The News window and other windows now pop open with an elastic bounce, and buttons grow and bounce back when pressed, like in Geometry Dash.",
+        ],
+    },
+    {
         version: "2.1.14",
         date: "Dec 19, 2026",
         title: "Warp controls",
         changes: [
             "In Warp, dragging a corner now scales the whole object in any direction.",
             "The side buttons only change the width or only the height, depending on which side you drag. The circle in the middle is the point the object rotates around.",
-            "Position lock is now off by default, like in Geometry Dash. The Scale panels are smaller and stay attached to the object.",
-            "Turn on the Free corners button to move each corner on its own.",
-            "The News window and other windows now pop open with a bouncy animation, like in Geometry Dash.",
         ],
     },
     {
