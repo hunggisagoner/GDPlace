@@ -19,7 +19,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The layer selector sits a little lower so the Place button no longer covers it.",
             "In Warp, the corner buttons now follow your finger freely: drag sideways to change the width and up or down to change the height.",
             "In Warp, the two rectangle buttons next to the object rotate it, and you can drag the circle in the middle to move the point it rotates around. Solid blocks turn in steps of 90 degrees so they can always be placed.",
-            "Turn the Rotate button on and put a non-solid object on the map to get a ring with a knob that turns it freely. The knob changes colour while you hold it.",
+            "Turn the Rotate button on to get a ring with a knob around the object you are placing or have selected. Drag the knob to turn it; solid blocks turn in steps of 90 degrees. The knob changes colour while you hold it.",
             "The colour sliders now look like the ones in Geometry Dash, and the hue, saturation, brightness and opacity sliders move the right way and match their knobs.",
             "The Rotate ring also works on an object you have already placed and selected.",
             "Warp can now scale the width and height from 0.1 up to 10 times.",

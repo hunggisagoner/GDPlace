@@ -1366,26 +1366,18 @@
     const MoveKnobDrag = (PointerEvent_: PointerEvent) => {
         if (!RotateKnobHeld) return
         let Degrees = (Math.atan2(PointerEvent_.clientY - RotateGizmoCentre.Y, PointerEvent_.clientX - RotateGizmoCentre.X) * 180) / Math.PI
-        if (snapOn) Degrees = Math.round(Degrees / 15) * 15
+        const Current = RotateTarget()
+        if (Current && getObjSettings(Current.Target.id).solid) Degrees = Math.round(Degrees / 90) * 90
+        else if (snapOn) Degrees = Math.round(Degrees / 15) * 15
         SetPreviewRotation(Degrees)
         PointerEvent_.stopPropagation()
     }
     const EndKnobDrag = () => {
         RotateKnobHeld = false
     }
-    const PreviewCanTurnFreely = () => {
-        const Current = RotateTarget()
-        return !!Current && !getObjSettings(Current.Target.id).solid
-    }
+    const PreviewCanTurnFreely = () => !!RotateTarget()
     const rotateTap = () => {
-        const Current = RotateTarget()
-        if (!Current) return
-        if (!getObjSettings(Current.Target.id).solid) {
-            RotateGizmoOn = !RotateGizmoOn
-            rev++
-            return
-        }
-        applyEdit((o) => o.transform(90, false, false, true))
+        RotateGizmoOn = !RotateGizmoOn
         rev++
     }
     $: uiHidden = !!$settings_writable.hideUi?.enabled
@@ -3138,7 +3130,7 @@
 
             <div class="wd_modes">
                 <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="wd_pic" src="/gd/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
-                <button class="wd_mode invis_button wiggle_button" class:on={RotateGizmoOn} class:off_state={!RotateTarget()} title="Rotate: turn the object freely, or 90 degrees for solid blocks" on:click={rotateTap}><img class="wd_pic wd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="wd_label wd_front">rotate</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:on={RotateGizmoOn} title="Rotate: show the ring to turn the object (solid blocks turn in steps of 90 degrees)" on:click={rotateTap}><img class="wd_pic wd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="wd_label wd_front">rotate</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="wd_pic" src="/gd/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="wd_pic" src="/gd/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
             </div>
