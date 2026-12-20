@@ -24,6 +24,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The Rotate ring also works on an object you have already placed and selected.",
             "Warp can now scale the width and height from 0.1 up to 10 times.",
             "The colour button shows the Colors icon by default. Buttons that are not ready yet look dimmed and show a Coming soon notice when pressed.",
+            "Rotating no longer snaps on its own, except solid blocks which always turn in steps of 90 degrees. The Rotate ring goes away after you press Place.",
             "The News window and other windows now pop open with an elastic bounce, and buttons grow and bounce back when pressed, like in Geometry Dash.",
         ],
     },

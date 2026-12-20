@@ -778,7 +778,7 @@
             Drag.TotalTurn += Step
             const Targets = ShapeTargets()
             const SolidObject = Targets.length > 0 && Targets.some((Target: any) => getObjSettings(Target.node.obj.id).solid)
-            const SnapStep = SolidObject ? 90 : WarpGrid ? 15 : 0
+            const SnapStep = SolidObject ? 90 : 0
             const Turn = SnapStep ? Math.round(Drag.TotalTurn / SnapStep) * SnapStep : Drag.TotalTurn
             if (Targets.length === 1) {
                 const { Horizontal, Vertical, Rect } = CanvasRatio()
@@ -1368,7 +1368,6 @@
         let Degrees = (Math.atan2(PointerEvent_.clientY - RotateGizmoCentre.Y, PointerEvent_.clientX - RotateGizmoCentre.X) * 180) / Math.PI
         const Current = RotateTarget()
         if (Current && getObjSettings(Current.Target.id).solid) Degrees = Math.round(Degrees / 90) * 90
-        else if (snapOn) Degrees = Math.round(Degrees / 15) * 15
         SetPreviewRotation(Degrees)
         PointerEvent_.stopPropagation()
     }
@@ -1632,6 +1631,7 @@
     const doPlace = async () => {
         const n = pixiApp?.editorNode
         if (!n || (placeTimeLeft > 0 && !ComputeFreeOnly()) || placeButtonDisabled) return
+        RotateGizmoOn = false
 
         let updates = n.takePendingUpdates()
         const OnCooldown = placeTimerMax > 0
