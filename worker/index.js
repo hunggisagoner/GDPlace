@@ -515,7 +515,7 @@ function validateObject(props, st, isAdmin = false) {
       const shapeNumber = /^-?\d{1,3}(\.\d{1,2})?$/;
       if ((shapeParts.length !== 2 && shapeParts.length !== 3 && shapeParts.length !== 4 && shapeParts.length !== 10) || !shapeParts.every((part) => shapeNumber.test(part))) return "Invalid object shape";
       const [scaleX, scaleY, ...cornerOffsets] = shapeParts.map(parseFloat);
-      if (scaleX < 0.5 || scaleX > 2 || scaleY < 0.5 || scaleY > 2 || cornerOffsets.some((offset) => Math.abs(offset) > 120)) return "Invalid object shape";
+      if (scaleX < 0.1 || scaleX > 10 || scaleY < 0.1 || scaleY > 10 || cornerOffsets.some((offset) => Math.abs(offset) > 120)) return "Invalid object shape";
     }
     if (props.length >= 20 && props[19] !== "") {
       if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594].includes(parseInt(props[0]))) return "Invalid object trigger values";

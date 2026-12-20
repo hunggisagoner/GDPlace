@@ -422,8 +422,8 @@
         { icon: "edit_ccwBtn", title: "Rotate 90° counter-clockwise", cb: (o) => o.transform(-90, false, false, true) },
         { icon: "edit_rotate45lBtn", title: "Rotate 45° counter-clockwise", free: true, cb: (o) => o.transform(-45, false, false, false) },
         { icon: "edit_rotate45rBtn", title: "Rotate 45° clockwise", free: true, cb: (o) => o.transform(45, false, false, false) },
-        { icon: "edit_freeRotateBtn", title: "Free rotate (not available)", cb: null },
-        { icon: "edit_rotateSnapBtn", title: "Rotate snap (not available)", cb: null },
+        { icon: "edit_freeRotateBtn", title: "Free rotate (coming soon)", cb: null },
+        { icon: "edit_rotateSnapBtn", title: "Rotate snap (coming soon)", cb: null },
         { icon: "edit_scaleBtn", title: "Scale", cb: null, mode: 1 },
         { icon: "edit_scaleXYBtn", title: "Scale X / Y", cb: null, mode: 2 },
         { icon: "edit_warpBtn", title: "Warp", cb: null, mode: 3 },
@@ -448,6 +448,8 @@
     let ShapeFrame = 0
     const SCALE_MIN = 0.5
     const SCALE_MAX = 2
+    const SHAPE_SCALE_MIN = 0.1
+    const SHAPE_SCALE_MAX = 10
     const ClampBetween = (Input: number, Low: number, High: number) => Math.min(High, Math.max(Low, Input))
     const RoundHundredths = (Input: number) => Math.round(Input * 100) / 100
     const ToggleShapeMode = (Mode: ShapeMode) => {
@@ -464,9 +466,17 @@
         const HalfHeight = (Math.abs(MainSprite.scale.y) * (MainSprite.texture.orig.height || 120)) / 2
         return { HalfWidth, HalfHeight }
     }
-    const MeasureShapeBox = () => {
+    const ShapeTargets = () => {
         const EditorNode = pixiApp?.editorNode
-        const Targets = EditorNode?.selectionTargets() ?? []
+        if (!EditorNode) return []
+        const SelectedTargets = EditorNode.selectionTargets()
+        if (SelectedTargets.length) return SelectedTargets
+        if (EditorNode.objectPreview && EditorNode.objectPreviewNode) return [{ node: EditorNode.objectPreviewNode, chunk: "", key: "" }]
+        return []
+    }
+    const HasShapeTarget = () => ShapeTargets().length > 0
+    const MeasureShapeBox = () => {
+        const Targets = ShapeTargets()
         if (!Targets.length) return
         let Left = Infinity
         let Top = Infinity
@@ -504,14 +514,20 @@
     let RotateGizmoCentre = { X: 0, Y: 0 }
     let RotateGizmoAngle = 0
     const RotateGizmoRadius = 110
+    const RotateTarget = () => {
+        const EditorNode = pixiApp?.editorNode
+        if (EditorNode?.objectPreview && EditorNode.objectPreviewNode) return { Node: EditorNode.objectPreviewNode, Target: EditorNode.objectPreview, IsPreview: true }
+        const Targets = EditorNode?.selectionTargets() ?? []
+        if (Targets.length === 1) return { Node: Targets[0].node, Target: Targets[0].node.obj, IsPreview: false }
+        return null
+    }
     const MeasureRotateGizmo = () => {
-        const PreviewNode = pixiApp?.editorNode?.objectPreviewNode
-        const PreviewObject = pixiApp?.editorNode?.objectPreview
-        if (!PreviewNode || !PreviewObject) return
+        const Current = RotateTarget()
+        if (!Current) return
         const { Rect, Horizontal, Vertical } = CanvasRatio()
-        const Origin = PreviewNode.worldTransform.apply({ x: 0, y: 0 })
+        const Origin = Current.Node.worldTransform.apply({ x: 0, y: 0 })
         RotateGizmoCentre = { X: Rect.left + Origin.x * Horizontal, Y: Rect.top + Origin.y * Vertical }
-        RotateGizmoAngle = PreviewObject.rotation
+        RotateGizmoAngle = Current.Target.rotation
     }
     const RunShapeFrame = () => {
         if (ActiveShapeMode !== ShapeMode.Off) MeasureShapeBox()
@@ -523,7 +539,7 @@
         return () => cancelAnimationFrame(ShapeFrame)
     })
     const SelectionCenter = () => {
-        const Targets = pixiApp.editorNode.selectionTargets()
+        const Targets = ShapeTargets()
         let CenterX = 0
         let CenterY = 0
         for (const Target of Targets) {
@@ -534,14 +550,14 @@
     }
     const ApplyShapeChange = (Kind: "scale" | "x" | "y" | "rotate", Amount: number, Absolute = false, AfterScale: ((SelectedObject: any) => void) | null = null) => {
         const EditorNode = pixiApp?.editorNode
-        if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(Amount)) return
+        if (!EditorNode || !HasShapeTarget() || !Number.isFinite(Amount)) return
         const { CenterX, CenterY } = SelectionCenter()
         applyEdit((SelectedObject) => {
             const BeforeX = SelectedObject.scale * SelectedObject.scaleX
             const BeforeY = SelectedObject.scale * SelectedObject.scaleY
             if (Kind === "scale") SelectedObject.scale = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scale * Amount, SCALE_MIN, SCALE_MAX))
-            else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleX * Amount, SCALE_MIN, SCALE_MAX))
-            else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleY * Amount, SCALE_MIN, SCALE_MAX))
+            else if (Kind === "x") SelectedObject.scaleX = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleX * Amount, SHAPE_SCALE_MIN, SHAPE_SCALE_MAX))
+            else if (Kind === "y") SelectedObject.scaleY = RoundHundredths(ClampBetween(Absolute ? Amount : SelectedObject.scaleY * Amount, SHAPE_SCALE_MIN, SHAPE_SCALE_MAX))
             else SelectedObject.rotation = ((Math.round(SelectedObject.rotation + Amount) % 360) + 360) % 360
             if (AfterScale) {
                 AfterScale(SelectedObject)
@@ -565,13 +581,13 @@
     }
     const ApplyShapeXY = (NewScaleX: number, NewScaleY: number, AfterScale: ((SelectedObject: any) => void) | null = null) => {
         const EditorNode = pixiApp?.editorNode
-        if (!EditorNode || !EditorNode.hasSelection() || !Number.isFinite(NewScaleX) || !Number.isFinite(NewScaleY)) return
+        if (!EditorNode || !HasShapeTarget() || !Number.isFinite(NewScaleX) || !Number.isFinite(NewScaleY)) return
         const { CenterX, CenterY } = SelectionCenter()
         applyEdit((SelectedObject) => {
             const BeforeX = SelectedObject.scale * SelectedObject.scaleX
             const BeforeY = SelectedObject.scale * SelectedObject.scaleY
-            SelectedObject.scaleX = RoundHundredths(ClampBetween(NewScaleX, SCALE_MIN, SCALE_MAX))
-            SelectedObject.scaleY = RoundHundredths(ClampBetween(NewScaleY, SCALE_MIN, SCALE_MAX))
+            SelectedObject.scaleX = RoundHundredths(ClampBetween(NewScaleX, SHAPE_SCALE_MIN, SHAPE_SCALE_MAX))
+            SelectedObject.scaleY = RoundHundredths(ClampBetween(NewScaleY, SHAPE_SCALE_MIN, SHAPE_SCALE_MAX))
             if (AfterScale) {
                 AfterScale(SelectedObject)
                 return
@@ -595,7 +611,7 @@
     let ActiveShapeDrag: ShapeDrag | null = null
     const BeginShapeDrag = (PointerEvent_: PointerEvent, Kind: ShapeDrag["Kind"], Corners: number[] = []) => {
         ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
-        const FirstTarget = pixiApp?.editorNode?.selectionTargets()[0]
+        const FirstTarget = ShapeTargets()[0]
         let ReferenceX = ShapeBox.Left + ShapeBox.Width / 2
         let ReferenceY = ShapeBox.Top + ShapeBox.Height / 2
         let AnchorLocalX = 0
@@ -736,7 +752,7 @@
         return Math.abs(ScaleAmount - Nearest) < 0.06 ? Nearest : ScaleAmount
     }
     const BuildAnchorShift = (Drag: ShapeDrag) => {
-        if (!WarpAnchor || (pixiApp?.editorNode?.selectionTargets() ?? []).length !== 1) return null
+        if (!WarpAnchor || ShapeTargets().length !== 1) return null
         return (SelectedObject: any) => {
             const RatioX = (SelectedObject.scale * SelectedObject.scaleX) / (Drag.StartObjectScaleX || 1)
             const RatioY = (SelectedObject.scale * SelectedObject.scaleY) / (Drag.StartObjectScaleY || 1)
@@ -760,7 +776,7 @@
             if (Step > 180) Step -= 360
             if (Step < -180) Step += 360
             Drag.TotalTurn += Step
-            const Targets = pixiApp.editorNode.selectionTargets()
+            const Targets = ShapeTargets()
             const SolidObject = Targets.length > 0 && Targets.some((Target: any) => getObjSettings(Target.node.obj.id).solid)
             const SnapStep = SolidObject ? 90 : WarpGrid ? 15 : 0
             const Turn = SnapStep ? Math.round(Drag.TotalTurn / SnapStep) * SnapStep : Drag.TotalTurn
@@ -808,8 +824,8 @@
     const EndShapeDrag = (PointerEvent_: PointerEvent) => {
         if (ActiveShapeDrag?.PointerId === PointerEvent_.pointerId) ActiveShapeDrag = null
     }
-    $: if (!hasSelection && ActiveShapeMode !== ShapeMode.Off) ActiveShapeMode = ShapeMode.Off
-    $: if (!hasSelection || ActiveShapeMode !== ShapeMode.Warp) WarpPivot = { X: 0, Y: 0 }
+    $: if (rev >= 0 && !hasSelection && !pixiApp?.editorNode?.objectPreview && ActiveShapeMode !== ShapeMode.Off) ActiveShapeMode = ShapeMode.Off
+    $: if (ActiveShapeMode !== ShapeMode.Warp) WarpPivot = { X: 0, Y: 0 }
 
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash edit tab
     const PAGE_SIZE = 12
@@ -1328,11 +1344,18 @@
     let snapOn = false
     $: freeMoving = freeMove
     const SetPreviewRotation = (Degrees: number) => {
-        const PreviewObject = pixiApp?.editorNode?.objectPreview
-        if (!PreviewObject) return
-        PreviewObject.rotation = ((Math.round(Degrees) % 360) + 360) % 360
-        pixiApp.editorNode.updateObjectPreview()
-        rev++
+        const Current = RotateTarget()
+        if (!Current) return
+        const NewRotation = ((Math.round(Degrees) % 360) + 360) % 360
+        if (Current.IsPreview) {
+            Current.Target.rotation = NewRotation
+            pixiApp.editorNode.updateObjectPreview()
+            rev++
+            return
+        }
+        ApplyShapeChange("rotate", 0, false, (SelectedObject: any) => {
+            SelectedObject.rotation = NewRotation
+        })
     }
     const BeginKnobDrag = (PointerEvent_: PointerEvent) => {
         ;(PointerEvent_.currentTarget as HTMLElement).setPointerCapture(PointerEvent_.pointerId)
@@ -1350,17 +1373,19 @@
     const EndKnobDrag = () => {
         RotateKnobHeld = false
     }
-    const PreviewCanTurnFreely = () => !!pixiApp?.editorNode?.objectPreview && !getObjSettings(pixiApp.editorNode.objectPreview.id).solid
+    const PreviewCanTurnFreely = () => {
+        const Current = RotateTarget()
+        return !!Current && !getObjSettings(Current.Target.id).solid
+    }
     const rotateTap = () => {
-        const o = pixiApp?.editorNode?.objectPreview
-        if (!o) return
-        if (!getObjSettings(o.id).solid) {
+        const Current = RotateTarget()
+        if (!Current) return
+        if (!getObjSettings(Current.Target.id).solid) {
             RotateGizmoOn = !RotateGizmoOn
             rev++
             return
         }
-        o.transform(90, false, false, true)
-        pixiApp.editorNode.updateObjectPreview()
+        applyEdit((o) => o.transform(90, false, false, true))
         rev++
     }
     $: uiHidden = !!$settings_writable.hideUi?.enabled
@@ -1767,7 +1792,7 @@
     // ---- colour / HSV panels (the RGB / HSV button toggles between them, like GD) ----
     let colorPanel: "off" | "col" | "hsv" = "off"
     // the button shows the mode a press switches to; an object that cannot be recoloured only offers HSV
-    $: colorIcon = colorPanel === "col" ? "hsv" : colorPanel === "hsv" ? "rgb" : colorTintable ? "rgb" : "hsv"
+    $: colorIcon = colorPanel === "col" ? "hsv" : "rgb"
     const colorBtnClick = () => {
         if (selId === 0 && multiCount === 0 && !colorObj) return
         colorPanel = colorIcon === "hsv" ? "hsv" : "col"
@@ -1949,6 +1974,9 @@
     const ComputeViewStates = (_Settings: unknown, _Toggles: unknown) => Object.fromEntries(VIEW_TOGGLES.map((Toggle) => [Toggle.key, ComputeViewState(Toggle.key)]))
     $: ViewState = ComputeViewStates($settings_writable, viewToggles)
     $: EditorParticleSettings.enabled = !!viewToggles.particle
+    const ShowComingSoon = () => {
+        toast.push("Coming soon", {})
+    }
     const toggleView = (key: ViewToggleKey) => {
         const Link = VIEW_SETTING[key]
         if (Link) {
@@ -3066,7 +3094,7 @@
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!t.cb && !t.mode) || !ToolActive || (!!t.mode && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!!(t.cb || t.mode) && !ToolActive) || (!!t.mode && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (!t.cb && !t.mode ? ShowComingSoon() : t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
                                                 <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>
@@ -3096,11 +3124,11 @@
                     {#each VIEW_TOGGLES as toggle}
                         <button
                             class="ge_tile gray invis_button wiggle_button view_tile"
-                            class:sel={ViewState[toggle.key]}
+                            class:sel={toggle.works && ViewState[toggle.key]}
                             class:not_wired={!toggle.works}
-                            aria-pressed={!!ViewState[toggle.key]}
-                            title={toggle.label + (toggle.works ? "" : " (setting is saved, no effect in GD Place yet)")}
-                            on:click={() => toggleView(toggle.key)}
+                            aria-pressed={toggle.works && !!ViewState[toggle.key]}
+                            title={toggle.label + (toggle.works ? "" : " (coming soon)")}
+                            on:click={() => (toggle.works ? toggleView(toggle.key) : ShowComingSoon())}
                         >
                             <img draggable="false" src={"/gd/editor/btn/" + toggle.icon + ".png"} alt={toggle.label} />
                         </button>
@@ -3110,7 +3138,7 @@
 
             <div class="wd_modes">
                 <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="wd_pic" src="/gd/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
-                <button class="wd_mode invis_button wiggle_button" class:on={RotateGizmoOn} class:off_state={!pixiApp?.editorNode?.objectPreview} title="Rotate: turn the object freely, or 90 degrees for solid blocks" on:click={rotateTap}><img class="wd_pic wd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="wd_label wd_front">rotate</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:on={RotateGizmoOn} class:off_state={!RotateTarget()} title="Rotate: turn the object freely, or 90 degrees for solid blocks" on:click={rotateTap}><img class="wd_pic wd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="wd_label wd_front">rotate</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="wd_pic" src="/gd/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="wd_pic" src="/gd/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
             </div>
@@ -3254,7 +3282,7 @@
     {/if}
 </div>
 
-{#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && hasSelection}
+{#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && (hasSelection || HasShapeTarget())}
     <div class="shape_panel" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(ActiveShapeMode === ShapeMode.Scale ? 70 : 110, ShapeBox.Top - 10)}px">
         <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
         {#if ActiveShapeMode === ShapeMode.Scale}
@@ -3281,7 +3309,7 @@
     </div>
 {/if}
 
-{#if ActiveShapeMode === ShapeMode.Warp && hasSelection && WarpCornerPoints.length === 4}
+{#if ActiveShapeMode === ShapeMode.Warp && (hasSelection || HasShapeTarget()) && WarpCornerPoints.length === 4}
     <div class="shape_overlay">
         <div class="warp_row" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(40, ShapeBox.Top - 56)}px">
             <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
@@ -5372,7 +5400,7 @@
         .fs_btn { display: flex; }
     }
     .tool_btn.dim, .wd_trash.dim { opacity: 0.5; }
-    .tool_btn.dim, .wd_trash.dim, .wd_mode.off_state, .ge_tile.dark, .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tools .ge_tile, .wiggle_button:disabled { pointer-events: none !important; transform: none !important; }
+    .tool_btn.dim, .wd_trash.dim, .wd_mode.off_state, .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tools .ge_tile, .wiggle_button:disabled { pointer-events: none !important; transform: none !important; }
     .wd_modes {
         position: absolute;
         right: calc(8 * var(--u));
@@ -5409,7 +5437,7 @@
     .gd_view .view_tile img { width: 78%; height: 78%; object-fit: contain; }
     .gd_view .ge_tile.gray.view_tile.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_03.png); }
     .gd_view .view_tile:not(.sel) img { filter: grayscale(1) brightness(0.8); }
-    .gd_view .view_tile.not_wired { opacity: 0.85; }
+    .gd_view .view_tile.not_wired { filter: brightness(0.6) saturate(0.8); }
     .ge_arrow {
         position: absolute; width: calc(66 * var(--u)); height: calc(66 * var(--u)); padding: 0; border: 0; cursor: pointer;
         background: url(/gd/editor/edit/GJ_arrow_01_001.png) center / auto 82% no-repeat; rotate: var(--rot, 0deg);
