@@ -4700,7 +4700,7 @@
     .layer_selector {
         position: fixed;
         right: calc(env(safe-area-inset-right, 0px) + 10px);
-        bottom: calc(min(var(--menu-height), 36vh) + 14px);
+        bottom: calc(min(var(--menu-height), 36vh) + 2px);
         display: flex;
         align-items: center;
         gap: 4px;
