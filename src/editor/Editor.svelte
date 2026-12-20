@@ -777,9 +777,7 @@
             if (Step < -180) Step += 360
             Drag.TotalTurn += Step
             const Targets = ShapeTargets()
-            const SolidObject = Targets.length > 0 && Targets.some((Target: any) => getObjSettings(Target.node.obj.id).solid)
-            const SnapStep = SolidObject ? 90 : 0
-            const Turn = SnapStep ? Math.round(Drag.TotalTurn / SnapStep) * SnapStep : Drag.TotalTurn
+            const Turn = Drag.TotalTurn
             if (Targets.length === 1) {
                 const { Horizontal, Vertical, Rect } = CanvasRatio()
                 const PivotCanvasX = (Drag.CenterX - Rect.left) / Horizontal
@@ -1366,8 +1364,6 @@
     const MoveKnobDrag = (PointerEvent_: PointerEvent) => {
         if (!RotateKnobHeld) return
         let Degrees = (Math.atan2(PointerEvent_.clientY - RotateGizmoCentre.Y, PointerEvent_.clientX - RotateGizmoCentre.X) * 180) / Math.PI
-        const Current = RotateTarget()
-        if (Current && getObjSettings(Current.Target.id).solid) Degrees = Math.round(Degrees / 90) * 90
         SetPreviewRotation(Degrees)
         PointerEvent_.stopPropagation()
     }
@@ -3086,7 +3082,7 @@
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!!(t.cb || t.mode) && !ToolActive) || (!!t.mode && !hasSelection) || (t.free && getObjSettings(ActiveObjectId).solid)} title={t.title} aria-label={t.title} on:click={() => (!t.cb && !t.mode ? ShowComingSoon() : t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!!(t.cb || t.mode) && !ToolActive) || (!!t.mode && !hasSelection)} title={t.title} aria-label={t.title} on:click={() => (!t.cb && !t.mode ? ShowComingSoon() : t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
                                                 <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>

@@ -546,7 +546,6 @@ function validateObject(props, st, isAdmin = false) {
   if (!(fx >= 0 && fx <= st.levelWidth * 30 && fy >= 0 && fy <= st.levelHeight * 30)) return "Invalid object position";
   const rot = parseFloat(rotation);
   if (!Number.isFinite(rot) || rot !== Math.round(rot)) return "Invalid object rotation";
-  if (found.solid && rot % 90 !== 0) return "Invalid object rotation";
   if (flip !== "0" && flip !== "1") return "Invalid object flip";
   const sc = parseFloat(scale);
   if (!(sc >= 0.5 && sc <= 2)) return "Invalid object scale";
