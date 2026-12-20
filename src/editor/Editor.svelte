@@ -54,6 +54,7 @@
     import { onMount } from "svelte"
     import GDSlider from "../ui/GDSlider.svelte"
     import { EditorParticleSettings } from "./editorParticles"
+    import GDNumberField from "../ui/GDNumberField.svelte"
     import GDText from "../ui/GDText.svelte"
     import { settings, settings_writable, saveSettings } from "../settings/settings"
     import {
@@ -2587,11 +2588,11 @@
             </div>
         {:else}
             <div class="cp_panel cp_hsv">
-                <div class="cp_hrow">Hue: {Math.round(hH)}</div>
+                <div class="cp_hrow">Hue: <GDNumberField Value={hH} Decimals={0} on:commit={(Event_) => { hH = Math.max(-180, Math.min(180, Math.round(Event_.detail))); applyHsv() }} /></div>
                 <div class="cp_hbar" use:track={(x) => { hH = Math.round((x * 360 - 180)); applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {((hH + 180) / 360) * 100}%" /></div>
-                <div class="cp_hrow">Saturation: x{hS.toFixed(2)}</div>
+                <div class="cp_hrow">Saturation: <GDNumberField Value={hS} Prefix="x" on:commit={(Event_) => { hS = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
                 <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
-                <div class="cp_hrow">Brightness: x{hV.toFixed(2)}</div>
+                <div class="cp_hrow">Brightness: <GDNumberField Value={hV} Prefix="x" on:commit={(Event_) => { hV = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
                 <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
                 <button class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
             </div>
@@ -3276,20 +3277,20 @@
         {#if ActiveShapeMode === ShapeMode.Scale}
             <div class="shape_row">
                 <GDText font="gold" text="Scale:" size={26} />
-                <span class="shape_value">{ShapeValues.Scale.toFixed(2)}</span>
+                <GDNumberField Value={ShapeValues.Scale} on:commit={(Event_) => ApplyShapeChange("scale", Event_.detail, true)} />
                 <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.Scale)} on:input={(Event_) => SliderSetShape("scale", Event_.detail)} /></div>
         {:else}
             <div class="shape_row">
                 <GDText font="gold" text="ScaleY:" size={26} />
-                <span class="shape_value">{ShapeValues.ScaleY.toFixed(2)}</span>
+                <GDNumberField Value={ShapeValues.ScaleY} on:commit={(Event_) => ApplyShapeChange("y", Event_.detail, true)} />
                 <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("y")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleY)} on:input={(Event_) => SliderSetShape("y", Event_.detail)} /></div>
             <div class="shape_row">
                 <GDText font="gold" text="ScaleX:" size={26} />
-                <span class="shape_value">{ShapeValues.ScaleX.toFixed(2)}</span>
+                <GDNumberField Value={ShapeValues.ScaleX} on:commit={(Event_) => ApplyShapeChange("x", Event_.detail, true)} />
                 <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("x")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleX)} on:input={(Event_) => SliderSetShape("x", Event_.detail)} /></div>
@@ -3347,7 +3348,7 @@
             on:pointercancel={EndKnobDrag}
         />
         <div class="rotate_readout" style="left: {RotateGizmoCentre.X + Math.cos((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius + 70}px; top: {RotateGizmoCentre.Y + Math.sin((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px">
-            <span class="shape_value">{RotateGizmoAngle.toFixed(2)}</span>
+            <GDNumberField Value={RotateGizmoAngle} on:commit={(Event_) => SetPreviewRotation(Event_.detail)} />
             <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => SetPreviewRotation(0)}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
         </div>
     </div>

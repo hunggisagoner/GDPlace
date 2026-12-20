@@ -10,6 +10,14 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.16",
+        date: "Dec 21, 2026",
+        title: "Type your numbers",
+        changes: [
+            "The numbers for rotation, scale and HSV are now boxes: tap one, type a value and press Enter.",
+        ],
+    },
+    {
         version: "2.1.15",
         date: "Dec 20, 2026",
         title: "Warp, rotate and bounce",
