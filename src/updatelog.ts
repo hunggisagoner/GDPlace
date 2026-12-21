@@ -19,6 +19,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Swiping to select now keeps your earlier selection, so you can swipe again to add more objects.",
             "Camera Rotate and Game Rotate triggers now turn the view during playtest.",
             "Pickup, Count and Instant Count triggers now work in playtest: Pickup adds to an item counter, and the count triggers turn a group on or off when the counter matches.",
+            "Reverse now swaps left and right in playtest, and Player Control can stop jumping or moving.",
         ],
     },
     {

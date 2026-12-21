@@ -26,7 +26,7 @@
 	const DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
 	const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
 
-	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
+	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
 	const known = WORKING.has(id)
 	const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, Math.floor(v) || 0))
 	const set = (m: number, s: number) => {
@@ -47,7 +47,7 @@
 	$: pulseTime = Math.floor(speed / 10) % 10
 
 	$: isColour = [899, 29, 30, 900].includes(id)
-	$: hasGroup = !isColour && ![1520, 1913, 1935, 1612, 1613, 1916, 2066, 2015, 2900, 1817, 1811, 1611].includes(id)
+	$: hasGroup = !isColour && ![1520, 1913, 1935, 1612, 1613, 1916, 2066, 2015, 2900, 1817, 1811, 1611, 1917, 1932].includes(id)
 	$: title = NAMES[id] ?? `Trigger ${id}`
 
 	const EXACT: Record<number, { label: string; max: number; min: number }[]> = {
@@ -68,6 +68,7 @@
 		1817: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Add to count", min: -9999, max: 9999 }],
 		1811: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
+		1932: [{ label: "Stop jump (1 on, 0 off)", min: 0, max: 1 }, { label: "Stop move (1 on, 0 off)", min: 0, max: 1 }],
 		2066: [{ label: "Gravity (negative = up)", min: -10, max: 10 }],
 		1935: [{ label: "Speed (x)", min: 0.1, max: 4 }],
 		1912: [{ label: "Second group", min: 0, max: 999 }],
@@ -88,6 +89,7 @@
 		: id === 2015 || id === 2900 ? [90, 1]
 		: id === 1817 ? [1, 1]
 		: id === 1811 || id === 1611 ? [1, 1, 0, 0, 1]
+		: id === 1932 ? [0, 0]
 		: id === 2066 ? [1]
 		: id === 1935 ? [0.5]
 		: id === 1912 ? [0]

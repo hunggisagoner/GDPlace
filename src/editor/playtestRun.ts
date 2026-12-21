@@ -51,8 +51,8 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
-const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count"])
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
+const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
 const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
@@ -130,6 +130,9 @@ export class Playtest {
 	private gScl = new Map<number, number>()
 	private shakeAmp = 0
 	private shakeLeft = 0
+	private ControlsReversed = false
+	private MoveLocked = false
+	private JumpLocked = false
 	private ItemCounters = new Map<number, number>()
 	private CountWatchers: GEvent[] = []
 	private ViewRotation = 0
@@ -351,6 +354,8 @@ export class Playtest {
 				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1817) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pickup", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1811 || o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: o.id === 1811 ? "instantcount" : "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(3, 0), e: o.TriggerValue(4, 1), dy: 0, dur: 0, on: true })
+				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
+				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
 				else if (o.id === 1612) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "hideplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -764,6 +769,7 @@ export class Playtest {
 		this.ViewRotationDuration = 0
 		this.ApplyViewRotation()
 		this.ItemCounters.clear()
+		this.ControlsReversed = this.MoveLocked = this.JumpLocked = false
 		this.CountWatchers = []
 		this.timeScale = 1
 		this.playerHidden = false
@@ -820,6 +826,15 @@ export class Playtest {
 		if (e.kind === "followy") {
 			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
 			if (!instant) this.gFollowY.push({ group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
+			return
+		}
+		if (e.kind === "reverse") {
+			this.ControlsReversed = !this.ControlsReversed
+			return
+		}
+		if (e.kind === "playercontrol") {
+			this.JumpLocked = e.dx > 0
+			this.MoveLocked = e.dy > 0
 			return
 		}
 		if (e.kind === "pickup") {
@@ -1160,6 +1175,12 @@ export class Playtest {
 		this.updateGroups(dt)
 		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.gDirty) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
+		if (this.ControlsReversed) dirIn = -dirIn
+		if (this.MoveLocked) dirIn = 0
+		if (this.JumpLocked) {
+			this.jump = false
+			this.jumpEdge = false
+		}
 		// every gamemode moves only with A / D
 		if (dirIn) this.facing = dirIn
 		this.vx = dirIn * this.speed
