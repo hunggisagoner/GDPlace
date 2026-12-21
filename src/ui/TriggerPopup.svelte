@@ -26,7 +26,7 @@
 	const DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
 	const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
 
-	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
+	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 2914, 2915, 2912, 2910, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
 	const known = WORKING.has(id)
 	const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, Math.floor(v) || 0))
 	const set = (m: number, s: number) => {
@@ -47,7 +47,7 @@
 	$: pulseTime = Math.floor(speed / 10) % 10
 
 	$: isColour = [899, 29, 30, 900].includes(id)
-	$: hasGroup = !isColour && ![1520, 1913, 1935, 1612, 1613, 1916, 2066, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 2919, 2920, 2921, 2922].includes(id)
+	$: hasGroup = !isColour && ![1520, 1913, 1935, 1612, 1613, 1916, 2066, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 2919, 2920, 2921, 2922, 2914, 2915, 2912, 2910].includes(id)
 	$: title = NAMES[id] ?? `Trigger ${id}`
 
 	const EXACT: Record<number, { label: string; max: number; min: number }[]> = {
@@ -78,6 +78,10 @@
 		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }],
 		2922: [{ label: "Hue (degrees)", min: -360, max: 360 }, { label: "Time (s)", min: 0, max: 30 }],
 		1914: [{ label: "Exit static (1 on, 0 off)", min: 0, max: 1 }],
+		2914: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }],
+		2915: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }],
+		2912: [{ label: "Pixel size", min: 0, max: 100 }, { label: "Time (s)", min: 0, max: 30 }],
+		2910: [{ label: "Colour split (px)", min: 0, max: 50 }, { label: "Time (s)", min: 0, max: 30 }],
 		2066: [{ label: "Gravity (negative = up)", min: -10, max: 10 }],
 		1935: [{ label: "Speed (x)", min: 0.1, max: 4 }],
 		1912: [{ label: "Second group", min: 0, max: 999 }],
@@ -106,6 +110,8 @@
 		: id === 2919 || id === 2920 || id === 2921 ? [1, 1]
 		: id === 2922 ? [90, 1]
 		: id === 1914 ? [0]
+		: id === 2914 || id === 2915 || id === 2910 ? [4, 1]
+		: id === 2912 ? [8, 1]
 		: id === 2066 ? [1]
 		: id === 1935 ? [0.5]
 		: id === 1912 ? [0]

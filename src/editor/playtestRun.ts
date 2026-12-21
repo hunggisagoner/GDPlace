@@ -26,6 +26,28 @@ const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
 const HURT = 4.5 // inner box used against hazards (the reference engine: 18 of 60-unit blocks -> 9 here)
+const PIXELATE_FRAGMENT = `
+varying vec2 vTextureCoord;
+uniform sampler2D uSampler;
+uniform vec4 filterArea;
+uniform float uSize;
+void main(void) {
+	vec2 Step = uSize / filterArea.xy;
+	vec2 Coord = (floor(vTextureCoord / Step) + 0.5) * Step;
+	gl_FragColor = texture2D(uSampler, Coord);
+}`
+const CHROMATIC_FRAGMENT = `
+varying vec2 vTextureCoord;
+uniform sampler2D uSampler;
+uniform vec4 filterArea;
+uniform float uAmount;
+void main(void) {
+	vec2 Offset = vec2(uAmount, 0.0) / filterArea.xy;
+	vec4 Centre = texture2D(uSampler, vTextureCoord);
+	float Red = texture2D(uSampler, vTextureCoord + Offset).r;
+	float Blue = texture2D(uSampler, vTextureCoord - Offset).b;
+	gl_FragColor = vec4(Red, Centre.g, Blue, Centre.a);
+}`
 const VIEW_HEIGHT = 360 // world units visible from top to bottom
 // gravity and jump start speed depend on the speed portal (_gdSpeedConsts in player.js); `speed` is in units per second
 const speedConsts = (speed: number) => {
@@ -130,7 +152,7 @@ export class Playtest {
 	private gScl = new Map<number, number>()
 	private shakeAmp = 0
 	private shakeLeft = 0
-	private ShaderFilters: PIXI.filters.ColorMatrixFilter[] = []
+	private ShaderFilters: PIXI.Filter[] = []
 	private ShaderTweens = new Map<number, { From: number; To: number; Time: number; Duration: number }>()
 	private ShaderValues = new Map<number, number>()
 	private GroupAnchors = new Map<number, { x: number; y: number }>()
@@ -368,7 +390,7 @@ export class Playtest {
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
-				else if (o.id >= 2919 && o.id <= 2922) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : 1), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 ? 4 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
 				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
@@ -733,15 +755,18 @@ export class Playtest {
 	private ApplyShaders() {
 		const Stage = pixiApp?.app?.stage
 		if (!Stage || this.ScrubActive) return
-		const Active = [2919, 2920, 2921, 2922].filter((Shader) => this.ShaderValues.get(Shader))
+		const Active = [2919, 2920, 2921, 2922, 2914, 2915, 2912, 2910].filter((Shader) => this.ShaderValues.get(Shader))
 		if (!Active.length) {
 			Stage.filters = null
 			this.ShaderFilters = []
 			return
 		}
 		this.ShaderFilters = Active.map((Shader) => {
-			const Filter = new PIXI.filters.ColorMatrixFilter()
 			const Amount = this.ShaderValues.get(Shader) ?? 0
+			if (Shader === 2914 || Shader === 2915) return new PIXI.filters.BlurFilter(Math.max(0, Amount), 4)
+			if (Shader === 2912) return new PIXI.Filter(undefined, PIXELATE_FRAGMENT, { uSize: Math.max(1, Amount) })
+			if (Shader === 2910) return new PIXI.Filter(undefined, CHROMATIC_FRAGMENT, { uAmount: Amount })
+			const Filter = new PIXI.filters.ColorMatrixFilter()
 			if (Shader === 2922) Filter.hue(Amount, false)
 			else {
 				Filter.alpha = Math.min(1, Math.max(0, Amount))
