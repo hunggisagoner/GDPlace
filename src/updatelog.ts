@@ -18,6 +18,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The Rotate ring now goes away as soon as you press Place, and its number box sits further from the knob.",
             "Swiping to select now keeps your earlier selection, so you can swipe again to add more objects.",
             "Camera Rotate and Game Rotate triggers now turn the view during playtest.",
+            "Pickup, Count and Instant Count triggers now work in playtest: Pickup adds to an item counter, and the count triggers turn a group on or off when the counter matches.",
         ],
     },
     {
