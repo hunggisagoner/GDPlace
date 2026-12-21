@@ -24,6 +24,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Grayscale, Sepia, Invert Colour and Hue triggers now change the look of the whole screen in playtest.",
             "Camera Static now locks the playtest camera onto a group, and Exit Static brings it back to the player.",
             "Blur, Pixelate and Chromatic triggers now change the look of the whole screen in playtest.",
+            "Bulge, Lens Circle, Glitch and Shockwave triggers now work in playtest.",
         ],
     },
     {
