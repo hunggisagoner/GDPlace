@@ -4,6 +4,7 @@
 	import GDPanel from "./GDPanel.svelte"
 	import GDText from "./GDText.svelte"
 	import GDButton from "./GDButton.svelte"
+	import { toast } from "./notify"
 
 	export let title = ""
 	export let width = 860
@@ -12,7 +13,9 @@
 	export let helpLines: { text: string; color?: string }[][] = []
 
 	const dispatch = createEventDispatcher<{ close: void }>()
-	let helpOpen = false
+	const ShowHelp = () => {
+		toast.push(helpLines.map((Line) => Line.map((Part) => Part.text).join("")).join("\n"), {})
+	}
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
 	$: Scale = Math.min(1, (ViewportWidth - 40) / (width + 40), (ViewportHeight - 40) / (height + 110))
@@ -23,8 +26,7 @@
 	bind:innerHeight={ViewportHeight}
 	on:keydown={(e) => {
 		if (e.key === "Escape") {
-			if (helpOpen) helpOpen = false
-			else dispatch("close")
+			dispatch("close")
 		}
 	}}
 />
@@ -35,27 +37,11 @@
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">
 				<div class="title"><GDText font="gold" text={title} size={44} /></div>
-				<button class="info" aria-label="Help" on:click={() => (helpOpen = true)}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>
+				<button class="info" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>
 				<slot />
 				<div class="ok"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 			</div>
 		</GDPanel>
-		{#if helpOpen}
-			<!-- svelte-ignore a11y-click-events-have-key-events -->
-			<div class="help_overlay" on:click|self={() => (helpOpen = false)}>
-				<GDPanel variant="blue" fit={true} width="{Math.min(width - 40, 900)}px">
-					<div class="help">
-						<GDText font="gold" text={helpTitle} size={40} align="center" maxWidth={400} />
-						<div class="lines">
-							{#each helpLines as line}
-								<p>{#each line as part}<span style:color={part.color ?? "#fff"}>{part.text}</span>{/each}</p>
-							{/each}
-						</div>
-						<GDButton color="green" label="OK" on:click={() => (helpOpen = false)} />
-					</div>
-				</GDPanel>
-			</div>
-		{/if}
 	</div>
 </div>
 
@@ -118,28 +104,5 @@
 		left: 50%;
 		bottom: 18px;
 		transform: translateX(-50%);
-	}
-	.help_overlay {
-		position: absolute;
-		inset: -200px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: rgba(0, 0, 0, 0.4);
-	}
-	.help {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 14px;
-		padding: 18px 26px 22px;
-		text-align: center;
-	}
-	.lines p {
-		margin: 4px 0;
-		font-family: ChatFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
-		font-size: 30px;
-		line-height: 1.2;
-		color: #fff;
 	}
 </style>
