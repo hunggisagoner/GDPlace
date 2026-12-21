@@ -22,6 +22,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Reverse now swaps left and right in playtest, and Player Control can stop jumping or moving.",
             "Area Move, Rotate, Scale and Fade triggers now work in playtest: objects in the group change more the closer they are to the screen edge. Area Stop ends them.",
             "Grayscale, Sepia, Invert Colour and Hue triggers now change the look of the whole screen in playtest.",
+            "Camera Static now locks the playtest camera onto a group, and Exit Static brings it back to the player.",
         ],
     },
     {
