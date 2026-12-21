@@ -51,8 +51,8 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
-const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset"])
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
+const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
 const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
@@ -130,6 +130,11 @@ export class Playtest {
 	private gScl = new Map<number, number>()
 	private shakeAmp = 0
 	private shakeLeft = 0
+	private ViewRotation = 0
+	private ViewRotationFrom = 0
+	private ViewRotationTo = 0
+	private ViewRotationTime = 0
+	private ViewRotationDuration = 0
 	private zoomFrom = 1
 	private zoomTo = 1
 	private zoomT = 0
@@ -341,6 +346,7 @@ export class Playtest {
 				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 1520) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "shake", group: 0, dx: o.TriggerValue(0, 3), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 2066) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "gravity", group: 0, dx: o.TriggerValue(0, 1), dy: 0, dur: 0, on: true })
+				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
 				else if (o.id === 1612) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "hideplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -497,6 +503,8 @@ export class Playtest {
 		}
 		if (this.editorMusic) pixiApp.playMusic()
 		const ed = pixiApp.editorNode
+		this.ViewRotation = 0
+		this.ApplyViewRotation()
 		if (this.saved) {
 			ed.zoomLevel = this.saved.zoom
 			ed.cameraPos = vec(this.saved.cam.x, this.saved.cam.y)
@@ -679,6 +687,19 @@ export class Playtest {
 		return this.zoomDur > 0 ? this.zoomFrom + (this.zoomTo - this.zoomFrom) * Math.min(1, this.zoomT / this.zoomDur) : this.zoomTo
 	}
 
+	private ApplyViewRotation() {
+		const Canvas = pixiApp?.app?.view as HTMLCanvasElement | undefined
+		if (!Canvas) return
+		if (this.ScrubActive) {
+			Canvas.style.transform = ""
+			return
+		}
+		const Radians = (this.ViewRotation * Math.PI) / 180
+		const Aspect = Canvas.offsetWidth / Math.max(1, Canvas.offsetHeight)
+		const Cover = Math.abs(Math.cos(Radians)) + Math.abs(Math.sin(Radians)) * Math.max(Aspect, 1 / Aspect)
+		Canvas.style.transform = this.ViewRotation ? `rotate(${this.ViewRotation}deg) scale(${Cover})` : ""
+	}
+
 	private applyZoom(Factor: number) {
 		pixiApp.editorNode.zoomLevel = 8 * Math.log2((window.innerHeight / VIEW_HEIGHT) * Factor)
 	}
@@ -719,6 +740,9 @@ export class Playtest {
 		this.shakeLeft = 0
 		this.zoomFrom = this.zoomTo = 1
 		this.zoomDur = 0
+		this.ViewRotation = this.ViewRotationTo = 0
+		this.ViewRotationDuration = 0
+		this.ApplyViewRotation()
 		this.timeScale = 1
 		this.playerHidden = false
 		this.gPulse.clear()
@@ -774,6 +798,17 @@ export class Playtest {
 		if (e.kind === "followy") {
 			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
 			if (!instant) this.gFollowY.push({ group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
+			return
+		}
+		if (e.kind === "viewrotate") {
+			this.ViewRotationFrom = this.ViewRotation
+			this.ViewRotationTo = e.dx
+			this.ViewRotationTime = 0
+			this.ViewRotationDuration = instant ? 0 : e.dur
+			if (!this.ViewRotationDuration) {
+				this.ViewRotation = this.ViewRotationTo
+				this.ApplyViewRotation()
+			}
 			return
 		}
 		if (e.kind === "camoffset") {
@@ -887,6 +922,13 @@ export class Playtest {
 			const k = Math.min(1, this.camT / this.camDur)
 			this.camOff = { x: this.camFrom.x + (this.camTo.x - this.camFrom.x) * k, y: this.camFrom.y + (this.camTo.y - this.camFrom.y) * k }
 			if (k >= 1) this.camDur = 0
+		}
+		if (this.ViewRotationDuration > 0) {
+			this.ViewRotationTime += dt
+			const Progress = Math.min(1, this.ViewRotationTime / this.ViewRotationDuration)
+			this.ViewRotation = this.ViewRotationFrom + (this.ViewRotationTo - this.ViewRotationFrom) * Progress
+			this.ApplyViewRotation()
+			if (Progress >= 1) this.ViewRotationDuration = 0
 		}
 		if (this.zoomDur > 0) {
 			this.zoomT += dt
