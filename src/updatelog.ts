@@ -27,6 +27,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Bulge, Lens Circle, Glitch and Shockwave triggers now work in playtest.",
             "Shock Line, Chromatic Glitch and Split Screen triggers now work in playtest.",
             "Rotate, Scale, Zoom, Camera Offset, Camera Rotate and screen effect triggers now have an Easing option with ease in, ease out, elastic, bounce and more.",
+            "Those same triggers can now also be set to Touch triggered or Spawn triggered.",
         ],
     },
     {

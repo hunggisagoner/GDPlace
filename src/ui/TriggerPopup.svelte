@@ -59,12 +59,12 @@
 		29: [{ label: "Fade time (s)", min: 0, max: 60 }],
 		30: [{ label: "Fade time (s)", min: 0, max: 60 }],
 		900: [{ label: "Fade time (s)", min: 0, max: 60 }],
-		1346: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2067: [{ label: "Scale (x)", min: 0.1, max: 10 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
+		1346: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2067: [{ label: "Scale (x)", min: 0.1, max: 10 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		1520: [{ label: "Strength", min: 0, max: 50 }, { label: "Time (s)", min: 0, max: 30 }],
-		1913: [{ label: "Zoom (x)", min: 0.3, max: 4 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2015: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2900: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
+		1913: [{ label: "Zoom (x)", min: 0.3, max: 4 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2015: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2900: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		1817: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Add to count", min: -9999, max: 9999 }],
 		1811: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
@@ -73,28 +73,28 @@
 		3007: [{ label: "Degrees at screen edge", min: -3600, max: 3600 }],
 		3008: [{ label: "Scale at screen edge (x)", min: 0.1, max: 10 }],
 		3009: [{ label: "Fade at screen edge (0 to 1)", min: 0, max: 1 }],
-		2919: [{ label: "Grayscale (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2920: [{ label: "Sepia (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2922: [{ label: "Hue (degrees)", min: -360, max: 360 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
+		2919: [{ label: "Grayscale (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2920: [{ label: "Sepia (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2922: [{ label: "Hue (degrees)", min: -360, max: 360 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		1914: [{ label: "Exit static (1 on, 0 off)", min: 0, max: 1 }],
-		2914: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2915: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2912: [{ label: "Pixel size", min: 0, max: 100 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2910: [{ label: "Colour split (px)", min: 0, max: 50 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2916: [{ label: "Bulge (0 to 0.9)", min: 0, max: 0.9 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2913: [{ label: "Circle size (0 to 1)", min: 0.05, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2909: [{ label: "Glitch amount", min: 0, max: 20 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2905: [{ label: "Strength", min: 0, max: 1 }, { label: "Time (s)", min: 0.1, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2907: [{ label: "Strength", min: 0, max: 1 }, { label: "Time (s)", min: 0.1, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2911: [{ label: "Glitch and split amount", min: 0, max: 20 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
-		2924: [{ label: "Split position (0.05 to 0.95)", min: 0.05, max: 0.95 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
+		2914: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2915: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2912: [{ label: "Pixel size", min: 0, max: 100 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2910: [{ label: "Colour split (px)", min: 0, max: 50 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2916: [{ label: "Bulge (0 to 0.9)", min: 0, max: 0.9 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2913: [{ label: "Circle size (0 to 1)", min: 0.05, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2909: [{ label: "Glitch amount", min: 0, max: 20 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2905: [{ label: "Strength", min: 0, max: 1 }, { label: "Time (s)", min: 0.1, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2907: [{ label: "Strength", min: 0, max: 1 }, { label: "Time (s)", min: 0.1, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2911: [{ label: "Glitch and split amount", min: 0, max: 20 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2924: [{ label: "Split position (0.05 to 0.95)", min: 0.05, max: 0.95 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2066: [{ label: "Gravity (negative = up)", min: -10, max: 10 }],
 		1935: [{ label: "Speed (x)", min: 0.1, max: 4 }],
 		1912: [{ label: "Second group", min: 0, max: 999 }],
 		1347: [{ label: "Follow group ID", min: 0, max: 999 }, { label: "Move time (s)", min: 0, max: 99 }, { label: "X mod", min: -100, max: 100 }, { label: "Y mod", min: -100, max: 100 }],
 		1814: [{ label: "Move time (s)", min: 0, max: 99 }, { label: "Speed", min: -100, max: 100 }, { label: "Delay (s)", min: 0, max: 99 }, { label: "Offset", min: -9999, max: 9999 }, { label: "Max speed", min: 0, max: 100 }],
-		1916: [{ label: "Offset X (10 = 1 block)", min: -9999, max: 9999 }, { label: "Offset Y (10 = 1 block)", min: -9999, max: 9999 }, { label: "Move time (s)", min: 0, max: 99 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }],
+		1916: [{ label: "Offset X (10 = 1 block)", min: -9999, max: 9999 }, { label: "Offset Y (10 = 1 block)", min: -9999, max: 9999 }, { label: "Move time (s)", min: 0, max: 99 }, { label: "Easing (0 none, 1 in, 2 out, 3 in-out, 4 expo, 5 sine, 6 elastic, 7 bounce, 8 back)", min: 0, max: 8 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 	}
 	$: exactFields = EXACT[id] ?? []
 	$: packedDefaults = id === 901
@@ -102,11 +102,11 @@
 		: id === 1007 ? [alpha / 10, FADES[fade]]
 		: id === 1268 ? [DELAYS[speed % 10]]
 		: id === 1006 ? [PULSE_TIMES[pulseTime]]
-		: id === 1346 ? [90, 1, 0]
-		: id === 2067 ? [1.5, 1, 0]
+		: id === 1346 ? [90, 1, 0, 0, 0]
+		: id === 2067 ? [1.5, 1, 0, 0, 0]
 		: id === 1520 ? [3, 1]
-		: id === 1913 ? [1.5, 1, 0]
-		: id === 2015 || id === 2900 ? [90, 1, 0]
+		: id === 1913 ? [1.5, 1, 0, 0, 0]
+		: id === 2015 || id === 2900 ? [90, 1, 0, 0, 0]
 		: id === 1817 ? [1, 1]
 		: id === 1811 || id === 1611 ? [1, 1, 0, 0, 1]
 		: id === 1932 ? [0, 0]
@@ -114,24 +114,24 @@
 		: id === 3007 ? [0]
 		: id === 3008 ? [1]
 		: id === 3009 ? [0]
-		: id === 2919 || id === 2920 || id === 2921 ? [1, 1, 0]
-		: id === 2922 ? [90, 1, 0]
+		: id === 2919 || id === 2920 || id === 2921 ? [1, 1, 0, 0, 0]
+		: id === 2922 ? [90, 1, 0, 0, 0]
 		: id === 1914 ? [0]
-		: id === 2914 || id === 2915 || id === 2910 ? [4, 1, 0]
-		: id === 2912 ? [8, 1, 0]
-		: id === 2916 ? [0.5, 1, 0]
-		: id === 2913 ? [0.6, 1, 0]
-		: id === 2909 ? [4, 1, 0]
-		: id === 2905 ? [1, 1, 0]
-		: id === 2907 ? [1, 1, 0]
-		: id === 2911 ? [4, 1, 0]
-		: id === 2924 ? [0.5, 1, 0]
+		: id === 2914 || id === 2915 || id === 2910 ? [4, 1, 0, 0, 0]
+		: id === 2912 ? [8, 1, 0, 0, 0]
+		: id === 2916 ? [0.5, 1, 0, 0, 0]
+		: id === 2913 ? [0.6, 1, 0, 0, 0]
+		: id === 2909 ? [4, 1, 0, 0, 0]
+		: id === 2905 ? [1, 1, 0, 0, 0]
+		: id === 2907 ? [1, 1, 0, 0, 0]
+		: id === 2911 ? [4, 1, 0, 0, 0]
+		: id === 2924 ? [0.5, 1, 0, 0, 0]
 		: id === 2066 ? [1]
 		: id === 1935 ? [0.5]
 		: id === 1912 ? [0]
 		: id === 1347 ? [0, 0, 1, 1]
 		: id === 1814 ? [0, 1, 0, 0, 0]
-		: id === 1916 ? [0, 0, 0, 0]
+		: id === 1916 ? [0, 0, 0, 0, 0, 0]
 		: [COLOUR_FADES[speed % 10]]
 	$: exactValues = trig ? trig.split(",").map((x) => parseFloat(x)) : packedDefaults
 	const setExact = (index: number, raw: number) => {
