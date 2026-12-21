@@ -20,6 +20,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Camera Rotate and Game Rotate triggers now turn the view during playtest.",
             "Pickup, Count and Instant Count triggers now work in playtest: Pickup adds to an item counter, and the count triggers turn a group on or off when the counter matches.",
             "Reverse now swaps left and right in playtest, and Player Control can stop jumping or moving.",
+            "Area Move, Rotate, Scale and Fade triggers now work in playtest: objects in the group change more the closer they are to the screen edge. Area Stop ends them.",
         ],
     },
     {

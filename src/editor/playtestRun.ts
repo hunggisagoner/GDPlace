@@ -51,8 +51,8 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
-const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol"])
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
+const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
 const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
@@ -130,6 +130,8 @@ export class Playtest {
 	private gScl = new Map<number, number>()
 	private shakeAmp = 0
 	private shakeLeft = 0
+	private AreaEffects: { group: number; Type: number; dx: number; dy: number }[] = []
+	private AreaTouched = false
 	private ControlsReversed = false
 	private MoveLocked = false
 	private JumpLocked = false
@@ -356,6 +358,8 @@ export class Playtest {
 				else if (o.id === 1811 || o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: o.id === 1811 ? "instantcount" : "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(3, 0), e: o.TriggerValue(4, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
+				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
+				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
 				else if (o.id === 1612) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "hideplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -431,7 +435,7 @@ export class Playtest {
 		this.x = CurrentX
 		this.updateTriggers(Seconds)
 		this.updateGroups(Seconds)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.gDirty) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
 	}
 
 	StopScrub() {
@@ -769,6 +773,8 @@ export class Playtest {
 		this.ViewRotationDuration = 0
 		this.ApplyViewRotation()
 		this.ItemCounters.clear()
+		this.AreaEffects = []
+		this.AreaTouched = false
 		this.ControlsReversed = this.MoveLocked = this.JumpLocked = false
 		this.CountWatchers = []
 		this.timeScale = 1
@@ -826,6 +832,18 @@ export class Playtest {
 		if (e.kind === "followy") {
 			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
 			if (!instant) this.gFollowY.push({ group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
+			return
+		}
+		if (e.kind === "areaeffect") {
+			this.AreaEffects = this.AreaEffects.filter((Effect) => Effect.group !== e.group || Effect.Type !== e.b)
+			this.AreaEffects.push({ group: e.group, Type: e.b ?? 3006, dx: e.dx, dy: e.dy })
+			this.AreaTouched = true
+			this.gDirty = true
+			return
+		}
+		if (e.kind === "areastop") {
+			this.AreaEffects = this.AreaEffects.filter((Effect) => Effect.group !== e.group)
+			this.gDirty = true
 			return
 		}
 		if (e.kind === "reverse") {
@@ -1007,6 +1025,8 @@ export class Playtest {
 		const ed = pixiApp?.editorNode
 		if (!ed) return
 		this.gDirty = false
+		const CameraCenterX = this.x + 90 + this.camOff.x
+		const HalfViewWidth = (VIEW_HEIGHT * (window.innerWidth / window.innerHeight)) / 2 / this.zoomNow()
 		for (const chunk of ed.world.children as any[]) {
 			if (!chunk.loaded) continue
 			for (const node of chunk.children as any[]) {
@@ -1028,21 +1048,36 @@ export class Playtest {
 					node.__pd = undefined
 				}
 				const off = this.gOff.get(o.group)
-				node.position.set(o.x + (off?.x ?? 0), o.y + (off?.y ?? 0))
-				if (this.gRot.has(o.group) || this.gScl.has(o.group)) {
+				const AreaStrength = Math.min(1, Math.abs(o.x - CameraCenterX) / Math.max(1, HalfViewWidth))
+				let AreaMoveX = 0
+				let AreaMoveY = 0
+				let AreaRotate = 0
+				let AreaScale = 1
+				let AreaFade = 1
+				for (const Effect of this.AreaEffects) {
+					if (Effect.group !== o.group) continue
+					if (Effect.Type === 3006) {
+						AreaMoveX += Effect.dx * AreaStrength
+						AreaMoveY += Effect.dy * AreaStrength
+					} else if (Effect.Type === 3007) AreaRotate += Effect.dx * AreaStrength
+					else if (Effect.Type === 3008) AreaScale *= 1 + (Effect.dx - 1) * AreaStrength
+					else if (Effect.Type === 3009) AreaFade *= 1 - Math.min(1, Math.max(0, Effect.dx)) * AreaStrength
+				}
+				node.position.set(o.x + (off?.x ?? 0) + AreaMoveX, o.y + (off?.y ?? 0) + AreaMoveY)
+				if (this.gRot.has(o.group) || this.gScl.has(o.group) || this.AreaTouched) {
 					if (node.__pr === undefined) {
 						node.__pr = node.rotation
 						node.__psx = node.scale.x
 						node.__psy = node.scale.y
 					}
-					node.rotation = node.__pr - ((this.gRot.get(o.group) ?? 0) * Math.PI) / 180
-					const sk = this.gScl.get(o.group) ?? 1
+					node.rotation = node.__pr - (((this.gRot.get(o.group) ?? 0) + AreaRotate) * Math.PI) / 180
+					const sk = (this.gScl.get(o.group) ?? 1) * AreaScale
 					node.scale.set(node.__psx * sk, node.__psy * sk)
 				}
 				if (node.__pt === undefined) node.__pt = node.visible
 				node.visible = node.__pt && !this.gHidden.has(o.group)
 				if (node.__pa === undefined) node.__pa = node.alpha
-				node.alpha = node.__pa * (this.gAlpha.get(o.group) ?? 1)
+				node.alpha = node.__pa * (this.gAlpha.get(o.group) ?? 1) * AreaFade
 			}
 		}
 	}
@@ -1173,7 +1208,7 @@ export class Playtest {
 	private sim(dt: number) {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.gDirty) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		if (this.ControlsReversed) dirIn = -dirIn
 		if (this.MoveLocked) dirIn = 0
