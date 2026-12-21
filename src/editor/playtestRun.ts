@@ -26,6 +26,23 @@ const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
 const HURT = 4.5 // inner box used against hazards (the reference engine: 18 of 60-unit blocks -> 9 here)
+const EaseProgress = (Kind: number, Progress: number) => {
+	const Clamped = Math.min(1, Math.max(0, Progress))
+	if (Kind === 1) return Clamped * Clamped
+	if (Kind === 2) return 1 - (1 - Clamped) * (1 - Clamped)
+	if (Kind === 3) return Clamped < 0.5 ? 2 * Clamped * Clamped : 1 - Math.pow(-2 * Clamped + 2, 2) / 2
+	if (Kind === 4) return Clamped === 0 || Clamped === 1 ? Clamped : Clamped < 0.5 ? Math.pow(2, 20 * Clamped - 10) / 2 : (2 - Math.pow(2, -20 * Clamped + 10)) / 2
+	if (Kind === 5) return -(Math.cos(Math.PI * Clamped) - 1) / 2
+	if (Kind === 6) return Clamped === 0 || Clamped === 1 ? Clamped : Math.pow(2, -10 * Clamped) * Math.sin(((Clamped * 10 - 0.75) * (2 * Math.PI)) / 3) + 1
+	if (Kind === 7) {
+		if (Clamped < 1 / 2.75) return 7.5625 * Clamped * Clamped
+		if (Clamped < 2 / 2.75) return 7.5625 * (Clamped -= 1.5 / 2.75) * Clamped + 0.75
+		if (Clamped < 2.5 / 2.75) return 7.5625 * (Clamped -= 2.25 / 2.75) * Clamped + 0.9375
+		return 7.5625 * (Clamped -= 2.625 / 2.75) * Clamped + 0.984375
+	}
+	if (Kind === 8) return 1 + 2.70158 * Math.pow(Clamped - 1, 3) + 1.70158 * Math.pow(Clamped - 1, 2)
+	return Clamped
+}
 const PIXELATE_FRAGMENT = `
 varying vec2 vTextureCoord;
 uniform sampler2D uSampler;
@@ -153,7 +170,7 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number }
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
 const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
@@ -220,20 +237,21 @@ export class Playtest {
 	private gHidden = new Set<number>()
 	private gAlpha = new Map<number, number>()
 	private gFades: { group: number; from: number; to: number; t: number; dur: number }[] = []
-	private gTweens: { group: number; kind: "rot" | "scl"; from: number; to: number; t: number; dur: number }[] = []
+	private gTweens: { group: number; kind: "rot" | "scl"; from: number; to: number; t: number; dur: number; ease: number }[] = []
 	private gFollows: { group: number; src: number; t: number; dur: number; xm: number; ym: number; last: { x: number; y: number } }[] = []
 	private gFollowY: { group: number; t: number; dur: number; speed: number; delay: number; max: number; lastY: number }[] = []
 	private camOff = { x: 0, y: 0 }
 	private camFrom = { x: 0, y: 0 }
 	private camTo = { x: 0, y: 0 }
 	private camT = 0
+	private camEase = 0
 	private camDur = 0
 	private gRot = new Map<number, number>()
 	private gScl = new Map<number, number>()
 	private shakeAmp = 0
 	private shakeLeft = 0
 	private ShaderFilters: PIXI.Filter[] = []
-	private ShaderTweens = new Map<number, { From: number; To: number; Time: number; Duration: number }>()
+	private ShaderTweens = new Map<number, { From: number; To: number; Time: number; Duration: number; Ease: number }>()
 	private ShaderValues = new Map<number, number>()
 	private GroupAnchors = new Map<number, { x: number; y: number }>()
 	private StaticGroup = 0
@@ -248,10 +266,12 @@ export class Playtest {
 	private ViewRotationFrom = 0
 	private ViewRotationTo = 0
 	private ViewRotationTime = 0
+	private ViewRotationEase = 0
 	private ViewRotationDuration = 0
 	private zoomFrom = 1
 	private zoomTo = 1
 	private zoomT = 0
+	private zoomEase = 0
 	private zoomDur = 0
 	private timeScale = 1
 	private playerHidden = false
@@ -454,25 +474,25 @@ export class Playtest {
 				else if (o.id === 1006) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pulse", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, PULSE_TIMES[Math.floor((o.startSpeed || 0) / 10) % 10]), on: true, hex: PULSE_COLOURS[(o.startSpeed || 0) % 10] })
 				else if (o.id === 1268) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "spawn", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, SPAWN_DELAYS[(o.startSpeed || 0) % 10]), on: true , spawnOnly: (o.TriggerValue(2, 0) & 16) !== 0 })
 				else if (o.id === 1007) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(1, [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5]), on: true, a: o.TriggerValue(0, ((o.startSpeed || 0) % 11) / 10) })
-				else if (o.id === 1346) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), on: true })
-				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if (o.id === 1346) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), on: true })
+				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 1616) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "stop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1912) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "random", group: o.startMode || 0, b: o.TriggerValue(0, 0), dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1347) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "follow", group: o.startMode || 0, b: o.TriggerValue(0, 0), dur: o.TriggerValue(1, 0), dx: o.TriggerValue(2, 1), dy: o.TriggerValue(3, 1), on: true })
 				else if (o.id === 1814) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "followy", group: o.startMode || 0, dur: o.TriggerValue(0, 0), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(4, 0), dy: 0, on: true })
-				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), on: true })
+				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), on: true })
 				else if (o.id === 1520) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "shake", group: 0, dx: o.TriggerValue(0, 3), dy: 0, dur: o.TriggerValue(1, 1), on: true })
 				else if (o.id === 2066) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "gravity", group: 0, dx: o.TriggerValue(0, 1), dy: 0, dur: 0, on: true })
-				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 1817) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pickup", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1811 || o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: o.id === 1811 ? "instantcount" : "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(3, 0), e: o.TriggerValue(4, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
-				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
-				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
 				else if (o.id === 1612) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "hideplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1613) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "showplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -826,7 +846,7 @@ export class Playtest {
 		for (const [Shader, Tween] of this.ShaderTweens) {
 			Tween.Time += dt
 			const Progress = Math.min(1, Tween.Time / Tween.Duration)
-			this.ShaderValues.set(Shader, Tween.From + (Tween.To - Tween.From) * Progress)
+			this.ShaderValues.set(Shader, Tween.From + (Tween.To - Tween.From) * EaseProgress(Tween.Ease, Progress))
 			if (Progress >= 1) this.ShaderTweens.delete(Shader)
 		}
 		this.ApplyShaders()
@@ -980,6 +1000,7 @@ export class Playtest {
 			this.zoomTo = Math.max(0.3, Math.min(4, e.dx || 1))
 			this.zoomT = 0
 			this.zoomDur = instant ? 0 : e.dur
+			this.zoomEase = e.ease ?? 0
 			if (!this.zoomDur) this.applyZoom(this.zoomTo)
 			return
 		}
@@ -1008,7 +1029,7 @@ export class Playtest {
 		}
 		if (e.kind === "colourshader") {
 			const Shader = e.b ?? 2919
-			this.ShaderTweens.set(Shader, { From: Shader === 2905 || Shader === 2907 ? 0 : this.ShaderValues.get(Shader) ?? 0, To: Shader === 2905 || Shader === 2907 ? 1 : e.dx, Time: 0, Duration: instant ? 0 : e.dur })
+			this.ShaderTweens.set(Shader, { From: Shader === 2905 || Shader === 2907 ? 0 : this.ShaderValues.get(Shader) ?? 0, To: Shader === 2905 || Shader === 2907 ? 1 : e.dx, Time: 0, Duration: instant ? 0 : e.dur, Ease: e.ease ?? 0 })
 			if (!instant && e.dur > 0) return
 			this.ShaderValues.set(Shader, Shader === 2905 || Shader === 2907 ? 1 : e.dx)
 			this.ShaderTweens.delete(Shader)
@@ -1055,6 +1076,7 @@ export class Playtest {
 			this.ViewRotationTo = e.dx
 			this.ViewRotationTime = 0
 			this.ViewRotationDuration = instant ? 0 : e.dur
+			this.ViewRotationEase = e.ease ?? 0
 			if (!this.ViewRotationDuration) {
 				this.ViewRotation = this.ViewRotationTo
 				this.ApplyViewRotation()
@@ -1066,6 +1088,7 @@ export class Playtest {
 			this.camTo = { x: e.dx * 3, y: e.dy * 3 }
 			this.camT = 0
 			this.camDur = instant ? 0 : e.dur
+			this.camEase = e.ease ?? 0
 			if (!this.camDur) this.camOff = { x: this.camTo.x, y: this.camTo.y }
 			return
 		}
@@ -1083,7 +1106,7 @@ export class Playtest {
 			const to = isRot ? from + e.dx : e.dx
 			this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === (isRot ? "rot" : "scl")))
 			if (instant || e.dur <= 0) store.set(e.group, to)
-			else this.gTweens.push({ group: e.group, kind: isRot ? "rot" : "scl", from, to, t: 0, dur: e.dur })
+			else this.gTweens.push({ group: e.group, kind: isRot ? "rot" : "scl", from, to, t: 0, dur: e.dur, ease: e.ease ?? 0 })
 			this.gDirty = true
 			return
 		}
@@ -1144,7 +1167,7 @@ export class Playtest {
 			const tw = this.gTweens[i]
 			tw.t += dt
 			const k = Math.min(1, tw.t / tw.dur)
-			;(tw.kind === "rot" ? this.gRot : this.gScl).set(tw.group, tw.from + (tw.to - tw.from) * k)
+			;(tw.kind === "rot" ? this.gRot : this.gScl).set(tw.group, tw.from + (tw.to - tw.from) * EaseProgress(tw.ease, k))
 			if (k >= 1) this.gTweens.splice(i, 1)
 		}
 		for (let i = this.gFollows.length - 1; i >= 0; i--) {
@@ -1170,20 +1193,21 @@ export class Playtest {
 		if (this.camDur > 0) {
 			this.camT += dt
 			const k = Math.min(1, this.camT / this.camDur)
-			this.camOff = { x: this.camFrom.x + (this.camTo.x - this.camFrom.x) * k, y: this.camFrom.y + (this.camTo.y - this.camFrom.y) * k }
+			const CamEased = EaseProgress(this.camEase, k)
+			this.camOff = { x: this.camFrom.x + (this.camTo.x - this.camFrom.x) * CamEased, y: this.camFrom.y + (this.camTo.y - this.camFrom.y) * CamEased }
 			if (k >= 1) this.camDur = 0
 		}
 		if (this.ViewRotationDuration > 0) {
 			this.ViewRotationTime += dt
 			const Progress = Math.min(1, this.ViewRotationTime / this.ViewRotationDuration)
-			this.ViewRotation = this.ViewRotationFrom + (this.ViewRotationTo - this.ViewRotationFrom) * Progress
+			this.ViewRotation = this.ViewRotationFrom + (this.ViewRotationTo - this.ViewRotationFrom) * EaseProgress(this.ViewRotationEase, Progress)
 			this.ApplyViewRotation()
 			if (Progress >= 1) this.ViewRotationDuration = 0
 		}
 		if (this.zoomDur > 0) {
 			this.zoomT += dt
 			const k = Math.min(1, this.zoomT / this.zoomDur)
-			this.applyZoom(this.zoomFrom + (this.zoomTo - this.zoomFrom) * k)
+			this.applyZoom(this.zoomFrom + (this.zoomTo - this.zoomFrom) * EaseProgress(this.zoomEase, k))
 			if (k >= 1) this.zoomDur = 0
 		}
 		if (this.shakeLeft > 0) this.shakeLeft -= dt
