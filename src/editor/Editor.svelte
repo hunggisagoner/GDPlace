@@ -1059,6 +1059,7 @@
         px0: number
         py0: number
         started: boolean
+        BaseSelection: Map<string, any>
     }
     let swipeStroke: SwipeStroke | null = null
     let marqueeStroke: MarqueeStroke | null = null
@@ -1235,6 +1236,7 @@
                 px0: e.pageX,
                 py0: e.pageY,
                 started: false,
+                BaseSelection: new Map(pixiApp.editorNode.multiSelected),
             }
             return true
         }
@@ -1263,7 +1265,9 @@
             const b = n.toWorld(vec(e.pageX, e.pageY), pixiApp.canvasSize())
             m.started = true
             marqueeBox = { x: Math.min(m.x0, e.clientX), y: Math.min(m.y0, e.clientY), w: Math.abs(e.clientX - m.x0), h: Math.abs(e.clientY - m.y0) }
-            n.selectRect(a, b, MULTI_MAX, false)
+            n.multiSelected.clear()
+            for (const [BaseKey, BaseEntry] of m.BaseSelection) n.multiSelected.set(BaseKey, BaseEntry)
+            n.selectRect(a, b, MULTI_MAX, true)
             syncMulti()
             return
         }
