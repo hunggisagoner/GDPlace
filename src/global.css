@@ -248,7 +248,7 @@ body.playtesting .tool_col {
 /* ---------- the reference editor stage: 640 units high, anchored to the screen edges ---------- */
 :root {
     --gui-scale: 1;
-    --u: calc(100dvh / 640 * var(--gui-scale));
+    --u: calc(min(100dvh / 640, 100vw / 1240) * var(--gui-scale));
     --corner-size: calc(76 * var(--u));
     --corner-gap: calc(4 * var(--u));
 }

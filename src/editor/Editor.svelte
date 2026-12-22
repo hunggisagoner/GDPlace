@@ -962,38 +962,6 @@
     updateWScale()
     window.addEventListener("resize", updateWScale)
 
-    const FitPanelToWidth = (PanelElement: HTMLElement) => {
-        const MeasureNeededWidth = () => {
-            const PanelStyle = getComputedStyle(PanelElement)
-            if (PanelStyle.display === "grid") {
-                const TrackWidths = PanelStyle.gridTemplateColumns.split(" ").map((Track) => parseFloat(Track) || 0)
-                return TrackWidths.reduce((Total, Track) => Total + Track, 0) + (parseFloat(PanelStyle.columnGap) || 0) * Math.max(0, TrackWidths.length - 1)
-            }
-            const Children = Array.from(PanelElement.children) as HTMLElement[]
-            return Children.reduce((Total, Child) => Total + Child.offsetWidth, 0) + (parseFloat(PanelStyle.columnGap) || 0) * Math.max(0, Children.length - 1)
-        }
-        const ApplyFit = () => {
-            PanelElement.style.transform = ""
-            const PanelStyle = getComputedStyle(PanelElement)
-            const Padding = (parseFloat(PanelStyle.paddingLeft) || 0) + (parseFloat(PanelStyle.paddingRight) || 0)
-            const AvailableWidth = PanelElement.clientWidth - Padding
-            const NeededWidth = MeasureNeededWidth()
-            const Fit = NeededWidth > 0 ? Math.min(1, AvailableWidth / NeededWidth) : 1
-            PanelElement.style.transform = Fit < 0.999 ? `scale(${Fit})` : ""
-            PanelElement.style.transformOrigin = "center center"
-        }
-        ApplyFit()
-        const Observer = new ResizeObserver(ApplyFit)
-        Observer.observe(PanelElement)
-        window.addEventListener("resize", ApplyFit)
-        return {
-            destroy() {
-                Observer.disconnect()
-                window.removeEventListener("resize", ApplyFit)
-            },
-        }
-    }
-
     // ---------- object list sizing ----------
     // the cell size and number of rows are computed from the real height of the list, so the cells are as big as
     // they can be (bigger on phones AND desktop) and always fit, whatever the screen size / orientation
@@ -3105,7 +3073,7 @@
                         <div class="objects_grid edit_pass">
                             {#if currentEditTab === EditTab.Transform}
                                 <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
-                                <div class="gd_edit" class:no_obj={!ToolActive} use:FitPanelToWidth>
+                                <div class="gd_edit" class:no_obj={!ToolActive}>
                                     <div class="ge_move">
                                         <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
                                         <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
@@ -3150,7 +3118,7 @@
             </div>
 
             {#if viewPanelOpen}
-                <div class="gd_view" use:FitPanelToWidth>
+                <div class="gd_view">
                     {#each VIEW_TOGGLES as toggle}
                         <button
                             class="ge_tile gray invis_button wiggle_button view_tile"
@@ -5150,7 +5118,7 @@
        Same stage as the reference editor (height 640 units, anchored to the screen edges), same sprites, same
        coordinates (level-editor.js _createEditorGui). 1 unit = var(--u). Only text is drawn by us. */
     .menu {
-        --u: calc(100dvh / 640 * var(--gui-scale, 1));
+        --u: calc(min(100dvh / 640, 100vw / 1240) * var(--gui-scale, 1));
         --cell: calc(76 * var(--u)) !important;
         --rows: 2 !important;
         position: fixed;
