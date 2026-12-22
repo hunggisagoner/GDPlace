@@ -15,6 +15,7 @@ import {
     getUsernameColors,
     getUsernameBadge,
 } from "../backend/database"
+import { TRIGGER_NAMES } from "./triggerNames"
 import { clamp, wrap } from "../utils/math"
 
 import { MAX_ZOOM, MIN_ZOOM, toastErrorTheme, toastSuccessTheme } from "../const"
@@ -1394,7 +1395,29 @@ export class ObjectNode extends PIXI.Container {
     }
 
     // text object (914): once it has a text, the letters replace the "A" icon (the icon stays as the invisible hit area)
+    syncGroupLabel() {
+        const o = this.obj
+        let Label = this.getChildByName("grouplabel") as PIXI.Text | null
+        const TargetGroup = o && TRIGGER_NAMES[o.id] && o.id !== 914 ? o.startMode : 0
+        if (!TargetGroup) {
+            if (Label) Label.visible = false
+            return
+        }
+        if (!Label) {
+            Label = new PIXI.Text("", { fontFamily: "Pusab", fontSize: 64, fill: 0xffffff, stroke: 0x000000, strokeThickness: 8 })
+            Label.name = "grouplabel"
+            Label.anchor.set(0.5)
+            Label.scale.set(0.2, -0.2)
+            Label.position.set(0, -24)
+            this.addChild(Label)
+        }
+        const Content = String(TargetGroup)
+        if (Label.text !== Content) Label.text = Content
+        Label.visible = true
+    }
+
     syncText() {
+        this.syncGroupLabel()
         const o = this.obj
         let t = this.getChildByName("txt") as PIXI.Text | null
         if (o.id !== 914 || !o.text) {
