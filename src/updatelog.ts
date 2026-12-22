@@ -30,6 +30,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Those same triggers can now also be set to Touch triggered or Spawn triggered.",
             "The info button in trigger and option windows now shows its help as a game notification.",
             "Count and Instant Count triggers now also run the triggers inside the group they turn on.",
+            "Rotate, Scale, Zoom, Camera Offset, Camera Rotate, Count, Instant Count and Pickup triggers now keep their settings when a level is exported to Geometry Dash or imported from it.",
         ],
     },
     {

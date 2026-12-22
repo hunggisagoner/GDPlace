@@ -120,6 +120,42 @@ function resolveChannel(channels: Map<string, Channel>, id: string, depth = 0): 
 	return { hex, blending: c.blending, opacity: c.copyOpacity ? base.opacity : c.opacity }
 }
 
+const TriggerNumber = (Raw: string | undefined, Fallback: number) => {
+	const Parsed = parseFloat(Raw ?? "")
+	return clamp(Number.isFinite(Parsed) ? Parsed : Fallback, -99999, 99999)
+}
+
+const FirstGroup = (Raw: string | undefined) => {
+	const Parsed = parseInt((Raw ?? "").split(".")[0])
+	return Number.isFinite(Parsed) ? clamp(Parsed, 0, 999) : 0
+}
+
+const TimedTail = (p: Record<string, string>) => [TriggerNumber(p["30"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0]
+
+const TriggerFields = (id: number, p: Record<string, string>): { startMode: number; trig: number[] } | null => {
+	switch (id) {
+		case 1346:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0) + 360 * TriggerNumber(p["69"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 2067:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 1913:
+			return { startMode: 0, trig: [TriggerNumber(p["371"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 1916:
+			return { startMode: 0, trig: [TriggerNumber(p["28"], 0), TriggerNumber(p["29"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 2015:
+		case 2900:
+			return { startMode: 0, trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 1611:
+			return { startMode: 0, trig: [TriggerNumber(p["80"], 0), TriggerNumber(p["77"], 0), FirstGroup(p["51"]), p["56"] === "0" ? 0 : 1] }
+		case 1811:
+			return { startMode: 0, trig: [TriggerNumber(p["80"], 0), TriggerNumber(p["77"], 0), clamp(TriggerNumber(p["88"], 0), 0, 2), FirstGroup(p["51"]), p["56"] === "0" ? 0 : 1] }
+		case 1817:
+			return { startMode: 0, trig: [TriggerNumber(p["80"], 0), TriggerNumber(p["77"], 0)] }
+		default:
+			return null
+	}
+}
+
 export function parseLevelString(level: string, info: Map<number, ObjectInfo>): Parsed {
 	const segments = level.split(";")
 	const channels = parseChannels(segments[0] ?? "")
@@ -165,9 +201,13 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		}
 		const main = color("21")
 		const detail = p["22"] !== undefined ? color("22") : main
-		texts.push(
-			[id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])].concat(layer ? [layer] : []).join(";")
-		)
+		const Base: (string | number)[] = [id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])]
+		const GroupId = FirstGroup(p["57"])
+		const Trigger = TriggerFields(id, p)
+		if (Trigger) Base.push(layer, Trigger.startMode, 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
+		else if (GroupId) Base.push(layer, 0, 0, GroupId)
+		else if (layer) Base.push(layer)
+		texts.push(Base.join(";"))
 	}
 	return { texts, unknown, total }
 }

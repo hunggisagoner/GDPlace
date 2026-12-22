@@ -56,6 +56,15 @@ const GD_GAMEMODE = [0, 1, 2, 3, 5, 6] // cube, ship, ball, ufo, robot, spider (
 
 const Num = (Value: number) => String(Math.round(Value * 10000) / 10000)
 
+const TimedExtras = (o: GDObject, EaseIndex: number) => {
+    let Extras = ""
+    const Ease = Math.round(o.TriggerValue(EaseIndex, 0))
+    if (Ease) Extras += `,30,${Ease}`
+    if (o.TriggerValue(EaseIndex + 1, 0)) Extras += ",11,1"
+    if (o.TriggerValue(EaseIndex + 2, 0)) Extras += ",62,1,87,1"
+    return Extras
+}
+
 function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
     const mode = o.startMode || 0
     const sp = o.startSpeed || 0
@@ -107,10 +116,23 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             if (o.TriggerValue(2, 0) & 8) k += ",11,1"
             break
         case 1346:
-            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}`
+            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
             break
         case 2067:
-            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}`
+            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            break
+        case 2015:
+        case 2900:
+            k = `,68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            break
+        case 1611:
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},51,${Math.round(o.TriggerValue(2, 0))},56,${o.TriggerValue(3, 1) ? 1 : 0}`
+            break
+        case 1811:
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},88,${Math.round(o.TriggerValue(2, 0))},51,${Math.round(o.TriggerValue(3, 0))},56,${o.TriggerValue(4, 1) ? 1 : 0}`
+            break
+        case 1817:
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))}`
             break
         case 1912:
             k = `,51,${mode},10,${Num(o.TriggerValue(0, 0))}`
@@ -119,7 +141,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             k = `,51,${mode},71,${Math.round(o.TriggerValue(0, 0))},10,${Num(o.TriggerValue(1, 0))},72,${Num(o.TriggerValue(2, 1))},73,${Num(o.TriggerValue(3, 1))}`
             break
         case 1916:
-            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}`
+            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}${TimedExtras(o, 3)}`
             break
         case 1520:
             k = `,75,${Num(o.TriggerValue(0, 3))},10,${Num(o.TriggerValue(1, 1))}`
@@ -128,7 +150,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             k = `,148,${Num(o.TriggerValue(0, 1))}`
             break
         case 1913:
-            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}`
+            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
             break
         case 1935:
             k = `,120,${Num(o.TriggerValue(0, 0.5))}`
@@ -136,8 +158,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
         default:
             return ""
     }
-    if (o.id !== 901 && o.id !== 1049 && o.group && spawnTargets.has(o.group)) k += ",62,1,87,1"
-    else if ((o.id === 901 || o.id === 1049) && o.group && spawnTargets.has(o.group) && !k.includes(",62,")) k += ",62,1,87,1"
+    if (o.group && spawnTargets.has(o.group) && !k.includes(",62,")) k += ",62,1,87,1"
     return k
 }
 
