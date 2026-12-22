@@ -225,9 +225,9 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
 const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
-const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect"])
+const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect", "cameraedge"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
 const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
@@ -311,6 +311,7 @@ export class Playtest {
 	private ShaderValues = new Map<number, number>()
 	private GroupAnchors = new Map<number, { x: number; y: number }>()
 	private StaticGroup = 0
+	private CameraEdges = { Group: 0, Left: false, Right: false, Up: false, Down: false }
 	private AreaEffects: { group: number; Type: number; dx: number; dy: number; Length: number; Deadzone: number }[] = []
 	private AreaTouched = false
 	private EnterEffect = 22
@@ -512,6 +513,7 @@ export class Playtest {
 		this.exits = []
 		this.GroupAnchors.clear()
 		this.StaticGroup = 0
+		this.CameraEdges = { Group: 0, Left: false, Right: false, Up: false, Down: false }
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
 		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
 		const mid = ed.toWorld(vec(size.x / 2, size.y / 2), size)
@@ -548,6 +550,7 @@ export class Playtest {
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), c: o.TriggerValue(o.id === 3006 ? 2 : 1, 0), d: o.TriggerValue(o.id === 3006 ? 3 : 2, 1), dur: 0, on: true })
 				else if (EnterEffectIds.has(o.id)) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "entereffect", group: 0, b: o.id, dx: 0, dy: 0, dur: 0, on: true })
+				else if (o.id === 2062) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "cameraedge", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), b: o.TriggerValue(2, 0), c: o.TriggerValue(3, 0), d: o.TriggerValue(4, 0), dur: 0, on: true })
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
@@ -1085,6 +1088,11 @@ export class Playtest {
 		if (e.kind === "followy") {
 			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
 			if (!instant) this.gFollowY.push({ group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
+			return
+		}
+		if (e.kind === "cameraedge") {
+			if (e.d) this.CameraEdges = { Group: 0, Left: false, Right: false, Up: false, Down: false }
+			else this.CameraEdges = { Group: e.group, Left: e.dx > 0, Right: e.dy > 0, Up: (e.b ?? 0) > 0, Down: (e.c ?? 0) > 0 }
 			return
 		}
 		if (e.kind === "camerastatic") {
@@ -1987,8 +1995,20 @@ export class Playtest {
 		const half = VIEW_HEIGHT / 2
 		const StaticAnchor = this.StaticGroup ? this.GroupAnchors.get(this.StaticGroup) : undefined
 		const StaticOffset = StaticAnchor ? this.gOff.get(this.StaticGroup) : undefined
-		const ty = StaticAnchor ? StaticAnchor.y + (StaticOffset?.y ?? 0) + this.camOff.y : Math.max(half - 60, this.y - 10) + this.camOff.y
-		const tx = StaticAnchor ? StaticAnchor.x + (StaticOffset?.x ?? 0) + this.camOff.x : this.x + 90 + this.camOff.x
+		let ty = StaticAnchor ? StaticAnchor.y + (StaticOffset?.y ?? 0) + this.camOff.y : Math.max(half - 60, this.y - 10) + this.camOff.y
+		let tx = StaticAnchor ? StaticAnchor.x + (StaticOffset?.x ?? 0) + this.camOff.x : this.x + 90 + this.camOff.x
+		const EdgeAnchor = this.CameraEdges.Group ? this.GroupAnchors.get(this.CameraEdges.Group) : undefined
+		if (EdgeAnchor) {
+			const EdgeOffset = this.gOff.get(this.CameraEdges.Group)
+			const EdgeX = EdgeAnchor.x + (EdgeOffset?.x ?? 0)
+			const EdgeY = EdgeAnchor.y + (EdgeOffset?.y ?? 0)
+			const EdgeHalfWidth = (half * (window.innerWidth / window.innerHeight)) / this.zoomNow()
+			const EdgeHalfHeight = half / this.zoomNow()
+			if (this.CameraEdges.Left) tx = Math.max(tx, EdgeX + EdgeHalfWidth)
+			if (this.CameraEdges.Right) tx = Math.min(tx, EdgeX - EdgeHalfWidth)
+			if (this.CameraEdges.Down) ty = Math.max(ty, EdgeY + EdgeHalfHeight)
+			if (this.CameraEdges.Up) ty = Math.min(ty, EdgeY - EdgeHalfHeight)
+		}
 		const k = snap ? 1 : 0.12
 		const Shake = this.shakeLeft > 0 ? this.shakeAmp : 0
 		ed.cameraPos = vec(ed.cameraPos.x + (tx - ed.cameraPos.x) * k + (Math.random() - 0.5) * 2 * Shake, ed.cameraPos.y + (ty - ed.cameraPos.y) * k + (Math.random() - 0.5) * 2 * Shake)

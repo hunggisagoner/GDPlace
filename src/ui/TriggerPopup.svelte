@@ -26,7 +26,7 @@
 	const DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
 	const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
 
-	const WORKING = new Set([899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 2914, 2915, 2912, 2910, 2916, 2913, 2909, 2905, 2907, 2911, 2924, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
+	const WORKING = new Set([2062, 899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 2914, 2915, 2912, 2910, 2916, 2913, 2909, 2905, 2907, 2911, 2924, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
 	const known = WORKING.has(id)
 	const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, Math.floor(v) || 0))
 	const set = (m: number, s: number) => {
@@ -77,6 +77,7 @@
 		2920: [{ label: "Sepia (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2922: [{ label: "Hue (degrees)", min: -360, max: 360 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
+		2062: [{ label: "Left edge (1 on, 0 off)", min: 0, max: 1 }, { label: "Right edge (1 on, 0 off)", min: 0, max: 1 }, { label: "Up edge (1 on, 0 off)", min: 0, max: 1 }, { label: "Down edge (1 on, 0 off)", min: 0, max: 1 }, { label: "Unlock (1 on, 0 off)", min: 0, max: 1 }],
 		1914: [{ label: "Exit static (1 on, 0 off)", min: 0, max: 1 }],
 		2914: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2915: [{ label: "Blur strength", min: 0, max: 40 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
@@ -117,6 +118,7 @@
 		: id === 3009 ? [1, 0, 1]
 		: id === 2919 || id === 2920 || id === 2921 ? [1, 1, 0, 0, 0]
 		: id === 2922 ? [90, 1, 0, 0, 0]
+		: id === 2062 ? [0, 0, 0, 0, 0]
 		: id === 1914 ? [0]
 		: id === 2914 || id === 2915 || id === 2910 ? [4, 1, 0, 0, 0]
 		: id === 2912 ? [8, 1, 0, 0, 0]
