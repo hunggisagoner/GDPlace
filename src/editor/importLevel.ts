@@ -152,6 +152,12 @@ const NearestPulseColour = (p: Record<string, string>) => {
 
 const TriggerFields = (id: number, p: Record<string, string>): { startMode: number; startSpeed?: number; trig: number[] } | null => {
 	switch (id) {
+		case 29:
+		case 30:
+		case 900:
+			return { startMode: 0, trig: [TriggerNumber(p["10"], 0)] }
+		case 899:
+			return { startMode: 0, trig: [TriggerNumber(p["10"], 0), clamp(Math.round(TriggerNumber(p["23"], 1000)), 0, 9999)] }
 		case 901:
 			return {
 				startMode: FirstGroup(p["51"]),
@@ -230,8 +236,14 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 			const hex = c.blending && c.hex === "000000" ? "010101" : c.hex
 			return [hex, c.blending ? 1 : 0, opacity]
 		}
-		const main = color("21")
-		const detail = p["22"] !== undefined ? color("22") : main
+		const IsColourTrigger = id === 29 || id === 30 || id === 899 || id === 900
+		const TriggerColourPart = (key: string) => clamp(parseInt(p[key] ?? "255") || 0, 0, 255).toString(16).padStart(2, "0")
+		const TriggerHex = TriggerColourPart("7") + TriggerColourPart("8") + TriggerColourPart("9")
+		const TriggerBlending = p["17"] === "1"
+		const main: [string, number, number] = IsColourTrigger
+			? [TriggerBlending && TriggerHex === "000000" ? "010101" : TriggerHex, TriggerBlending ? 1 : 0, clamp(TriggerNumber(p["35"], 1), 0.2, 1)]
+			: color("21")
+		const detail = IsColourTrigger ? main : p["22"] !== undefined ? color("22") : main
 		const Base: (string | number)[] = [id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])]
 		const GroupId = FirstGroup(p["57"])
 		const Trigger = TriggerFields(id, p)
