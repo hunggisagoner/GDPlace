@@ -310,7 +310,7 @@ export class Playtest {
 	private ShaderValues = new Map<number, number>()
 	private GroupAnchors = new Map<number, { x: number; y: number }>()
 	private StaticGroup = 0
-	private AreaEffects: { group: number; Type: number; dx: number; dy: number }[] = []
+	private AreaEffects: { group: number; Type: number; dx: number; dy: number; Length: number; Deadzone: number }[] = []
 	private AreaTouched = false
 	private ControlsReversed = false
 	private MoveLocked = false
@@ -544,7 +544,7 @@ export class Playtest {
 				else if (o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: 0, d: o.TriggerValue(2, 0), e: o.TriggerValue(3, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
-				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
+				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), c: o.TriggerValue(o.id === 3006 ? 2 : 1, 0), d: o.TriggerValue(o.id === 3006 ? 3 : 2, 1), dur: 0, on: true })
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
@@ -1096,7 +1096,7 @@ export class Playtest {
 		}
 		if (e.kind === "areaeffect") {
 			this.AreaEffects = this.AreaEffects.filter((Effect) => Effect.group !== e.group || Effect.Type !== e.b)
-			this.AreaEffects.push({ group: e.group, Type: e.b ?? 3006, dx: e.dx, dy: e.dy })
+			this.AreaEffects.push({ group: e.group, Type: e.b ?? 3006, dx: e.dx, dy: e.dy, Length: e.c ?? 0, Deadzone: e.d ?? 1 })
 			this.AreaTouched = true
 			this.gDirty = true
 			return
@@ -1311,7 +1311,7 @@ export class Playtest {
 					node.__pd = undefined
 				}
 				const off = this.gOff.get(o.group)
-				const AreaStrength = Math.min(1, Math.abs(o.x - CameraCenterX) / Math.max(1, HalfViewWidth))
+				const AreaDistance = Math.abs(o.x - CameraCenterX)
 				let AreaMoveX = 0
 				let AreaMoveY = 0
 				let AreaRotate = 0
@@ -1319,12 +1319,15 @@ export class Playtest {
 				let AreaFade = 1
 				for (const Effect of this.AreaEffects) {
 					if (Effect.group !== o.group) continue
+					const AreaLength = Effect.Length > 0 ? Effect.Length : Math.max(1, HalfViewWidth)
+					const AreaFullLength = AreaLength * Math.min(1, Math.max(0, Effect.Deadzone))
+					const AreaStrength = AreaDistance <= AreaFullLength ? 1 : Math.max(0, 1 - (AreaDistance - AreaFullLength) / Math.max(1, AreaLength - AreaFullLength))
 					if (Effect.Type === 3006) {
 						AreaMoveX += Effect.dx * AreaStrength
 						AreaMoveY += Effect.dy * AreaStrength
 					} else if (Effect.Type === 3007) AreaRotate += Effect.dx * AreaStrength
 					else if (Effect.Type === 3008) AreaScale *= 1 + (Effect.dx - 1) * AreaStrength
-					else if (Effect.Type === 3009) AreaFade *= 1 - Math.min(1, Math.max(0, Effect.dx)) * AreaStrength
+					else if (Effect.Type === 3009) AreaFade *= 1 - (1 - Math.min(1, Math.max(0, Effect.dx))) * AreaStrength
 				}
 				node.position.set(o.x + (off?.x ?? 0) + AreaMoveX, o.y + (off?.y ?? 0) + AreaMoveY)
 				if (this.gRot.has(o.group) || this.gScl.has(o.group) || this.AreaTouched) {

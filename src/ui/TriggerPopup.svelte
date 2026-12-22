@@ -69,10 +69,10 @@
 		1811: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1932: [{ label: "Stop jump (1 on, 0 off)", min: 0, max: 1 }, { label: "Stop move (1 on, 0 off)", min: 0, max: 1 }],
-		3006: [{ label: "Move X at screen edge", min: -9999, max: 9999 }, { label: "Move Y at screen edge", min: -9999, max: 9999 }],
-		3007: [{ label: "Degrees at screen edge", min: -3600, max: 3600 }],
-		3008: [{ label: "Scale at screen edge (x)", min: 0.1, max: 10 }],
-		3009: [{ label: "Fade at screen edge (0 to 1)", min: 0, max: 1 }],
+		3006: [{ label: "Move X at centre", min: -9999, max: 9999 }, { label: "Move Y at centre", min: -9999, max: 9999 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3007: [{ label: "Degrees at centre", min: -3600, max: 3600 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3008: [{ label: "Scale at centre (x)", min: 0.1, max: 10 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3009: [{ label: "Opacity at centre (0 to 1)", min: 0, max: 1 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
 		2919: [{ label: "Grayscale (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2920: [{ label: "Sepia (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
@@ -111,10 +111,10 @@
 		: id === 1811 ? [1, 1, 0, 0, 1]
 		: id === 1611 ? [1, 1, 0, 1]
 		: id === 1932 ? [0, 0]
-		: id === 3006 ? [0, 0]
-		: id === 3007 ? [0]
-		: id === 3008 ? [1]
-		: id === 3009 ? [0]
+		: id === 3006 ? [0, 0, 0, 1]
+		: id === 3007 ? [0, 0, 1]
+		: id === 3008 ? [1, 0, 1]
+		: id === 3009 ? [1, 0, 1]
 		: id === 2919 || id === 2920 || id === 2921 ? [1, 1, 0, 0, 0]
 		: id === 2922 ? [90, 1, 0, 0, 0]
 		: id === 1914 ? [0]
