@@ -225,8 +225,9 @@ const ColourTargetOf = (o: import("./object").GDObject) => {
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
-const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic"])
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
+const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
+const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
 const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
@@ -312,6 +313,7 @@ export class Playtest {
 	private StaticGroup = 0
 	private AreaEffects: { group: number; Type: number; dx: number; dy: number; Length: number; Deadzone: number }[] = []
 	private AreaTouched = false
+	private EnterEffect = 22
 	private ControlsReversed = false
 	private MoveLocked = false
 	private JumpLocked = false
@@ -545,6 +547,7 @@ export class Playtest {
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), c: o.TriggerValue(o.id === 3006 ? 2 : 1, 0), d: o.TriggerValue(o.id === 3006 ? 3 : 2, 1), dur: 0, on: true })
+				else if (EnterEffectIds.has(o.id)) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "entereffect", group: 0, b: o.id, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
@@ -625,6 +628,7 @@ export class Playtest {
 		this.updateTriggers(Seconds)
 		this.updateGroups(Seconds)
 		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
+		this.ApplyEnter()
 	}
 
 	StopScrub() {
@@ -1019,6 +1023,8 @@ export class Playtest {
 		this.ApplyViewRotation()
 		this.ItemCounters.clear()
 		this.ClearShaders()
+		this.RestoreEnter()
+		this.EnterEffect = 22
 		this.AreaEffects = []
 		this.AreaTouched = false
 		this.ControlsReversed = this.MoveLocked = this.JumpLocked = false
@@ -1099,6 +1105,10 @@ export class Playtest {
 			this.AreaEffects.push({ group: e.group, Type: e.b ?? 3006, dx: e.dx, dy: e.dy, Length: e.c ?? 0, Deadzone: e.d ?? 1 })
 			this.AreaTouched = true
 			this.gDirty = true
+			return
+		}
+		if (e.kind === "entereffect") {
+			this.EnterEffect = e.b ?? 22
 			return
 		}
 		if (e.kind === "areastop") {
@@ -1280,6 +1290,64 @@ export class Playtest {
 				this.gOff.set(m.group, { x: m.tx, y: m.ty })
 			}
 			if (k >= 1) this.gMoves.splice(i, 1)
+		}
+	}
+
+	private RestoreEnter() {
+		const Editor = pixiApp?.editorNode
+		if (!Editor) return
+		for (const Chunk of Editor.world.children as any[]) {
+			for (const Node of Chunk.children as any[]) {
+				if (Node.__enx === undefined) continue
+				Node.position.set(Node.__enx, Node.__eny)
+				Node.scale.set(Node.__esx, Node.__esy)
+				Node.alpha = Node.__ea
+				Node.__enx = undefined
+			}
+		}
+	}
+
+	private ApplyEnter() {
+		if (this.EnterEffect === 22) {
+			this.RestoreEnter()
+			return
+		}
+		const Editor = pixiApp?.editorNode
+		if (!Editor) return
+		const CameraCenterX = this.x + 90 + this.camOff.x
+		const HalfViewWidth = (VIEW_HEIGHT * (window.innerWidth / window.innerHeight)) / 2 / this.zoomNow()
+		const ZoneLength = 90
+		const ShiftDistance = 60
+		for (const Chunk of Editor.world.children as any[]) {
+			if (!Chunk.loaded) continue
+			for (const Node of Chunk.children as any[]) {
+				const Source = Node.obj
+				if (!Source || Source.group) continue
+				if (Node.__enx === undefined) {
+					Node.__enx = Node.position.x
+					Node.__eny = Node.position.y
+					Node.__esx = Node.scale.x
+					Node.__esy = Node.scale.y
+					Node.__ea = Node.alpha
+				}
+				const Progress = Math.min(1, Math.max(0, (HalfViewWidth - Math.abs(Node.__enx - CameraCenterX)) / ZoneLength))
+				const Remaining = 1 - Progress
+				const Direction = Node.__enx > CameraCenterX ? 1 : -1
+				let ShiftX = 0
+				let ShiftY = 0
+				let ScaleFactor = 1
+				if (this.EnterEffect === 24) ShiftY = Remaining * ShiftDistance
+				else if (this.EnterEffect === 23) ShiftY = -Remaining * ShiftDistance
+				else if (this.EnterEffect === 25) ShiftX = -Remaining * ShiftDistance
+				else if (this.EnterEffect === 26) ShiftX = Remaining * ShiftDistance
+				else if (this.EnterEffect === 27) ScaleFactor = Progress
+				else if (this.EnterEffect === 28) ScaleFactor = 1 + Remaining
+				else if (this.EnterEffect === 56) ShiftX = -Direction * Remaining * ShiftDistance
+				else if (this.EnterEffect === 57) ShiftX = Direction * Remaining * ShiftDistance
+				Node.position.set(Node.__enx + ShiftX, Node.__eny + ShiftY)
+				Node.scale.set(Node.__esx * ScaleFactor, Node.__esy * ScaleFactor)
+				Node.alpha = Node.__ea * Progress
+			}
 		}
 	}
 
@@ -1475,6 +1543,7 @@ export class Playtest {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
 		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
+		this.ApplyEnter()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		if (this.ControlsReversed) dirIn = -dirIn
 		if (this.MoveLocked) dirIn = 0
