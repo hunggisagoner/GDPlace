@@ -67,7 +67,7 @@
 		2900: [{ label: "Degrees", min: -3600, max: 3600 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		1817: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Add to count", min: -9999, max: 9999 }],
 		1811: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
-		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Mode (0 equal, 1 more than, 2 less than)", min: 0, max: 2 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
+		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1932: [{ label: "Stop jump (1 on, 0 off)", min: 0, max: 1 }, { label: "Stop move (1 on, 0 off)", min: 0, max: 1 }],
 		3006: [{ label: "Move X at screen edge", min: -9999, max: 9999 }, { label: "Move Y at screen edge", min: -9999, max: 9999 }],
 		3007: [{ label: "Degrees at screen edge", min: -3600, max: 3600 }],
@@ -108,7 +108,8 @@
 		: id === 1913 ? [1.5, 1, 0, 0, 0]
 		: id === 2015 || id === 2900 ? [90, 1, 0, 0, 0]
 		: id === 1817 ? [1, 1]
-		: id === 1811 || id === 1611 ? [1, 1, 0, 0, 1]
+		: id === 1811 ? [1, 1, 0, 0, 1]
+		: id === 1611 ? [1, 1, 0, 1]
 		: id === 1932 ? [0, 0]
 		: id === 3006 ? [0, 0]
 		: id === 3007 ? [0]
