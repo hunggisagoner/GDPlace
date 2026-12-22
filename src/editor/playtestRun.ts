@@ -26,22 +26,77 @@ const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
 const HURT = 4.5 // inner box used against hazards (the reference engine: 18 of 60-unit blocks -> 9 here)
-const EaseProgress = (Kind: number, Progress: number) => {
-	const Clamped = Math.min(1, Math.max(0, Progress))
-	if (Kind === 1) return Clamped * Clamped
-	if (Kind === 2) return 1 - (1 - Clamped) * (1 - Clamped)
-	if (Kind === 3) return Clamped < 0.5 ? 2 * Clamped * Clamped : 1 - Math.pow(-2 * Clamped + 2, 2) / 2
-	if (Kind === 4) return Clamped === 0 || Clamped === 1 ? Clamped : Clamped < 0.5 ? Math.pow(2, 20 * Clamped - 10) / 2 : (2 - Math.pow(2, -20 * Clamped + 10)) / 2
-	if (Kind === 5) return -(Math.cos(Math.PI * Clamped) - 1) / 2
-	if (Kind === 6) return Clamped === 0 || Clamped === 1 ? Clamped : Math.pow(2, -10 * Clamped) * Math.sin(((Clamped * 10 - 0.75) * (2 * Math.PI)) / 3) + 1
-	if (Kind === 7) {
-		if (Clamped < 1 / 2.75) return 7.5625 * Clamped * Clamped
-		if (Clamped < 2 / 2.75) return 7.5625 * (Clamped -= 1.5 / 2.75) * Clamped + 0.75
-		if (Clamped < 2.5 / 2.75) return 7.5625 * (Clamped -= 2.25 / 2.75) * Clamped + 0.9375
-		return 7.5625 * (Clamped -= 2.625 / 2.75) * Clamped + 0.984375
+const EASE_RATE = 2
+const ELASTIC_PERIOD = 0.3
+const BounceTime = (Progress: number) => {
+	if (Progress < 1 / 2.75) return 7.5625 * Progress * Progress
+	if (Progress < 2 / 2.75) {
+		const Shifted = Progress - 1.5 / 2.75
+		return 7.5625 * Shifted * Shifted + 0.75
 	}
-	if (Kind === 8) return 1 + 2.70158 * Math.pow(Clamped - 1, 3) + 1.70158 * Math.pow(Clamped - 1, 2)
-	return Clamped
+	if (Progress < 2.5 / 2.75) {
+		const Shifted = Progress - 2.25 / 2.75
+		return 7.5625 * Shifted * Shifted + 0.9375
+	}
+	const Shifted = Progress - 2.625 / 2.75
+	return 7.5625 * Shifted * Shifted + 0.984375
+}
+const EaseProgress = (Kind: number, Progress: number) => {
+	if (Progress <= 0) return 0
+	if (Progress >= 1) return 1
+	const X = Progress
+	switch (Kind) {
+		case 1: {
+			const Doubled = X * 2
+			return Doubled < 1 ? 0.5 * Math.pow(Doubled, EASE_RATE) : 1 - 0.5 * Math.pow(2 - Doubled, EASE_RATE)
+		}
+		case 2:
+			return Math.pow(X, EASE_RATE)
+		case 3:
+			return Math.pow(X, 1 / EASE_RATE)
+		case 4: {
+			const Shifted = X - 1
+			const Quarter = ELASTIC_PERIOD / 4
+			return Shifted < 0 ? -0.5 * Math.pow(2, 10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / ELASTIC_PERIOD) : Math.pow(2, -10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / ELASTIC_PERIOD) * 0.5 + 1
+		}
+		case 5:
+			return -Math.pow(2, 10 * (X - 1)) * Math.sin(((X - 1 - ELASTIC_PERIOD / 4) * 2 * Math.PI) / ELASTIC_PERIOD)
+		case 6:
+			return Math.pow(2, -10 * X) * Math.sin(((X - ELASTIC_PERIOD / 4) * 2 * Math.PI) / ELASTIC_PERIOD) + 1
+		case 7:
+			return X < 0.5 ? (1 - BounceTime(1 - X * 2)) * 0.5 : BounceTime(X * 2 - 1) * 0.5 + 0.5
+		case 8:
+			return 1 - BounceTime(1 - X)
+		case 9:
+			return BounceTime(X)
+		case 10:
+			return X < 0.5 ? 0.5 * Math.pow(2, 10 * (X * 2 - 1)) : 0.5 * (-Math.pow(2, -10 * (X * 2 - 1)) + 2)
+		case 11:
+			return Math.pow(2, 10 * (X - 1)) - 0.001
+		case 12:
+			return -Math.pow(2, -10 * X) + 1
+		case 13:
+			return -0.5 * (Math.cos(X * Math.PI) - 1)
+		case 14:
+			return 1 - Math.cos((X * Math.PI) / 2)
+		case 15:
+			return Math.sin((X * Math.PI) / 2)
+		case 16: {
+			const Overshoot = 1.70158 * 1.525
+			const Doubled = X * 2
+			if (Doubled < 1) return (Doubled * Doubled * ((Overshoot + 1) * Doubled - Overshoot)) / 2
+			const Shifted = Doubled - 2
+			return (Shifted * Shifted * ((Overshoot + 1) * Shifted + Overshoot)) / 2 + 1
+		}
+		case 17:
+			return X * X * ((1.70158 + 1) * X - 1.70158)
+		case 18: {
+			const Shifted = X - 1
+			return Shifted * Shifted * ((1.70158 + 1) * Shifted + 1.70158) + 1
+		}
+		default:
+			return X
+	}
 }
 const PIXELATE_FRAGMENT = `
 varying vec2 vTextureCoord;
@@ -896,6 +951,7 @@ export class Playtest {
 	private ApplyCountResult(e: GEvent) {
 		if (!this.CountMatches(e)) return false
 		this.fireGroup({ own: e.own, x: e.x, kind: "toggle", group: e.d ?? 0, dx: 0, dy: 0, dur: 0, on: !!e.e }, true)
+		if (e.e) this.fireSpawn(e.d ?? 0, true, 0)
 		return true
 	}
 
