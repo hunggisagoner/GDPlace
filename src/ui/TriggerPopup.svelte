@@ -26,7 +26,7 @@
 	const DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
 	const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
 
-	const WORKING = new Set([2062, 899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 2914, 2915, 2912, 2910, 2916, 2913, 2909, 2905, 2907, 2911, 2924, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
+	const WORKING = new Set([3011, 3012, 3013, 3014, 2062, 899, 29, 30, 900, 901, 1006, 1007, 1049, 1268, 1346, 2067, 1616, 1347, 1814, 1916, 2015, 2900, 1817, 1811, 1611, 1917, 1932, 3006, 3007, 3008, 3009, 3024, 2919, 2920, 2921, 2922, 1914, 2914, 2915, 2912, 2910, 2916, 2913, 2909, 2905, 2907, 2911, 2924, 1520, 1913, 1935, 1912, 1812, 1612, 1613, 2066])
 	const known = WORKING.has(id)
 	const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, Math.floor(v) || 0))
 	const set = (m: number, s: number) => {
@@ -70,9 +70,13 @@
 		1611: [{ label: "Item ID", min: 0, max: 9999 }, { label: "Target count", min: -9999, max: 9999 }, { label: "Target group", min: 0, max: 999 }, { label: "Activate group (1 on, 0 off)", min: 0, max: 1 }],
 		1932: [{ label: "Stop jump (1 on, 0 off)", min: 0, max: 1 }, { label: "Stop move (1 on, 0 off)", min: 0, max: 1 }],
 		3006: [{ label: "Move X at centre", min: -9999, max: 9999 }, { label: "Move Y at centre", min: -9999, max: 9999 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3011: [{ label: "Move X at centre", min: -9999, max: 9999 }, { label: "Move Y at centre", min: -9999, max: 9999 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
 		3007: [{ label: "Degrees at centre", min: -3600, max: 3600 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3012: [{ label: "Degrees at centre", min: -3600, max: 3600 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
 		3008: [{ label: "Scale at centre (x)", min: 0.1, max: 10 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3013: [{ label: "Scale at centre (x)", min: 0.1, max: 10 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
 		3009: [{ label: "Opacity at centre (0 to 1)", min: 0, max: 1 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
+		3014: [{ label: "Opacity at centre (0 to 1)", min: 0, max: 1 }, { label: "Length (units, 0 = half screen)", min: 0, max: 9999 }, { label: "Deadzone (0 to 1)", min: 0, max: 1 }],
 		2919: [{ label: "Grayscale (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2920: [{ label: "Sepia (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
 		2921: [{ label: "Invert (0 to 1)", min: 0, max: 1 }, { label: "Time (s)", min: 0, max: 30 }, { label: "Easing ID (0 none, 1-3 ease, 4-6 elastic, 7-9 bounce, 10-12 expo, 13-15 sine, 16-18 back)", min: 0, max: 18 }, { label: "Touch triggered (1 on, 0 off)", min: 0, max: 1 }, { label: "Spawn triggered (1 on, 0 off)", min: 0, max: 1 }],
@@ -113,9 +117,13 @@
 		: id === 1611 ? [1, 1, 0, 1]
 		: id === 1932 ? [0, 0]
 		: id === 3006 ? [0, 0, 0, 1]
+		: id === 3011 ? [0, 0, 0, 1]
 		: id === 3007 ? [0, 0, 1]
+		: id === 3012 ? [0, 0, 1]
 		: id === 3008 ? [1, 0, 1]
+		: id === 3013 ? [1, 0, 1]
 		: id === 3009 ? [1, 0, 1]
+		: id === 3014 ? [1, 0, 1]
 		: id === 2919 || id === 2920 || id === 2921 ? [1, 1, 0, 0, 0]
 		: id === 2922 ? [90, 1, 0, 0, 0]
 		: id === 2062 ? [0, 0, 0, 0, 0]

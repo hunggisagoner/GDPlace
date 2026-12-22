@@ -9,6 +9,7 @@
 	export let group = 0
 	export let zLayer = 0
 	export let zOrder = 0
+	export let freeGroup: () => number = () => 1
 
 	const dispatch = createEventDispatcher<{ change: { editorLayer: number; group: number; zLayer: number; zOrder: number }; close: void }>()
 	const Z_LAYERS = [
@@ -33,6 +34,7 @@
 	<div class="at" style="left: 210px; top: 150px"><GDGroupId value={editorLayer} max={9999} on:change={(e) => { editorLayer = e.detail; Emit() }} /></div>
 	<div class="at" style="left: 630px; top: 100px"><GDText font="gold" text="Add Group ID" size={30} /></div>
 	<div class="at" style="left: 630px; top: 150px"><GDGroupId value={group} on:change={(e) => { group = e.detail; Emit() }} /></div>
+	<div class="at" style="left: 630px; top: 215px"><GDButton color="green" label="Next Free" on:click={() => { group = freeGroup(); Emit() }} /></div>
 	<div class="at" style="left: 420px; top: 250px"><GDText font="gold" text="Z Layer" size={30} /></div>
 	<div class="at" style="left: 420px; top: 385px"><GDText font="gold" text="Z Order" size={30} /></div>
 	<div class="at" style="left: 420px; top: 435px"><GDGroupId value={Math.max(0, zOrder)} max={121} on:change={(e) => { zOrder = e.detail; Emit() }} /></div>

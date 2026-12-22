@@ -3265,6 +3265,7 @@
             group={colorObj.group}
             zLayer={colorObj.zLayer}
             zOrder={colorObj.zOrder}
+            freeGroup={nextFreeGroup}
             on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer; o.zOrder = e.detail.zOrder }, true, true)}
             on:close={() => (groupPopupOpen = false)}
         />

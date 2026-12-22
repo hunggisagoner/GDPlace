@@ -60,6 +60,7 @@
 		background: rgba(0, 0, 0, 0.45);
 	}
 	.stage :global(.gdpanel) {
+		--bw: 40px;
 		max-height: none !important;
 	}
 	.stage {

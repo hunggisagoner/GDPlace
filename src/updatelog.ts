@@ -21,6 +21,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Camera Rotate and Game Rotate triggers now turn the view during playtest.",
             "Pickup, Count and Instant Count triggers now work in playtest: Pickup adds to an item counter, and the count triggers turn a group on or off when the counter matches.",
             "Reverse now swaps left and right in playtest, and Player Control can stop jumping or moving.",
+            "Popup windows (trigger settings, Edit Group and others) now have a thicker border from the game, so they look right on phones. Edit Group has a Next Free button. Edit Area Move, Rotate, Scale and Fade triggers now change running Area triggers in playtest.",
             "Camera Edge trigger now works in playtest: the camera cannot go past the chosen side of the target group, and Unlock frees it again.",
             "Enter Effect triggers (Fade Top, Bottom, Left, Right, Scale Up, Scale Down and the Fade Away ones) now change how objects appear at the edge of the screen in playtest. Enter Effect None turns it off again.",
             "Area Move, Rotate, Scale and Fade triggers now work in playtest: the effect is strongest at the middle of the screen and fades out with distance. Area triggers now have Length and Deadzone settings. Area Stop ends them.",
