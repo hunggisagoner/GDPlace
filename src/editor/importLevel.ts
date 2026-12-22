@@ -132,8 +132,39 @@ const FirstGroup = (Raw: string | undefined) => {
 
 const TimedTail = (p: Record<string, string>) => [TriggerNumber(p["30"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0]
 
-const TriggerFields = (id: number, p: Record<string, string>): { startMode: number; trig: number[] } | null => {
+const PulsePalette = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
+
+const NearestPulseColour = (p: Record<string, string>) => {
+	const Red = clamp(parseInt(p["7"] ?? "255") || 0, 0, 255)
+	const Green = clamp(parseInt(p["8"] ?? "255") || 0, 0, 255)
+	const Blue = clamp(parseInt(p["9"] ?? "255") || 0, 0, 255)
+	let BestIndex = 0
+	let BestDistance = Infinity
+	PulsePalette.forEach((Colour, Index) => {
+		const Distance = (((Colour >> 16) & 255) - Red) ** 2 + (((Colour >> 8) & 255) - Green) ** 2 + ((Colour & 255) - Blue) ** 2
+		if (Distance < BestDistance) {
+			BestDistance = Distance
+			BestIndex = Index
+		}
+	})
+	return BestIndex
+}
+
+const TriggerFields = (id: number, p: Record<string, string>): { startMode: number; startSpeed?: number; trig: number[] } | null => {
 	switch (id) {
+		case 901:
+			return {
+				startMode: FirstGroup(p["51"]),
+				trig: [TriggerNumber(p["28"], 0), TriggerNumber(p["29"], 0), TriggerNumber(p["10"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["58"] === "1" ? 1 : 0, p["59"] === "1" ? 1 : 0],
+			}
+		case 1049:
+			return { startMode: FirstGroup(p["51"]), startSpeed: p["56"] === "1" ? 1 : 0, trig: [(p["11"] === "1" ? 8 : 0) + (p["62"] === "1" ? 16 : 0)] }
+		case 1007:
+			return { startMode: FirstGroup(p["51"]), trig: [clamp(TriggerNumber(p["35"], 1), 0, 1), TriggerNumber(p["10"], 0)] }
+		case 1006:
+			return { startMode: FirstGroup(p["51"]), startSpeed: NearestPulseColour(p), trig: [TriggerNumber(p["47"], 0.5)] }
+		case 1268:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["63"], 0), 0, p["11"] === "1" ? 8 : 0] }
 		case 1346:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0) + 360 * TriggerNumber(p["69"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
 		case 2067:
@@ -204,7 +235,7 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const Base: (string | number)[] = [id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])]
 		const GroupId = FirstGroup(p["57"])
 		const Trigger = TriggerFields(id, p)
-		if (Trigger) Base.push(layer, Trigger.startMode, 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
+		if (Trigger) Base.push(layer, Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
 		else if (GroupId) Base.push(layer, 0, 0, GroupId)
 		else if (layer) Base.push(layer)
 		texts.push(Base.join(";"))
