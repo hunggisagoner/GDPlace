@@ -18,7 +18,7 @@
 	}
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
-	$: Scale = Math.min(1, (ViewportWidth - 40) / (width + 40), (ViewportHeight - 40) / (height + 110))
+	$: Scale = Math.max(0.2, Math.floor(Math.min(1, (ViewportWidth - 40) / (width + 40), (ViewportHeight - 40) / (height + 110)) * 20) / 20)
 </script>
 
 <svelte:window

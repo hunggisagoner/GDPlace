@@ -60,6 +60,8 @@
     }
     .gdbtn.grey {
         background-image: none;
+        background-color: #9a9a9a;
+        border-radius: 9px;
         border-image: url(/ui/CheckboxOFF.png) 10 fill / 10px stretch;
         padding: 0 calc(var(--cap) * 0.9);
     }
