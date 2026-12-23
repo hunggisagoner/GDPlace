@@ -188,7 +188,7 @@
 			<div class="vfield">
 				<div class="vhead">
 					<GDText font="gold" text={field.label.replace(/ \(.*\)/, "")} size={30} />
-					<input class="num" type="number" step="0.05" min={field.min} max={field.max} value={exactValues[index] ?? 0} on:change={(e) => setExact(index, +e.currentTarget.value)} />
+					<input class="num" type="text" inputmode="decimal" value={exactValues[index] ?? 0} on:change={(e) => setExact(index, parseFloat(e.currentTarget.value.replace(",", ".")) || 0)} />
 				</div>
 				<div class="vbar"><GDSlider height={26} value={(Math.max(field.min, Math.min(field.max, exactValues[index] ?? 0)) - field.min) / (field.max - field.min)} on:input={(e) => setExact(index, Math.round((field.min + e.detail * (field.max - field.min)) * 100) / 100)} /></div>
 			</div>

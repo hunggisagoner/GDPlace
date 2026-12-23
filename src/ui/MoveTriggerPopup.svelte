@@ -81,7 +81,7 @@
 				<button class="check at" style="left: 730px; top: 270px" on:click={() => ToggleFlag(6, null, 2)}><img src={Values[6] === 2 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Camera</span></button>
 
 				<div class="at" style="left: 60px; top: 370px; transform: translateY(-50%)"><GDText font="chat" text="Move Time:" size={24} color="#fff" /></div>
-				<input class="num at" style="left: 335px; top: 370px" type="number" step="0.05" value={Values[2]} on:change={(e) => Save(2, Clamp(+e.currentTarget.value, 0, 999))} />
+				<input class="num at" style="left: 335px; top: 370px" type="text" inputmode="decimal" value={Values[2]} on:change={(e) => Save(2, Clamp(parseFloat(e.currentTarget.value.replace(",", ".")) || 0, 0, 999))} />
 				<div class="slide wide at" style="left: 245px; top: 420px"><GDSlider height={26} value={Clamp(Values[2], 0, 10) / 10} on:input={(e) => Save(2, Math.round(e.detail * 100) / 10)} /></div>
 
 				<button class="check at" style="left: 60px; top: 530px" on:click={() => Save(3, Values[3] ? 0 : 1)}><img src={Values[3] ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Touch<br />Trigger</span></button>

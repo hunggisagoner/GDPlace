@@ -80,7 +80,7 @@
 		if (CopiedHex) dispatch("colour", CopiedHex)
 	}
 	const SetOpacity = (Raw: number) => {
-		opacity = Math.max(0, Math.min(1, Math.round(Raw * 100) / 100))
+		opacity = Math.max(0.2, Math.min(1, Math.round(Raw * 100) / 100))
 		dispatch("style", { opacity, blending })
 	}
 	const SetBlending = (Next: boolean) => {
@@ -130,7 +130,7 @@
 		<input class="box at" style="left: {55 + Index * 87}px; top: 202px; width: 66px" type="text" maxlength="3" value={Channels[Index]} on:change={(e) => SetChannel(Index, parseInt(e.currentTarget.value) || 0)} />
 	{/each}
 	<div class="at" style="left: 141px; top: 253px; transform: translate(-50%, -50%)"><GDText font="gold" text="HEX:" size={22} /></div>
-	<input class="box at" style="left: 142px; top: 293px; width: 128px" type="text" maxlength="6" value={hex} on:change={(e) => SetHex(e.currentTarget.value)} />
+	<input class="box at" style="left: 142px; top: 293px; width: 128px; text-transform: uppercase" type="text" maxlength="6" value={hex.toUpperCase()} on:change={(e) => SetHex(e.currentTarget.value)} />
 	{/if}
 
 	{#if id !== 29 && id !== 30}
@@ -174,7 +174,7 @@
 	<div class="at" style="left: 766px; top: 382px; width: 247px; transform: translate(-50%, -50%)"><GDSlider height={26} value={opacity} on:input={(e) => SetOpacity(e.detail)} /></div>
 
 	<div class="at" style="left: 331px; top: 455px; transform: translate(-50%, -50%)"><GDText font="gold" text="Fade Time:" size={32} /></div>
-	<input class="box at" style="left: 530px; top: 451px; width: 150px; height: 55px; font-size: 28px" type="number" step="0.05" min="0" max="60" value={FadeTime.toFixed(2)} on:change={(e) => SetFade(+e.currentTarget.value)} />
+	<input class="box at" style="left: 530px; top: 451px; width: 150px; height: 55px; font-size: 28px" type="text" inputmode="decimal" value={FadeTime.toFixed(2)} on:change={(e) => SetFade(parseFloat(e.currentTarget.value.replace(",", ".")) || 0)} />
 	<div class="at" style="left: 439px; top: 509px; width: 340px; transform: translate(-50%, -50%)"><GDSlider height={26} value={Math.min(FadeTime, 20) / 20} on:input={(e) => SetFade(Math.round(e.detail * 400) / 20)} /></div>
 
 	<div class="at" style="left: 18px; top: 453px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.CopyColour} label={"Copy Color"} size={22} on:toggle={(e) => SetFlag("CopyColour", e.detail ? 1 : 0)} /></div>

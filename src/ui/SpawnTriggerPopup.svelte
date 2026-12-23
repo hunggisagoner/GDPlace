@@ -46,10 +46,10 @@
 	<div class="at" style="left: 420px; top: 190px"><GDGroupId value={mode} on:change={(e) => SetGroup(e.detail)} /></div>
 
 	<div class="at left chat" style="left: 50px; top: 360px; transform: translateY(-50%)">Delay:</div>
-	<input class="num at" style="left: 200px; top: 360px; transform: translate(-50%, -50%)" type="number" step="0.01" value={Values[0]} on:change={(e) => Save(0, Clamp(+e.currentTarget.value, 0, 9999))} />
+	<input class="num at" style="left: 200px; top: 360px; transform: translate(-50%, -50%)" type="text" inputmode="decimal" value={Values[0]} on:change={(e) => Save(0, Clamp(parseFloat(e.currentTarget.value.replace(",", ".")) || 0, 0, 9999))} />
 	<div class="slide at" style="left: 350px; top: 360px; transform: translate(-50%, -50%)"><GDSlider height={26} value={Clamp(Values[0], 0, 10) / 10} on:input={(e) => Save(0, Math.round(e.detail * 1000) / 100)} /></div>
 	<div class="at left chat" style="left: 470px; top: 360px; transform: translateY(-50%)">+-</div>
-	<input class="num at" style="left: 570px; top: 360px; transform: translate(-50%, -50%)" type="number" step="0.01" value={Values[1]} on:change={(e) => Save(1, Clamp(+e.currentTarget.value, 0, 9999))} />
+	<input class="num at" style="left: 570px; top: 360px; transform: translate(-50%, -50%)" type="text" inputmode="decimal" value={Values[1]} on:change={(e) => Save(1, Clamp(parseFloat(e.currentTarget.value.replace(",", ".")) || 0, 0, 9999))} />
 	<div class="slide at" style="left: 720px; top: 360px; transform: translate(-50%, -50%)"><GDSlider height={26} value={Clamp(Values[1], 0, 10) / 10} on:input={(e) => Save(1, Math.round(e.detail * 1000) / 100)} /></div>
 
 	<div class="at left" style="left: 560px; top: 100px"><GDCheckRow label={"Preview\nDisable"} checked={Flag(1)} on:toggle={() => ToggleFlag(1)} /></div>
