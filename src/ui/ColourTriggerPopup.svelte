@@ -76,12 +76,12 @@
 		blending = Next
 		dispatch("style", { opacity, blending })
 	}
-	const SPECIAL_HELP = [[{ text: "Select a special colour channel as the target colour ID." }]]
+	const SPECIAL_HELP = [[{ text: "Select a special color channel as the target color ID." }]]
 	const LABELS = ["R", "G", "B"]
 	const HELP = [
-		[{ text: "Change the attributes of a colour." }],
-		[{ text: "Pick the colour with " }, { text: "R G B", color: "#ffff00" }, { text: " or " }, { text: "HEX", color: "#ffff00" }, { text: "." }],
-		[{ text: "Fade Time", color: "#40ff40" }, { text: " is how long the colour takes to change." }],
+		[{ text: "Change the attributes of a " }, { text: "color channel", color: "#40ff40" }, { text: ". Each color channel is separated by a " }, { text: "Color ID", color: "#ffff00" }, { text: ", which goes up to 999." }],
+		[{ text: "This color channel can then be set in specific objects." }],
+		[{ text: "Copy Color", color: "#40c8ff" }, { text: " inherits color from another channel." }],
 	]
 </script>
 
