@@ -82,6 +82,7 @@
 		position: absolute;
 		left: 50%;
 		top: 40px;
+		width: max-content;
 		white-space: nowrap;
 		transform: translate(-50%, -50%);
 	}

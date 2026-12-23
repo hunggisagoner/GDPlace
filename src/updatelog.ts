@@ -16,6 +16,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
         changes: [
             "Triggers always show their target group number right on the trigger, even when it is 0. Colour triggers show their Color ID there, or the name (BG, G1, MG and so on) for special colours.",
             "The Colour trigger window now has Opacity, Blending and an OK button, and Special Color Select has the same channels as the game (including MG2). It also has Copy, Paste and Default buttons, and the Copy Color, Player Color 1, Player Color 2, Touch Trigger and Spawn Trigger boxes. Player Color 1 and 2 now work in playtest.",
+            "The Colour trigger window and Special Color Select now follow the layout and lettering of the game.",
         ],
     },
     {

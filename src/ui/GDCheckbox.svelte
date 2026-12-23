@@ -4,6 +4,7 @@
     export let checked = false
     export let label = ""
     export let size = 22
+    export let labelFont: "chat" | "white" = "chat"
     const dispatch = createEventDispatcher()
 </script>
 
@@ -21,7 +22,7 @@
         src={checked ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"}
     />
     {#if label}
-        <GDText font="chat" text={label} {size} maxWidth={420} />
+        <GDText font={labelFont} text={label} {size} maxWidth={420} />
     {/if}
 </button>
 

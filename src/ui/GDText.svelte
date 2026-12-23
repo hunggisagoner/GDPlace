@@ -2,7 +2,7 @@
     // gold = title text: Pusab with a yellow -> orange gradient and a black outline
     // chat = regular text: chatFont.otf
     export let text = ""
-    export let font: "gold" | "chat" = "chat"
+    export let font: "gold" | "white" | "chat" = "chat"
     export let size = 22 // roughly the line height, px
     export let maxWidth: number | null = null
     export let color: string | null = null // only applies to chat
@@ -14,9 +14,10 @@
     $: width = maxWidth && align !== "left" ? cap : "fit-content"
 </script>
 
-{#if font === "gold"}
+{#if font === "gold" || font === "white"}
     <span
         class="gdtext gold"
+        class:plain={font === "white"}
         data-text={str}
         style:font-size="{size * 0.8}px"
         style:width
@@ -80,6 +81,11 @@
         color: transparent;
         -webkit-box-decoration-break: clone;
         box-decoration-break: clone;
+    }
+
+    .plain .fill {
+        background-image: none;
+        background-color: #fff;
     }
 
     /* ---------- chat ---------- */
