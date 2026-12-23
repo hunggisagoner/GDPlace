@@ -15,7 +15,7 @@ import {
     getUsernameColors,
     getUsernameBadge,
 } from "../backend/database"
-import { TRIGGER_NAMES } from "./triggerNames"
+import { TRIGGER_NAMES, TriggerLabelText } from "./triggerNames"
 import { clamp, wrap } from "../utils/math"
 
 import { MAX_ZOOM, MIN_ZOOM, toastErrorTheme, toastSuccessTheme } from "../const"
@@ -1398,8 +1398,8 @@ export class ObjectNode extends PIXI.Container {
     syncGroupLabel() {
         const o = this.obj
         let Label = this.getChildByName("grouplabel") as PIXI.Text | null
-        const TargetGroup = o && TRIGGER_NAMES[o.id] && o.id !== 914 ? o.startMode : 0
-        if (!TargetGroup) {
+        const LabelContent = o && TRIGGER_NAMES[o.id] && o.id !== 914 ? TriggerLabelText(o.id, o.startMode, o.trig) : ""
+        if (!LabelContent) {
             if (Label) Label.visible = false
             return
         }
@@ -1411,8 +1411,7 @@ export class ObjectNode extends PIXI.Container {
             Label.position.set(0, 0)
             this.addChild(Label)
         }
-        const Content = String(TargetGroup)
-        if (Label.text !== Content) Label.text = Content
+        if (Label.text !== LabelContent) Label.text = LabelContent
         Label.visible = true
     }
 

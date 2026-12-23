@@ -3212,7 +3212,10 @@
                 speed={TriggerTarget.startSpeed}
                 trig={TriggerTarget.trig}
                 hex={TriggerTarget.mainColor.hex}
+                opacity={TriggerTarget.mainColor.opacity || 1}
+                blending={TriggerTarget.mainColor.blending}
                 on:colour={(e) => applyColorEdit((o) => { o.mainColor.hex = e.detail })}
+                on:style={(e) => applyColorEdit((o) => { o.mainColor.opacity = e.detail.opacity; o.mainColor.blending = e.detail.blending })}
                 on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />

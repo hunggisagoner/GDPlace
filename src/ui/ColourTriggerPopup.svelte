@@ -5,34 +5,26 @@
 	import GDSlider from "./GDSlider.svelte"
 	import GDButton from "./GDButton.svelte"
 	import ColourWheel from "./ColourWheel.svelte"
+	import GDCheckbox from "./GDCheckbox.svelte"
+	import { SPECIAL_COLOUR_CHANNELS, ColourTriggerChannel } from "../editor/triggerNames"
 
 	export let id = 899
 	export let mode = 0
 	export let speed = 0
 	export let trig = ""
 	export let hex = "ffffff"
+	export let opacity = 1
+	export let blending = false
 	const OriginalHex = hex
 
 	const FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
-	const dispatch = createEventDispatcher<{ change: { mode: number; speed: number; trig: string }; colour: string; close: void }>()
+	const dispatch = createEventDispatcher<{ change: { mode: number; speed: number; trig: string }; colour: string; style: { opacity: number; blending: boolean }; close: void }>()
 
 	$: Channels = [0, 2, 4].map((Offset) => parseInt(hex.slice(Offset, Offset + 2), 16) || 0)
-	const DefaultChannels: Record<number, number> = { 29: 1000, 30: 1001, 900: 1009 }
-	const SPECIAL_CHANNELS = [
-		{ label: "BG", id: 1000 },
-		{ label: "G1", id: 1001 },
-		{ label: "G2", id: 1009 },
-		{ label: "Line", id: 1002 },
-		{ label: "3DL", id: 1003 },
-		{ label: "Obj", id: 1004 },
-		{ label: "MG", id: 1013 },
-	]
+	const SPECIAL_CHANNELS = SPECIAL_COLOUR_CHANNELS
 	let SpecialOpen = false
 	$: FadeTime = trig ? parseFloat(trig.split(",")[0]) || 0 : FADES[speed % 10]
-	$: Channel = (() => {
-		const Parsed = parseInt(trig.split(",")[1])
-		return Parsed > 0 ? Parsed : (DefaultChannels[id] ?? (mode ? 1001 : 1000))
-	})()
+	$: Channel = ColourTriggerChannel(id, mode, trig)
 	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
 	const SetChannel2 = (Raw: number) => {
 		const Next = Math.max(1, Math.min(9999, Math.floor(Raw) || 1))
@@ -57,6 +49,15 @@
 		mode = Target
 		dispatch("change", { mode, speed, trig })
 	}
+	const SetOpacity = (Raw: number) => {
+		opacity = Math.max(0, Math.min(1, Math.round(Raw * 100) / 100))
+		dispatch("style", { opacity, blending })
+	}
+	const SetBlending = (Next: boolean) => {
+		blending = Next
+		dispatch("style", { opacity, blending })
+	}
+	const SPECIAL_HELP = [[{ text: "Select a special colour channel as the target colour ID." }]]
 	const LABELS = ["R", "G", "B"]
 	const HELP = [
 		[{ text: "Change the attributes of a colour." }],
@@ -87,16 +88,20 @@
 		</div>
 	{/if}
 	{#if SpecialOpen}
-		<div class="special">
-			<GDText font="gold" text="Special Color Select" size={34} />
-			<div class="choices wrap">
-				{#each SPECIAL_CHANNELS as Entry}
-					<GDButton color={Channel === Entry.id ? "green" : "purple"} label={Entry.label} textSize={24} on:click={() => { SetChannel2(Entry.id); SpecialOpen = false }} />
-				{/each}
-			</div>
-			<GDButton color="green" label="OK" on:click={() => (SpecialOpen = false)} />
-		</div>
+		<GDDialog title="Special Color Select" width={700} height={420} helpLines={SPECIAL_HELP} on:close={() => (SpecialOpen = false)}>
+			{#each SPECIAL_CHANNELS as Entry, Index}
+				<div class="at" style="left: {110 + (Index % 4) * 160}px; top: {120 + Math.floor(Index / 4) * 110}px; transform: translate(-50%, -50%)">
+					<GDButton color={Channel === Entry.id ? "green" : "purple"} label={Entry.label.toUpperCase()} textSize={24} on:click={() => SetChannel2(Entry.id)} />
+				</div>
+			{/each}
+			<div class="at" style="left: 350px; top: 330px; transform: translate(-50%, -50%)"><GDButton color="green" label="OK" on:click={() => (SpecialOpen = false)} /></div>
+		</GDDialog>
 	{/if}
+
+	<div class="at" style="left: 770px; top: 335px; transform: translate(-50%, -50%)"><GDText font="gold" text={"Opacity: " + opacity.toFixed(2)} size={30} /></div>
+	<div class="at" style="left: 770px; top: 380px; width: 300px; transform: translate(-50%, -50%)"><GDSlider height={26} value={opacity} on:input={(e) => SetOpacity(e.detail)} /></div>
+	<div class="at" style="left: 50px; top: 470px; transform: translate(0, -50%)"><GDCheckbox checked={blending} label="Blending" size={26} on:toggle={(e) => SetBlending(e.detail)} /></div>
+	<div class="at" style="left: 460px; top: 570px; transform: translate(-50%, -50%)"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 
 	<div class="at" style="left: 390px; top: 450px; transform: translate(-50%, -50%)"><GDText font="gold" text="Fade Time:" size={32} /></div>
 	<input class="box at" style="left: 560px; top: 450px; width: 110px; height: 55px; font-size: 28px" type="number" step="0.05" min="0" max="60" value={FadeTime} on:change={(e) => SetFade(+e.currentTarget.value)} />
