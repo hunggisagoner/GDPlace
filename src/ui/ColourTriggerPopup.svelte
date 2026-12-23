@@ -47,6 +47,10 @@
 	const DefaultHex = () => "ffffff"
 	$: CopyLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Flags.CopyId)?.label ?? String(Flags.CopyId)
 	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
+	const SteppedChannel = (Current: number, Direction: number) => {
+		const Base = Current > 999 ? (Direction < 0 ? 1000 : 0) : Current
+		return Math.max(1, Math.min(999, Base + Direction))
+	}
 	const SetChannel2 = (Raw: number) => {
 		const Next = Math.max(1, Math.min(9999, Math.floor(Raw) || 1))
 		trig = BuildTrig(FadeTime, Next, Flags)
@@ -115,9 +119,9 @@
 		<button class:wiggle_button={true} class="at plus" style="left: 870px; top: 70px" aria-label="Special colours" on:click={() => (CopySpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 		<div class="at" style="left: 766px; top: 126px; transform: translate(-50%, -50%); width: max-content"><GDText font="gold" text="Channel ID" size={32} /></div>
 		<div class="at stepper" style="left: 768px; top: 186px; transform: translate(-50%, -50%)">
-			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetFlag("CopyId", Math.max(1, Flags.CopyId - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetFlag("CopyId", SteppedChannel(Flags.CopyId, -1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 			<input class="idbox" type="text" value={CopyLabel} on:change={(e) => SetFlag("CopyId", Math.max(1, Math.min(9999, parseInt(e.currentTarget.value) || Flags.CopyId)))} />
-			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetFlag("CopyId", Math.min(9999, Flags.CopyId + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetFlag("CopyId", SteppedChannel(Flags.CopyId, 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 		</div>
 		<div class="at" style="left: 666px; top: 272px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!(Flags.Bits & 2)} label="Copy Opacity" size={22} on:toggle={() => ToggleBit(2)} /></div>
 	{:else}
@@ -137,16 +141,16 @@
 		<div class="at" style="left: 764px; top: 437px; transform: translate(-50%, -50%)"><GDText font="gold" text="Color ID" size={32} /></div>
 		<button class:wiggle_button={true} class="at plus" style="left: 879px; top: 437px" aria-label="Special colours" on:click={() => (SpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 		<div class="at stepper" style="left: 768px; top: 498px; transform: translate(-50%, -50%)">
-			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetChannel2(Channel - 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetChannel2(SteppedChannel(Channel, -1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 			<input class="idbox" type="text" value={ChannelLabel} on:change={(e) => SetChannel2(parseInt(e.currentTarget.value) || Channel)} />
-			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetChannel2(Channel + 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetChannel2(SteppedChannel(Channel, 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 		</div>
 	{/if}
 	{#if SpecialOpen}
 		<GDDialog title="Special Color Select" width={720} height={460} helpLines={SPECIAL_HELP} infoAt="right" on:close={() => (SpecialOpen = false)}>
 			{#each SPECIAL_CHANNELS as Entry, Index}
 				<div class="at" style="left: {148 + (Index % 4) * 141}px; top: {149 + Math.floor(Index / 4) * 97}px; transform: translate(-50%, -50%)">
-					<GDButton color={Channel === Entry.id ? "green" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetChannel2(Entry.id)} />
+					<GDButton color={Channel === Entry.id ? "blue" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetChannel2(Entry.id)} />
 				</div>
 			{/each}
 		</GDDialog>
@@ -156,7 +160,7 @@
 		<GDDialog title="Special Color Select" width={720} height={460} helpLines={SPECIAL_HELP} infoAt="right" on:close={() => (CopySpecialOpen = false)}>
 			{#each SPECIAL_CHANNELS as Entry, Index}
 				<div class="at" style="left: {148 + (Index % 4) * 141}px; top: {149 + Math.floor(Index / 4) * 97}px; transform: translate(-50%, -50%)">
-					<GDButton color={Flags.CopyId === Entry.id ? "green" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetFlag("CopyId", Entry.id)} />
+					<GDButton color={Flags.CopyId === Entry.id ? "blue" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetFlag("CopyId", Entry.id)} />
 				</div>
 			{/each}
 		</GDDialog>

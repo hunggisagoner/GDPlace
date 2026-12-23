@@ -347,7 +347,7 @@
                                     type="button"
                                     role="tab"
                                     aria-selected={tab === t.id}
-                                    class="gd_tabbtn"
+                                    class="gd_tabbtn wiggle_button"
                                     class:active={tab === t.id}
                                     on:click={() => (tab = t.id)}>{t.label}</button
                                 >
@@ -1091,7 +1091,6 @@
         border: var(--bw) solid transparent;
         border-image: url(/ui/panel/GJ_button_05.png) 24 fill / var(--bw) stretch;
         cursor: pointer;
-        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
     }
     .gd_tabbtn.active {
         border-image-source: url(/ui/panel/GJ_button_02.png);

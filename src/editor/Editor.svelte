@@ -5028,9 +5028,6 @@
         65% { transform: scale(1.15); opacity: 1; }
         100% { transform: scale(1); }
     }
-    .zoom_btn, .tool_btn, .gd_tab {
-        transition: transform 0.12s ease-out, filter 0.12s;
-    }
     @keyframes ui_from_top { from { transform: translateY(calc(-150 * var(--u))) scale(1.25); opacity: 0; } }
     @keyframes ui_from_left { from { transform: translateX(calc(-150 * var(--u))) scale(1.25); opacity: 0; } }
     @keyframes ui_from_right { from { transform: translateX(calc(150 * var(--u))) scale(1.25); opacity: 0; } }
@@ -5393,8 +5390,10 @@
         border: 0;
         opacity: 0.9;
         animation: ui_from_left 1s cubic-bezier(0.19, 1, 0.22, 1) 0.1s backwards;
-        transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1);
+        transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1), scale 0.4s var(--bounce-out), filter 0.14s ease-out;
     }
+    .fs_btn:enabled:hover { transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1), scale 0.2s var(--bounce-out), filter 0.14s ease-out; }
+    .fs_btn:enabled:active { transition: left 0.9s cubic-bezier(0.19, 1, 0.22, 1), top 0.9s cubic-bezier(0.19, 1, 0.22, 1), scale 0.3s var(--bounce-out), filter 0.14s ease-out; }
     .fs_btn.guest { left: calc(16 * var(--u)); top: calc(274 * var(--u)); }
     .fs_btn img { width: 100%; height: 100%; object-fit: contain; }
     @media (pointer: coarse) {
@@ -5442,7 +5441,6 @@
     .ge_arrow {
         position: absolute; width: calc(66 * var(--u)); height: calc(66 * var(--u)); padding: 0; border: 0; cursor: pointer;
         background: url(/gd/editor/edit/GJ_arrow_01_001.png) center / auto 82% no-repeat; rotate: var(--rot, 0deg);
-        transition: transform 0.1s;
     }
         .ge_arrow.up { --rot: 90deg; left: calc(67 * var(--u)); top: 0; }
     .ge_arrow.down { --rot: -90deg; left: calc(67 * var(--u)); bottom: 0; }
