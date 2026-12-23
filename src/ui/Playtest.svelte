@@ -115,12 +115,12 @@
 		on:contextmenu|preventDefault
 	>
 		{#if touch && state === "running"}
-			<button class="move left_move" aria-label="Move left" in:PopIn out:PopOut
+			<button class:wiggle_button={true} class="move left_move" aria-label="Move left" in:PopIn out:PopOut
 				on:pointerdown|preventDefault={hold("left", true)} on:pointerup={hold("left", false)}
 				on:pointercancel={hold("left", false)} on:pointerleave={hold("left", false)}>
 				<img draggable="false" src="/ui/pbtn_move.png" alt="" />
 			</button>
-			<button class="move right_move" aria-label="Move right" in:PopIn={{ delay: 60 }} out:PopOut
+			<button class:wiggle_button={true} class="move right_move" aria-label="Move right" in:PopIn={{ delay: 60 }} out:PopOut
 				on:pointerdown|preventDefault={hold("right", true)} on:pointerup={hold("right", false)}
 				on:pointercancel={hold("right", false)} on:pointerleave={hold("right", false)}>
 				<img draggable="false" src="/ui/pbtn_move.png" alt="" />

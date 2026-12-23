@@ -39,9 +39,9 @@
 			<div class="board" style:width="{width}px" style:height="{height}px">
 				<div class="title">
 					<GDText font="gold" text={title} size={44} />
-					{#if infoAt === "title"}<button class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+					{#if infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				</div>
-				{#if infoAt !== "title"}<button class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+				{#if infoAt !== "title"}<button class:wiggle_button={true} class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				<slot />
 				<div class="ok"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 			</div>

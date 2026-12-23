@@ -2501,7 +2501,7 @@
     {/if}
 
     {#if $appReady && canFullscreen && !settings.hideMenu.enabled}
-        <button class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
+        <button class:wiggle_button={true} class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
     {/if}
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
@@ -2583,7 +2583,7 @@
     {/if}
 
     {#if $canEdit && colorPanel !== "off" && (selId !== 0 || multiCount > 0 || colorObj)}
-        <button class="cp_close invis_button" aria-label="Close" on:click={() => (colorPanel = "off")}><img draggable="false" src="/ui/Close.png" alt="" /></button>
+        <button class:wiggle_button={true} class="cp_close invis_button" aria-label="Close" on:click={() => (colorPanel = "off")}><img draggable="false" src="/ui/Close.png" alt="" /></button>
         {#if colorPanel === "col"}
             <div class="cp_label">{currentChannel === ColorChannel.Main ? "OBJ" : "DET"}</div>
             <div class="cp_panel cp_col" class:cp_off={!colorTintable}>
@@ -2592,7 +2592,7 @@
                     <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wS) * 100}%" /></div>
                     <div class="cp_bar" style="background: linear-gradient(to bottom, #fff, #000)" use:track={(_x, y) => { wV = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wV) * 100}%" /></div>
                     <div class="cp_bar" style="background: linear-gradient(to bottom, #{curHex}, #{curHex}00)" use:track={(_x, y) => setOpacityPct(y)}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - curOpacity) * 100}%" /></div>
-                    <button class="cp_swatch invis_button" aria-label="Switch Main / Detail" style="background: #{curHex}" on:click={() => (currentChannel = currentChannel === ColorChannel.Main ? ColorChannel.Detail : ColorChannel.Main)}></button>
+                    <button class:wiggle_button={true} class="cp_swatch invis_button" aria-label="Switch Main / Detail" style="background: #{curHex}" on:click={() => (currentChannel = currentChannel === ColorChannel.Main ? ColorChannel.Detail : ColorChannel.Main)}></button>
                 {/if}
             </div>
         {:else}
@@ -2603,7 +2603,7 @@
                 <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
                 <div class="cp_hrow">Brightness: <GDNumberField Value={hV} Prefix="x" on:commit={(Event_) => { hV = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
                 <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
-                <button class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
+                <button class:wiggle_button={true} class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
             </div>
         {/if}
     {/if}
@@ -2616,10 +2616,10 @@
                 <div class="edit_modal_tabs">
                     {#each EDIT_BUTTONS as editTab, i}
                         {#if i !== EditTab.Transform && i !== EditTab.Colors}
-                            <button class="em_tab invis_button" class:active={currentEditTab === i} on:click={() => (currentEditTab = i)}>{editTab.tabName}</button>
+                            <button class:wiggle_button={true} class="em_tab invis_button" class:active={currentEditTab === i} on:click={() => (currentEditTab = i)}>{editTab.tabName}</button>
                         {/if}
                     {/each}
-                    <button class="em_tab invis_button em_close" aria-label="Close" on:click={() => (editPanelOpen = false)}>✕</button>
+                    <button class:wiggle_button={true} class="em_tab invis_button em_close" aria-label="Close" on:click={() => (editPanelOpen = false)}>✕</button>
                 </div>
                 <div class="edit_modal_body">
                     <div class="objects_grid">
@@ -2969,7 +2969,7 @@
                         style="--tab-n: {tabList.length}"
                     >
                         {#each tabList as objectTab}
-                            <button
+                            <button class:wiggle_button={true}
                                 class="obj_tab_button tab_button invis_button {currentObjectTab == objectTab ? 'active' : ''}"
                                 aria-label={TAB_BY_KEY[objectTab]?.name ?? objectTab}
                                 title={TAB_BY_KEY[objectTab]?.name ?? objectTab}
@@ -3075,11 +3075,11 @@
                                 <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
                                 <div class="gd_edit" class:no_obj={!ToolActive}>
                                     <div class="ge_move">
-                                        <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
-                                        <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
+                                        <button class:wiggle_button={true} class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
+                                        <button class:wiggle_button={true} class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
                                         <div class="ge_step" class:pink={moveIndex === 2} title="Move step, in blocks">{MOVE_STEPS[moveIndex].label ?? stepLabel(moveStep)}</div>
-                                        <button class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
-                                        <button class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
+                                        <button class:wiggle_button={true} class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
+                                        <button class:wiggle_button={true} class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
                                     </div>
                                     <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_steps">

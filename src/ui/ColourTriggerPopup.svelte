@@ -103,7 +103,7 @@
 	{#if Flags.CopyColour}
 		<div class="hsvpanel at"></div>
 		<div class="at" style="left: 305px; top: 100px; transform: translate(-50%, -50%); width: max-content"><GDText font="gold" text={"Hue: " + Math.round(Flags.Hue)} size={28} /></div>
-		<button class="at plus" style="left: 512px; top: 102px" aria-label="Reset HSV" on:click={ResetHsv}><img src="/gd/editor/btn/GJ_trashBtn_001.png" alt="" /></button>
+		<button class:wiggle_button={true} class="at plus" style="left: 512px; top: 102px" aria-label="Reset HSV" on:click={ResetHsv}><img src="/gd/editor/btn/GJ_trashBtn_001.png" alt="" /></button>
 		<div class="at" style="left: 305px; top: 143px; width: 363px; transform: translate(-50%, -50%)"><GDSlider height={26} value={(Flags.Hue + 180) / 360} on:input={(e) => SetFlag("Hue", Math.round(e.detail * 360) - 180)} /></div>
 		<div class="at" style="left: 119px; top: 188px; transform: translate(0, -50%)"><GDCheckbox checked={!!(Flags.Bits & 4)} on:toggle={() => ToggleBit(4)} /></div>
 		<div class="at" style="left: 177px; top: 188px; transform: translate(0, -50%); width: max-content"><GDText font="gold" text={"Saturation: x" + Flags.Saturation.toFixed(2)} size={28} /></div>
@@ -112,12 +112,12 @@
 		<div class="at" style="left: 177px; top: 276px; transform: translate(0, -50%); width: max-content"><GDText font="gold" text={"Brightness: x" + Flags.Brightness.toFixed(2)} size={28} /></div>
 		<div class="at" style="left: 305px; top: 320px; width: 363px; transform: translate(-50%, -50%)"><GDSlider height={26} value={Math.min(1, Flags.Brightness / 2)} on:input={(e) => SetFlag("Brightness", Math.round(e.detail * 200) / 100)} /></div>
 		<div class="at" style="left: 666px; top: 65px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!(Flags.Bits & 1)} label={"Legacy\nHSV"} size={22} on:toggle={() => ToggleBit(1)} /></div>
-		<button class="at plus" style="left: 870px; top: 70px" aria-label="Special colours" on:click={() => (CopySpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
+		<button class:wiggle_button={true} class="at plus" style="left: 870px; top: 70px" aria-label="Special colours" on:click={() => (CopySpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 		<div class="at" style="left: 766px; top: 126px; transform: translate(-50%, -50%); width: max-content"><GDText font="gold" text="Channel ID" size={32} /></div>
 		<div class="at stepper" style="left: 768px; top: 186px; transform: translate(-50%, -50%)">
-			<button aria-label="Previous" on:click={() => SetFlag("CopyId", Math.max(1, Flags.CopyId - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetFlag("CopyId", Math.max(1, Flags.CopyId - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 			<input class="idbox" type="text" value={CopyLabel} on:change={(e) => SetFlag("CopyId", Math.max(1, Math.min(9999, parseInt(e.currentTarget.value) || Flags.CopyId)))} />
-			<button class="flip" aria-label="Next" on:click={() => SetFlag("CopyId", Math.min(9999, Flags.CopyId + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetFlag("CopyId", Math.min(9999, Flags.CopyId + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 		</div>
 		<div class="at" style="left: 666px; top: 272px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!(Flags.Bits & 2)} label="Copy Opacity" size={22} on:toggle={() => ToggleBit(2)} /></div>
 	{:else}
@@ -135,11 +135,11 @@
 
 	{#if id !== 29 && id !== 30}
 		<div class="at" style="left: 764px; top: 437px; transform: translate(-50%, -50%)"><GDText font="gold" text="Color ID" size={32} /></div>
-		<button class="at plus" style="left: 879px; top: 437px" aria-label="Special colours" on:click={() => (SpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
+		<button class:wiggle_button={true} class="at plus" style="left: 879px; top: 437px" aria-label="Special colours" on:click={() => (SpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 		<div class="at stepper" style="left: 768px; top: 498px; transform: translate(-50%, -50%)">
-			<button aria-label="Previous" on:click={() => SetChannel2(Channel - 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetChannel2(Channel - 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 			<input class="idbox" type="text" value={ChannelLabel} on:change={(e) => SetChannel2(parseInt(e.currentTarget.value) || Channel)} />
-			<button class="flip" aria-label="Next" on:click={() => SetChannel2(Channel + 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetChannel2(Channel + 1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 		</div>
 	{/if}
 	{#if SpecialOpen}

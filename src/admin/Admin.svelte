@@ -343,7 +343,7 @@
                     <div class="admin_panel">
                         <div class="gd_tabs" role="tablist">
                             {#each TABS as t}
-                                <button
+                                <button class:wiggle_button={true}
                                     type="button"
                                     role="tab"
                                     aria-selected={tab === t.id}
@@ -642,7 +642,7 @@
                             <GDText font="chat" text="Badge next to the name (the green one is the player's current badge)" size={22} />
                             <div class="badge_row">
                                 {#each BADGES as bd}
-                                    <button
+                                    <button class:wiggle_button={true}
                                         type="button"
                                         class="gd_tabbtn badge_btn"
                                         class:active={targetBadge === bd.n}
@@ -735,7 +735,7 @@
                                     </div>
                                     <div class="btns small">
                                         {#each [0, 45, 90, 135, 180, 225, 270, 315] as a}
-                                            <button type="button" class="chip" class:on={Math.round(style.a) % 360 === a} on:click={() => (style.a = a)}>{a}°</button>
+                                            <button class:wiggle_button={true} type="button" class="chip" class:on={Math.round(style.a) % 360 === a} on:click={() => (style.a = a)}>{a}°</button>
                                         {/each}
                                     </div>
                                 </label>
@@ -799,7 +799,7 @@
                                         <input class="gd_input num" type="number" min="0" max="100" step="0.5" bind:value={stop.p} on:change={() => (stop.p = clamp(stop.p, 0, 100))} />
                                         <span class="pct">%</span>
                                     {/if}
-                                    <button type="button" class="chip" disabled={style.st.length <= 1} aria-label="Remove colour" on:click={() => removeStop(i)}>✕</button>
+                                    <button class:wiggle_button={true} type="button" class="chip" disabled={style.st.length <= 1} aria-label="Remove colour" on:click={() => removeStop(i)}>✕</button>
                                 </div>
                             {/each}
                         </div>

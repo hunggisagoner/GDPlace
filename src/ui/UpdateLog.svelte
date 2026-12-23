@@ -77,15 +77,15 @@
                     <div class="title"><GDText font="gold" text="News" size={Math.round(19.5 * U)} /></div>
                     <div class="pager"><GDText font="gold" text={`${page + 1} of ${UPDATE_LOG.length}`} size={Math.round(10.5 * U)} /></div>
 
-                    <button class="close_x invis_button" aria-label="Close" on:click={closeLog}>
+                    <button class:wiggle_button={true} class="close_x invis_button" aria-label="Close" on:click={closeLog}>
                         <img draggable="false" src="/ui/panel/GJ_closeBtn_001.png" alt="" />
                     </button>
 
                     {#if UPDATE_LOG.length > 1}
-                        <button class="arrow prev invis_button" aria-label="Newer" on:click={() => turnPage(-1)}>
+                        <button class:wiggle_button={true} class="arrow prev invis_button" aria-label="Newer" on:click={() => turnPage(-1)}>
                             <img draggable="false" src="/ui/panel/GJ_arrow_01_001.png" alt="" />
                         </button>
-                        <button class="arrow next invis_button" aria-label="Older" on:click={() => turnPage(1)}>
+                        <button class:wiggle_button={true} class="arrow next invis_button" aria-label="Older" on:click={() => turnPage(1)}>
                             <img draggable="false" src="/ui/panel/GJ_arrow_01_001.png" alt="" />
                         </button>
                     {/if}

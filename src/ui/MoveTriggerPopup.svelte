@@ -73,25 +73,25 @@
 				<div class="slide at" style="left: 760px; top: 130px"><GDSlider height={26} value={(Clamp(Values[1], -100, 100) + 100) / 200} on:input={(e) => Save(1, Math.round(e.detail * 200 - 100))} /></div>
 
 				<div class="at" style="left: 320px; top: 215px"><GDText font="gold" text="Lock X:" size={30} /></div>
-				<button class="check at" style="left: 160px; top: 270px" on:click={() => ToggleFlag(5, null, 1)}><img src={Values[5] === 1 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Player</span></button>
-				<button class="check at" style="left: 360px; top: 270px" on:click={() => ToggleFlag(5, null, 2)}><img src={Values[5] === 2 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Camera</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 160px; top: 270px" on:click={() => ToggleFlag(5, null, 1)}><img src={Values[5] === 1 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Player</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 360px; top: 270px" on:click={() => ToggleFlag(5, null, 2)}><img src={Values[5] === 2 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Camera</span></button>
 
 				<div class="at" style="left: 640px; top: 215px"><GDText font="gold" text="Lock Y:" size={30} /></div>
-				<button class="check at" style="left: 550px; top: 270px" on:click={() => ToggleFlag(6, null, 1)}><img src={Values[6] === 1 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Player</span></button>
-				<button class="check at" style="left: 730px; top: 270px" on:click={() => ToggleFlag(6, null, 2)}><img src={Values[6] === 2 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Camera</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 550px; top: 270px" on:click={() => ToggleFlag(6, null, 1)}><img src={Values[6] === 1 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Player</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 730px; top: 270px" on:click={() => ToggleFlag(6, null, 2)}><img src={Values[6] === 2 ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Camera</span></button>
 
 				<div class="at" style="left: 60px; top: 370px; transform: translateY(-50%)"><GDText font="chat" text="Move Time:" size={24} color="#fff" /></div>
 				<input class="num at" style="left: 335px; top: 370px" type="text" inputmode="decimal" value={Values[2]} on:change={(e) => Save(2, Clamp(parseFloat(e.currentTarget.value.replace(",", ".")) || 0, 0, 999))} />
 				<div class="slide wide at" style="left: 245px; top: 420px"><GDSlider height={26} value={Clamp(Values[2], 0, 10) / 10} on:input={(e) => Save(2, Math.round(e.detail * 100) / 10)} /></div>
 
-				<button class="check at" style="left: 60px; top: 530px" on:click={() => Save(3, Values[3] ? 0 : 1)}><img src={Values[3] ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Touch<br />Trigger</span></button>
-				<button class="check at" style="left: 60px; top: 600px" on:click={() => Save(4, Values[4] ? 0 : 1)}><img src={Values[4] ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Spawn<br />Trigger</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 60px; top: 530px" on:click={() => Save(3, Values[3] ? 0 : 1)}><img src={Values[3] ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Touch<br />Trigger</span></button>
+				<button class:wiggle_button={true} class="check at" style="left: 60px; top: 600px" on:click={() => Save(4, Values[4] ? 0 : 1)}><img src={Values[4] ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"} alt="" /><span>Spawn<br />Trigger</span></button>
 
 				<div class="at" style="left: 700px; top: 490px"><GDText font="gold" text="Target Group ID" size={30} /></div>
 				<div class="at stepper" style="left: 700px; top: 550px">
-					<button class="arrow" aria-label="Previous group" on:click={() => SetGroup(mode - 1)}></button>
+					<button class:wiggle_button={true} class="arrow" aria-label="Previous group" on:click={() => SetGroup(mode - 1)}></button>
 					<input class="num" type="number" min="0" max="999" value={mode} on:change={(e) => SetGroup(+e.currentTarget.value)} />
-					<button class="arrow flip" aria-label="Next group" on:click={() => SetGroup(mode + 1)}></button>
+					<button class:wiggle_button={true} class="arrow flip" aria-label="Next group" on:click={() => SetGroup(mode + 1)}></button>
 				</div>
 
 				<div class="at" style="left: 470px; top: 600px"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>

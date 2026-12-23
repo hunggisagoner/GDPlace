@@ -7,11 +7,11 @@
 </script>
 
 <div class="row">
-	<button class="arrow" aria-label="Previous" on:click={() => dispatch("change", Clamp(value - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => dispatch("change", Clamp(value - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 	<div class="field">
 		<input type="number" min="0" {max} {value} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value))} />
 	</div>
-	<button class="arrow flip" aria-label="Next" on:click={() => dispatch("change", Clamp(value + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => dispatch("change", Clamp(value + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 </div>
 
 <style>

@@ -52,7 +52,7 @@
                 <div class="gd_options">
                     <div class="gd_tabs">
                         {#each TABS as name}
-                            <button class="gd_tabbtn" class:active={tab === name} on:click={() => (tab = name)}>{name}</button>
+                            <button class:wiggle_button={true} class="gd_tabbtn" class:active={tab === name} on:click={() => (tab = name)}>{name}</button>
                         {/each}
                     </div>
 
@@ -69,10 +69,10 @@
                             <div class="gd_grid">
                                 {#each Object.keys(settings).filter((k) => settings[k].group === tab && !settings[k].inView) as key}
                                     <div class="gd_item">
-                                        <button class="gd_info" aria-label="Info" on:click={() => (infoText = settings[key].info ?? "")}>
+                                        <button class:wiggle_button={true} class="gd_info" aria-label="Info" on:click={() => (infoText = settings[key].info ?? "")}>
                                             <img draggable="false" alt="" src="/ui/panel/info.png" />
                                         </button>
-                                        <button
+                                        <button class:wiggle_button={true}
                                             class="gd_check"
                                             role="checkbox"
                                             aria-checked={$settings_writable[key].enabled}

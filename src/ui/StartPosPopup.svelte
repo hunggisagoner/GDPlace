@@ -34,13 +34,13 @@
 		<GDText font="gold" text="Gamemode" size={34} />
 		<div class="row">
 			{#each MODE_SPRITES as Sprite, Index}
-				<button class="pick" aria-label={Sprite} on:click={() => Pick(Index, speed)}><img src="/gd/editor/btn/{Sprite}_{mode === Index ? 'on' : 'off'}_001.png" alt="" /></button>
+				<button class:wiggle_button={true} class="pick" aria-label={Sprite} on:click={() => Pick(Index, speed)}><img src="/gd/editor/btn/{Sprite}_{mode === Index ? 'on' : 'off'}_001.png" alt="" /></button>
 			{/each}
 		</div>
 		<GDText font="gold" text="Speed" size={34} />
 		<div class="row">
 			{#each SPEED_SPRITES as Sprite, Index}
-				<button class="pick speed" class:off={speed !== Index} aria-label={Sprite} on:click={() => Pick(mode, Index)}><img src="/gd/editor/btn/speed_{Sprite}_001.png" alt="" /></button>
+				<button class:wiggle_button={true} class="pick speed" class:off={speed !== Index} aria-label={Sprite} on:click={() => Pick(mode, Index)}><img src="/gd/editor/btn/speed_{Sprite}_001.png" alt="" /></button>
 			{/each}
 		</div>
 		<div class="flags">
