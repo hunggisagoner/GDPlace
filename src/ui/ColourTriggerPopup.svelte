@@ -110,15 +110,15 @@
 		<GDDialog title="Special Color Select" width={720} height={460} helpLines={SPECIAL_HELP} on:close={() => (SpecialOpen = false)}>
 			{#each SPECIAL_CHANNELS as Entry, Index}
 				<div class="at" style="left: {148 + (Index % 4) * 141}px; top: {149 + Math.floor(Index / 4) * 97}px; transform: translate(-50%, -50%)">
-					<GDButton color={Channel === Entry.id ? "green" : "grey"} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetChannel2(Entry.id)} />
+					<GDButton color={Channel === Entry.id ? "green" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetChannel2(Entry.id)} />
 				</div>
 			{/each}
 		</GDDialog>
 	{/if}
 
-	<div class="at" style="left: 849px; top: 40px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Copy" textSize={26} on:click={CopyColour} /></div>
-	<div class="at" style="left: 849px; top: 121px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Paste" textSize={26} on:click={PasteColour} /></div>
-	<div class="at" style="left: 849px; top: 204px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Default" textSize={22} on:click={() => dispatch("colour", DefaultHex())} /></div>
+	<div class="at" style="left: 849px; top: 40px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Copy" textSize={26} on:click={CopyColour} /></div>
+	<div class="at" style="left: 849px; top: 121px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Paste" textSize={26} on:click={PasteColour} /></div>
+	<div class="at" style="left: 849px; top: 204px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Default" textSize={22} on:click={() => dispatch("colour", DefaultHex())} /></div>
 
 	<div class="at" style="left: 766px; top: 344px; width: max-content; transform: translate(-50%, -50%)"><GDText font="gold" text={"Opacity: " + opacity.toFixed(2)} size={30} /></div>
 	<div class="at" style="left: 766px; top: 382px; width: 247px; transform: translate(-50%, -50%)"><GDSlider height={26} value={opacity} on:input={(e) => SetOpacity(e.detail)} /></div>
@@ -157,6 +157,8 @@
 		font-family: Pusab, sans-serif;
 		font-size: 22px;
 		text-align: center;
+		line-height: 1.6;
+		padding: 0;
 	}
 	.plus,
 	.stepper button {
@@ -184,7 +186,7 @@
 		transform: scaleX(-1);
 	}
 	.idbox {
-		width: 92px;
+		width: 118px;
 		height: 60px;
 		box-sizing: border-box;
 		background: rgba(0, 0, 0, 0.43);
@@ -194,6 +196,8 @@
 		font-family: Pusab, sans-serif;
 		font-size: 26px;
 		text-align: center;
+		line-height: 1.6;
+		padding: 0;
 	}
 	.special {
 		position: absolute;

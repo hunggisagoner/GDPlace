@@ -11,6 +11,8 @@
     export let type: "button" | "submit" = "button"
     export let width: number | null = null
     export let textSize = 26
+    export let fixedWidth: number | null = null
+    export let fixedHeight: number | null = null
 
     $: k = color === "red" ? "red" : color === "green" ? "green" : "purple"
 </script>
@@ -21,6 +23,8 @@
     {disabled}
     class="gdbtn wiggle_button invis_button"
     data-ignored-width={width}
+    style:width={fixedWidth ? `${fixedWidth}px` : null}
+    style:--h={fixedHeight ? `${fixedHeight}px` : null}
     style:--l={`url(/ui/btn/${k}_l.png)`}
     style:--m={`url(/ui/btn/${k}_m.png)`}
     style:--r={`url(/ui/btn/${k}_r.png)`}
