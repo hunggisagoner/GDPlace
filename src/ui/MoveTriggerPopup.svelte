@@ -130,7 +130,7 @@
 	}
 	.at {
 		position: absolute;
-		transform: translateX(-50%);
+		translate: -50% 0;
 	}
 	.num {
 		width: 118px;
@@ -169,7 +169,7 @@
 		font-size: 22px;
 		text-align: left;
 		cursor: pointer;
-		transform: translateX(0);
+		translate: none;
 	}
 	.check img {
 		width: 46px;

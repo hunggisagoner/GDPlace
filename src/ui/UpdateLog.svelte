@@ -209,7 +209,7 @@
         left: calc(5 * var(--u));
         top: calc(6 * var(--u));
         width: calc(35 * var(--u));
-        transform: translate(-50%, -50%);
+        translate: -50% -50%;
     }
     .close_x img {
         display: block;
@@ -219,7 +219,7 @@
         position: absolute;
         top: 50%;
         width: calc(29 * var(--u));
-        transform: translateY(-50%);
+        translate: 0 -50%;
     }
     .arrow img {
         display: block;

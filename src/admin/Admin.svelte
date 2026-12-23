@@ -1093,10 +1093,6 @@
         cursor: pointer;
         transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
     }
-    .gd_tabbtn:active {
-        transform: scale(1.12);
-        transition: transform 0.1s ease-out;
-    }
     .gd_tabbtn.active {
         border-image-source: url(/ui/panel/GJ_button_02.png);
     }
@@ -1113,9 +1109,6 @@
     .chip.on {
         border-color: #9fe870;
         background: #9fe87033;
-    }
-    .chip:not(.tab):active {
-        transform: scale(0.95);
     }
     .chip:disabled {
         opacity: 0.35;

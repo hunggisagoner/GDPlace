@@ -234,7 +234,7 @@
 		border: 0;
 		background: none;
 		cursor: pointer;
-		transform: translate(-50%, -50%);
+		translate: -50% -50%;
 	}
 	.stepper {
 		display: flex;
@@ -242,7 +242,7 @@
 		gap: 10px;
 	}
 	.stepper button {
-		transform: none;
+		translate: none;
 	}
 	.plus img {
 		height: 46px;

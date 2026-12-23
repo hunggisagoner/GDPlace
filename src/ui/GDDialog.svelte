@@ -105,7 +105,7 @@
 		left: auto;
 		right: calc(100% + 18px);
 		top: 50%;
-		transform: translateY(-50%);
+		translate: 0 -50%;
 	}
 	.info.right {
 		left: auto;

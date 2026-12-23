@@ -4965,7 +4965,7 @@
         padding: 0;
         line-height: 0;
         cursor: pointer;
-        transform: translateY(-50%);
+        translate: 0 -50%;
         opacity: 0.85;
         filter: drop-shadow(0 2px 2px #0008);
     }
@@ -5044,9 +5044,8 @@
     .tool_col .tool_btn:nth-child(3n) { animation-delay: 0.08s; }
     .menu { animation: ui_from_bottom 1s cubic-bezier(0.19, 1, 0.22, 1) backwards; }
     @media (hover: hover) {
-        .zoom_btn:enabled:hover, .tool_btn:enabled:hover { transform: scale(1.12); filter: brightness(1.12); }
+        .zoom_btn:enabled:hover, .tool_btn:enabled:hover { filter: brightness(1.12); }
     }
-    .zoom_btn:enabled:active, .tool_btn:enabled:active { transform: scale(0.88); }
     @media (prefers-reduced-motion: reduce) {
         .zoom_btn, .tool_btn, .gd_tab, .menu { animation: none !important; }
     }
@@ -5445,7 +5444,6 @@
         background: url(/gd/editor/edit/GJ_arrow_01_001.png) center / auto 82% no-repeat; rotate: var(--rot, 0deg);
         transition: transform 0.1s;
     }
-    .ge_arrow:active { transform: scale(1.12); }
         .ge_arrow.up { --rot: 90deg; left: calc(67 * var(--u)); top: 0; }
     .ge_arrow.down { --rot: -90deg; left: calc(67 * var(--u)); bottom: 0; }
     .ge_arrow.left { --rot: 0deg; left: 0; top: calc(61 * var(--u)); }
