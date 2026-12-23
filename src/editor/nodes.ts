@@ -1408,7 +1408,7 @@ export class ObjectNode extends PIXI.Container {
             Label.name = "grouplabel"
             Label.anchor.set(0.5)
             Label.scale.set(0.2, -0.2)
-            Label.position.set(0, -24)
+            Label.position.set(0, 0)
             this.addChild(Label)
         }
         const Content = String(TargetGroup)
