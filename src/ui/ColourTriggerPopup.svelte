@@ -86,8 +86,8 @@
 </script>
 
 <GDDialog title="Select Color" width={920} height={620} helpLines={HELP} on:close>
-	<div class="swatch at" style="left: 47px; top: 45px; background: {'#' + hex}"></div>
-	<div class="swatch at" style="left: 47px; top: 92px; background: {'#' + OriginalHex}"></div>
+	<div class="swatch at" style="left: 47px; top: 100px; background: {'#' + hex}"></div>
+	<div class="swatch at" style="left: 95px; top: 100px; background: {'#' + OriginalHex}"></div>
 	<div class="at" style="left: 457px; top: 235px; transform: translate(-50%, -50%)"><ColourWheel {hex} on:colour={(e) => dispatch("colour", e.detail)} /></div>
 
 	{#each LABELS as Label, Index}
@@ -120,11 +120,11 @@
 	<div class="at" style="left: 849px; top: 121px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Paste" textSize={26} on:click={PasteColour} /></div>
 	<div class="at" style="left: 849px; top: 204px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Default" textSize={22} on:click={() => dispatch("colour", DefaultHex())} /></div>
 
-	<div class="at" style="left: 766px; top: 344px; transform: translate(-50%, -50%)"><GDText font="gold" text={"Opacity: " + opacity.toFixed(2)} size={30} /></div>
+	<div class="at" style="left: 766px; top: 344px; width: max-content; transform: translate(-50%, -50%)"><GDText font="gold" text={"Opacity: " + opacity.toFixed(2)} size={30} /></div>
 	<div class="at" style="left: 766px; top: 382px; width: 247px; transform: translate(-50%, -50%)"><GDSlider height={26} value={opacity} on:input={(e) => SetOpacity(e.detail)} /></div>
 
 	<div class="at" style="left: 331px; top: 455px; transform: translate(-50%, -50%)"><GDText font="gold" text="Fade Time:" size={32} /></div>
-	<input class="box at" style="left: 530px; top: 451px; width: 150px; height: 55px; font-size: 28px" type="number" step="0.05" min="0" max="60" value={FadeTime} on:change={(e) => SetFade(+e.currentTarget.value)} />
+	<input class="box at" style="left: 530px; top: 451px; width: 150px; height: 55px; font-size: 28px" type="number" step="0.05" min="0" max="60" value={FadeTime.toFixed(2)} on:change={(e) => SetFade(+e.currentTarget.value)} />
 	<div class="at" style="left: 439px; top: 509px; width: 340px; transform: translate(-50%, -50%)"><GDSlider height={26} value={Math.min(FadeTime, 20) / 20} on:input={(e) => SetFade(Math.round(e.detail * 400) / 20)} /></div>
 
 	<div class="at" style="left: 18px; top: 453px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.CopyColour} label={"Copy Color"} size={22} on:toggle={(e) => SetFlag("CopyColour", e.detail ? 1 : 0)} /></div>
