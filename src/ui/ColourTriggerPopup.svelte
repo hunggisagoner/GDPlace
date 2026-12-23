@@ -23,18 +23,20 @@
 	$: Channels = [0, 2, 4].map((Offset) => parseInt(hex.slice(Offset, Offset + 2), 16) || 0)
 	const SPECIAL_CHANNELS = SPECIAL_COLOUR_CHANNELS
 	let SpecialOpen = false
+	let CopySpecialOpen = false
 	$: FadeTime = trig ? parseFloat(trig.split(",")[0]) || 0 : FADES[speed % 10]
 	$: Channel = ColourTriggerChannel(id, mode, trig)
 	const FlagAt = (Index: number) => parseInt((trig || "").split(",")[Index]) || 0
-	$: Flags = { CopyColour: FlagAt(2), PlayerColour: FlagAt(3), Touch: FlagAt(4), Spawn: FlagAt(5) }
-	const BuildTrig = (Fade: number, ChannelId: number, Current: { CopyColour: number; PlayerColour: number; Touch: number; Spawn: number }) =>
-		[Fade, ChannelId, Current.CopyColour, Current.PlayerColour, Current.Touch, Current.Spawn].join(",")
-	const SetFlag = (Name: "CopyColour" | "PlayerColour" | "Touch" | "Spawn", Value: number) => {
+	$: Flags = { CopyColour: FlagAt(2), PlayerColour: FlagAt(3), Touch: FlagAt(4), Spawn: FlagAt(5), Multi: FlagAt(6), CopyId: FlagAt(7) || 1 }
+	const BuildTrig = (Fade: number, ChannelId: number, Current: { CopyColour: number; PlayerColour: number; Touch: number; Spawn: number; Multi: number; CopyId: number }) =>
+		[Fade, ChannelId, Current.CopyColour, Current.PlayerColour, Current.Touch, Current.Spawn, Current.Multi, Current.CopyId].join(",")
+	const SetFlag = (Name: "CopyColour" | "PlayerColour" | "Touch" | "Spawn" | "Multi" | "CopyId", Value: number) => {
 		trig = BuildTrig(FadeTime, Channel, { ...Flags, [Name]: Value })
 		dispatch("change", { mode, speed, trig })
 	}
 	let CopiedHex = ""
 	const DefaultHex = () => "ffffff"
+	$: CopyLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Flags.CopyId)?.label ?? String(Flags.CopyId)
 	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
 	const SetChannel2 = (Raw: number) => {
 		const Next = Math.max(1, Math.min(9999, Math.floor(Raw) || 1))
@@ -88,7 +90,17 @@
 <GDDialog title="Select Color" width={920} height={620} helpLines={HELP} on:close>
 	<div class="swatch at" style="left: 47px; top: 100px; background: {'#' + hex}"></div>
 	<div class="swatch at" style="left: 95px; top: 100px; background: {'#' + OriginalHex}"></div>
+	{#if Flags.CopyColour}
+		<div class="at" style="left: 457px; top: 190px; transform: translate(-50%, -50%)"><GDText font="gold" text="Copy Color ID" size={32} /></div>
+		<div class="at stepper" style="left: 457px; top: 250px; transform: translate(-50%, -50%)">
+			<button aria-label="Previous" on:click={() => SetFlag("CopyId", Math.max(1, Flags.CopyId - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+			<input class="idbox" type="text" value={CopyLabel} on:change={(e) => SetFlag("CopyId", Math.max(1, Math.min(9999, parseInt(e.currentTarget.value) || Flags.CopyId)))} />
+			<button class="flip" aria-label="Next" on:click={() => SetFlag("CopyId", Math.min(9999, Flags.CopyId + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+		</div>
+		<div class="at" style="left: 457px; top: 320px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Special" textSize={22} on:click={() => (CopySpecialOpen = true)} /></div>
+	{:else}
 	<div class="at" style="left: 457px; top: 235px; transform: translate(-50%, -50%)"><ColourWheel {hex} on:colour={(e) => dispatch("colour", e.detail)} /></div>
+	{/if}
 
 	{#each LABELS as Label, Index}
 		<div class="at" style="left: {55 + Index * 87}px; top: 163px; transform: translate(-50%, -50%)"><GDText font="gold" text={Label + ":"} size={22} /></div>
@@ -116,6 +128,18 @@
 		</GDDialog>
 	{/if}
 
+	{#if CopySpecialOpen}
+		<GDDialog title="Special Color Select" width={720} height={460} helpLines={SPECIAL_HELP} on:close={() => (CopySpecialOpen = false)}>
+			{#each SPECIAL_CHANNELS as Entry, Index}
+				<div class="at" style="left: {148 + (Index % 4) * 141}px; top: {149 + Math.floor(Index / 4) * 97}px; transform: translate(-50%, -50%)">
+					<GDButton color={Flags.CopyId === Entry.id ? "green" : "grey"} fixedWidth={110} fixedHeight={58} label={Entry.label.toUpperCase()} textSize={28} on:click={() => SetFlag("CopyId", Entry.id)} />
+				</div>
+			{/each}
+		</GDDialog>
+	{/if}
+	{#if Flags.Spawn}
+	<div class="at" style="left: 18px; top: 395px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Multi} label={"Multi Trigger"} size={22} on:toggle={(e) => SetFlag("Multi", e.detail ? 1 : 0)} /></div>
+	{/if}
 	<div class="at" style="left: 849px; top: 40px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Copy" textSize={26} on:click={CopyColour} /></div>
 	<div class="at" style="left: 849px; top: 121px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Paste" textSize={26} on:click={PasteColour} /></div>
 	<div class="at" style="left: 849px; top: 204px; transform: translate(-50%, -50%)"><GDButton color="grey" fixedWidth={118} fixedHeight={62} label="Default" textSize={22} on:click={() => dispatch("colour", DefaultHex())} /></div>

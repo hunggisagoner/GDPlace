@@ -891,6 +891,8 @@ async function removeBatch(req, env, ctx) {
 // fields may change: id, position, rotation, flip, scale and layer must stay exactly as stored.
 
 const FREE_EDIT_FIELDS = new Set([6, 13, 16, 17]);
+const COLOUR_TRIGGER_IDS = new Set(["899", "29", "30", "900"]);
+const COLOUR_TRIGGER_FREE_FIELDS = new Set([6, 7, 8, 9, 13, 16, 17]);
 
 async function updateBatch(req, env, ctx) {
   const u = await auth(req, env);
@@ -941,14 +943,14 @@ async function updateBatch(req, env, ctx) {
     const oldP = row.data.split(";");
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder. A transform edit may change fields 1..5 (position, rotation, flip, scale); id, z order and every other field stay as stored.
-    const fixedFrom = w.props ? [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12] : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+    const fixedFrom = w.props ? (COLOUR_TRIGGER_IDS.has(oldP[0]) ? [0, 1, 2, 3, 4, 5, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]) : w.transform ? [0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [0, 1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20, 21];
     if (
       oldP.length < 13 || oldP.length > 22 ||
       fixedFrom.some((i) => FieldForCompare(oldP[i]) !== FieldForCompare(newP[i]))
     )
       return err(400, w.transform ? "Only position, rotation, flip and scale can be changed" : "Only the colours can be changed");
     if (row.data === w.text) continue;
-    if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => FREE_EDIT_FIELDS.has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0")))) costly = true;
+    if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => (COLOUR_TRIGGER_IDS.has(oldP[0]) ? COLOUR_TRIGGER_FREE_FIELDS : FREE_EDIT_FIELDS).has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0")))) costly = true;
     const key = String(row.id);
     const newChunk = w.transform && !w.props ? `${Math.floor(parseFloat(newP[1]) / CHUNK)},${Math.floor(parseFloat(newP[2]) / CHUNK)}` : row.chunk;
     if (!CHUNK_RE.test(newChunk)) return err(400, "Invalid position");

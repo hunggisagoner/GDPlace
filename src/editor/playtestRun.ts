@@ -218,10 +218,9 @@ const MIRROR_PORTALS = new Set([45, 46]) // only change the look of the level in
 
 const CEIL = Infinity // no invisible ceiling: you can fly as high as you like
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
-const ColourTargetOf = (o: import("./object").GDObject) => {
-	const Channel = o.TriggerValue(1, o.startMode ? 1001 : 1000)
-	return Channel === 1000 ? 0 : Channel === 1001 || Channel === 1009 ? 1 : Channel > 0 && Channel < 1000 ? 10000 + Channel : -1
-}
+const ColourChannelTarget = (Channel: number) => (Channel === 1000 ? 0 : Channel === 1001 || Channel === 1009 ? 1 : Channel > 0 && Channel < 1000 ? 10000 + Channel : -1)
+const ColourTargetOf = (o: import("./object").GDObject) => ColourChannelTarget(o.TriggerValue(1, o.startMode ? 1001 : 1000))
+type ColourEntry = { x: number; y: number; hex: number; target: number; dur: number; CopyTarget: number; Touch: boolean; Spawn: boolean; Multi: boolean; group: number; Fired: boolean; Inside: boolean }
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
@@ -279,7 +278,9 @@ export class Playtest {
 	private startY = 0 // 0 = on the ground
 	private ends: number[] = []
 	// colour triggers (899): the main colour is the target colour; startMode 0 = background, 1 = ground; startSpeed = fade time
-	private triggers: { x: number; hex: number; target: number; dur: number }[] = []
+	private triggers: ColourEntry[] = []
+	private TouchColours: ColourEntry[] = []
+	private SpawnColours = new Map<number, ColourEntry[]>()
 	private trigI = 0
 	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
 	private gEvents: GEvent[] = []
@@ -507,6 +508,8 @@ export class Playtest {
 		this.endX = Infinity
 		this.ends = []
 		this.triggers = []
+		this.TouchColours = []
+		this.SpawnColours = new Map()
 		this.gEvents = []
 		this.deathGroups = []
 		this.pendingDeath = false
@@ -566,8 +569,7 @@ export class Playtest {
 					const d = [30, 60, 150, 300, 600][Math.floor(p / 4) % 5]
 					const dir = p % 4 // up, down, left, right (the editor world is y-up)
 					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "move", group: o.startMode || 0, dx: o.TriggerValue(0, dir === 2 ? -d : dir === 3 ? d : 0), dy: o.TriggerValue(1, dir === 0 ? d : dir === 1 ? -d : 0), dur: o.TriggerValue(2, [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5]), on: true, lockX: !!o.TriggerValue(5, 0), lockY: !!o.TriggerValue(6, 0), spawnOnly: !!o.TriggerValue(4, 0) })
-				} else if (o.id === 29 || o.id === 30 || o.id === 900) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.id === 29 ? 0 : 1, dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]) })
-				else if (o.id === 899) ColourTargetOf(o) >= 0 && this.triggers.push({ x: o.x, hex: o.TriggerValue(3, 0) === 1 ? P1 : o.TriggerValue(3, 0) === 2 ? P2 : parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: ColourTargetOf(o), dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]) })
+				} else if (o.id === 29 || o.id === 30 || o.id === 900 || o.id === 899) this.AddColourEntry(o)
 
 				const GenericTouchIndex = ({1346:3,2067:3,1913:3,2015:3,2900:3,1916:4,2919:3,2920:3,2921:3,2922:3,2914:3,2915:3,2912:3,2910:3,2916:3,2913:3,2909:3,2905:3,2907:3,2911:3,2924:3} as Record<number, number>)[o.id]
 				const TouchBit = GenericTouchIndex !== undefined ? o.TriggerValue(GenericTouchIndex, 0) : o.id === 1268 ? o.TriggerValue(2, 0) & 8 : o.id === 1049 ? o.TriggerValue(0, 0) & 8 : o.id === 901 ? o.TriggerValue(3, 0) : 0
@@ -616,7 +618,8 @@ export class Playtest {
 			if (Channel && Hex) this.cols[10000 + +Channel] = parseInt(Hex, 16)
 		}
 		this.trigI = 0
-		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= FromX) this.cols[this.triggers[this.trigI].target] = this.triggers[this.trigI++].hex
+		this.ResetColourFlags()
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= FromX) this.cols[this.triggers[this.trigI].target] = this.ColourHexOf(this.triggers[this.trigI++])
 		this.channelsDirty = true
 		this.applyCols()
 		this.resetGroups()
@@ -751,7 +754,8 @@ export class Playtest {
 			if (Channel && Hex) this.cols[10000 + +Channel] = parseInt(Hex, 16)
 		}
 		this.trigI = 0
-		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.startX) this.cols[this.triggers[this.trigI].target] = this.triggers[this.trigI++].hex
+		this.ResetColourFlags()
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.startX) this.cols[this.triggers[this.trigI].target] = this.ColourHexOf(this.triggers[this.trigI++])
 		this.channelsDirty = true
 		this.applyCols()
 		this.resetGroups()
@@ -1041,9 +1045,61 @@ export class Playtest {
 	}
 
 	/** run every trigger that belongs to the group a spawn trigger points at */
+	private ColourHexOf(Entry: ColourEntry) {
+		return Entry.CopyTarget >= 0 ? (this.cols[Entry.CopyTarget] ?? 0xffffff) : Entry.hex
+	}
+
+	private RunColour(Entry: ColourEntry) {
+		const Hex = this.ColourHexOf(Entry)
+		this.fades = this.fades.filter((f) => f.target !== Entry.target)
+		if (Entry.target >= 10000) this.channelsDirty = true
+		if (Entry.dur <= 0) this.cols[Entry.target] = Hex
+		else this.fades.push({ target: Entry.target, from: this.cols[Entry.target] ?? 0xffffff, to: Hex, t: 0, dur: Entry.dur })
+	}
+
+	private ResetColourFlags() {
+		for (const Entry of this.TouchColours) {
+			Entry.Fired = false
+			Entry.Inside = false
+		}
+		for (const Pool of this.SpawnColours.values()) for (const Entry of Pool) Entry.Fired = false
+	}
+
+	private AddColourEntry(o: import("./object").GDObject) {
+		const Target = o.id === 29 ? 0 : o.id === 899 ? ColourTargetOf(o) : o.id === 900 || o.id === 30 ? 1 : -1
+		if (Target < 0) return
+		const PlayerColour = o.TriggerValue(3, 0)
+		const CopyChannel = o.TriggerValue(2, 0) ? ColourChannelTarget(o.TriggerValue(7, 1000)) : -1
+		const Entry: ColourEntry = {
+			x: o.x,
+			y: o.y,
+			hex: PlayerColour === 1 ? P1 : PlayerColour === 2 ? P2 : parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0,
+			target: Target,
+			dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]),
+			CopyTarget: CopyChannel,
+			Touch: !!o.TriggerValue(4, 0),
+			Spawn: !!o.TriggerValue(5, 0),
+			Multi: !!o.TriggerValue(6, 0),
+			group: o.group || 0,
+			Fired: false,
+			Inside: false,
+		}
+		if (Entry.Spawn && Entry.group > 0) {
+			const Pool = this.SpawnColours.get(Entry.group) ?? []
+			Pool.push(Entry)
+			this.SpawnColours.set(Entry.group, Pool)
+		} else if (Entry.Touch) this.TouchColours.push(Entry)
+		else this.triggers.push(Entry)
+	}
+
 	private fireSpawn(group: number, instant: boolean, depth: number) {
 		if (depth > 8) return // a spawn trigger that (indirectly) spawns itself must not loop forever
 		for (const ev of this.spawnPool.get(group) ?? []) this.fireGroup(ev, instant, depth + 1)
+		for (const Entry of this.SpawnColours.get(group) ?? []) {
+			if (Entry.Fired && !Entry.Multi) continue
+			Entry.Fired = true
+			this.RunColour(Entry)
+		}
 	}
 
 	private fireGroup(e: GEvent, instant = false, depth = 0) {
@@ -1541,12 +1597,14 @@ export class Playtest {
 			this.hideClock = 0.4
 			this.applyHiddenObjects(false)
 		}
-		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.x) {
-			const t = this.triggers[this.trigI++]
-			this.fades = this.fades.filter((f) => f.target !== t.target)
-			if (t.target >= 10000) this.channelsDirty = true
-			if (t.dur <= 0) this.cols[t.target] = t.hex
-			else this.fades.push({ target: t.target, from: this.cols[t.target] ?? 0xffffff, to: t.hex, t: 0, dur: t.dur })
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.x) this.RunColour(this.triggers[this.trigI++])
+		for (const Entry of this.TouchColours) {
+			const Touching = Math.abs(Entry.x - this.x) <= 30 && Math.abs(Entry.y - this.y) <= 30
+			if (Touching && !Entry.Inside && (!Entry.Fired || Entry.Multi)) {
+				Entry.Fired = true
+				this.RunColour(Entry)
+			}
+			Entry.Inside = Touching
 		}
 		for (let i = this.fades.length - 1; i >= 0; i--) {
 			const f = this.fades[i]
