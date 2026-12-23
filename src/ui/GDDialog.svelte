@@ -37,8 +37,11 @@
 	<div class="stage" style:--k={Scale} style:width="{width}px" style:height="{height}px">
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">
-				<div class="title"><GDText font="gold" text={title} size={44} /></div>
-				<button class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>
+				<div class="title">
+					<GDText font="gold" text={title} size={44} />
+					{#if infoAt === "title"}<button class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+				</div>
+				{#if infoAt !== "title"}<button class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				<slot />
 				<div class="ok"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 			</div>
@@ -98,9 +101,11 @@
 		background: none;
 		cursor: pointer;
 	}
-	.info.title {
-		left: 253px;
-		top: 38px;
+	.info.beside {
+		left: auto;
+		right: calc(100% + 18px);
+		top: 50%;
+		transform: translateY(-50%);
 	}
 	.info.right {
 		left: auto;
