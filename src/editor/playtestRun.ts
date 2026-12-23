@@ -218,9 +218,35 @@ const MIRROR_PORTALS = new Set([45, 46]) // only change the look of the level in
 
 const CEIL = Infinity // no invisible ceiling: you can fly as high as you like
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
+const ApplyHsv = (Hex: number, Shift: { Hue: number; Saturation: number; Brightness: number; SaturationAdd: boolean; BrightnessAdd: boolean }) => {
+	const Red = ((Hex >> 16) & 255) / 255
+	const Green = ((Hex >> 8) & 255) / 255
+	const Blue = (Hex & 255) / 255
+	const Max = Math.max(Red, Green, Blue)
+	const Min = Math.min(Red, Green, Blue)
+	const Delta = Max - Min
+	let Hue = 0
+	if (Delta > 0) {
+		if (Max === Red) Hue = ((Green - Blue) / Delta + 6) % 6
+		else if (Max === Green) Hue = (Blue - Red) / Delta + 2
+		else Hue = (Red - Green) / Delta + 4
+		Hue *= 60
+	}
+	let Saturation = Max === 0 ? 0 : Delta / Max
+	let Brightness = Max
+	Hue = (((Hue + Shift.Hue) % 360) + 360) % 360
+	Saturation = Math.min(1, Math.max(0, Shift.SaturationAdd ? Saturation + Shift.Saturation - 1 : Saturation * Shift.Saturation))
+	Brightness = Math.min(1, Math.max(0, Shift.BrightnessAdd ? Brightness + Shift.Brightness - 1 : Brightness * Shift.Brightness))
+	const Chroma = Brightness * Saturation
+	const Sector = Hue / 60
+	const Second = Chroma * (1 - Math.abs((Sector % 2) - 1))
+	const Base = Brightness - Chroma
+	const Parts = [[Chroma, Second, 0], [Second, Chroma, 0], [0, Chroma, Second], [0, Second, Chroma], [Second, 0, Chroma], [Chroma, 0, Second]][Math.floor(Sector) % 6]
+	return (Math.round((Parts[0] + Base) * 255) << 16) | (Math.round((Parts[1] + Base) * 255) << 8) | Math.round((Parts[2] + Base) * 255)
+}
 const ColourChannelTarget = (Channel: number) => (Channel === 1000 ? 0 : Channel === 1001 || Channel === 1009 ? 1 : Channel > 0 && Channel < 1000 ? 10000 + Channel : -1)
 const ColourTargetOf = (o: import("./object").GDObject) => ColourChannelTarget(o.TriggerValue(1, o.startMode ? 1001 : 1000))
-type ColourEntry = { x: number; y: number; hex: number; target: number; dur: number; CopyTarget: number; Touch: boolean; Spawn: boolean; Multi: boolean; group: number; Fired: boolean; Inside: boolean }
+type ColourEntry = { x: number; y: number; hex: number; target: number; dur: number; CopyTarget: number; Hsv: { Hue: number; Saturation: number; Brightness: number; SaturationAdd: boolean; BrightnessAdd: boolean } | null; Touch: boolean; Spawn: boolean; Multi: boolean; group: number; Fired: boolean; Inside: boolean }
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
@@ -1046,7 +1072,9 @@ export class Playtest {
 
 	/** run every trigger that belongs to the group a spawn trigger points at */
 	private ColourHexOf(Entry: ColourEntry) {
-		return Entry.CopyTarget >= 0 ? (this.cols[Entry.CopyTarget] ?? 0xffffff) : Entry.hex
+		if (Entry.CopyTarget < 0) return Entry.hex
+		const Source = this.cols[Entry.CopyTarget] ?? 0xffffff
+		return Entry.Hsv ? ApplyHsv(Source, Entry.Hsv) : Source
 	}
 
 	private RunColour(Entry: ColourEntry) {
@@ -1077,6 +1105,7 @@ export class Playtest {
 			target: Target,
 			dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]),
 			CopyTarget: CopyChannel,
+			Hsv: { Hue: o.TriggerValue(8, 0), Saturation: o.TriggerValue(9, 1), Brightness: o.TriggerValue(10, 1), SaturationAdd: (o.TriggerValue(11, 0) & 4) !== 0, BrightnessAdd: (o.TriggerValue(11, 0) & 8) !== 0 },
 			Touch: !!o.TriggerValue(4, 0),
 			Spawn: !!o.TriggerValue(5, 0),
 			Multi: !!o.TriggerValue(6, 0),

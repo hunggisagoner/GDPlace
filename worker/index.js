@@ -519,7 +519,7 @@ function validateObject(props, st, isAdmin = false) {
     }
     if (props.length >= 20 && props[19] !== "") {
       if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594].includes(parseInt(props[0]))) return "Invalid object trigger values";
-      if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,7}$/.test(props[19])) return "Invalid object trigger values";
+      if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,11}$/.test(props[19])) return "Invalid object trigger values";
       if (props[18] !== "") return "Invalid object text";
     }
     if (props.length >= 19 && props[18] !== "") {

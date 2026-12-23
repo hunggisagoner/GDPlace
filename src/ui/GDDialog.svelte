@@ -10,6 +10,7 @@
 	export let width = 860
 	export let height = 520
 	export let helpTitle = "Help"
+	export let infoAt: "left" | "title" | "right" = "left"
 	export let helpLines: { text: string; color?: string }[][] = []
 
 	const dispatch = createEventDispatcher<{ close: void }>()
@@ -37,7 +38,7 @@
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">
 				<div class="title"><GDText font="gold" text={title} size={44} /></div>
-				<button class="info" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>
+				<button class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>
 				<slot />
 				<div class="ok"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 			</div>
@@ -96,6 +97,15 @@
 		border: 0;
 		background: none;
 		cursor: pointer;
+	}
+	.info.title {
+		left: 253px;
+		top: 38px;
+	}
+	.info.right {
+		left: auto;
+		right: 16px;
+		top: 16px;
 	}
 	.info img {
 		width: 100%;
