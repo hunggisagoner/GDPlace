@@ -567,7 +567,7 @@ export class Playtest {
 					const dir = p % 4 // up, down, left, right (the editor world is y-up)
 					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "move", group: o.startMode || 0, dx: o.TriggerValue(0, dir === 2 ? -d : dir === 3 ? d : 0), dy: o.TriggerValue(1, dir === 0 ? d : dir === 1 ? -d : 0), dur: o.TriggerValue(2, [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5]), on: true, lockX: !!o.TriggerValue(5, 0), lockY: !!o.TriggerValue(6, 0), spawnOnly: !!o.TriggerValue(4, 0) })
 				} else if (o.id === 29 || o.id === 30 || o.id === 900) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.id === 29 ? 0 : 1, dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]) })
-				else if (o.id === 899) ColourTargetOf(o) >= 0 && this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: ColourTargetOf(o), dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]) })
+				else if (o.id === 899) ColourTargetOf(o) >= 0 && this.triggers.push({ x: o.x, hex: o.TriggerValue(3, 0) === 1 ? P1 : o.TriggerValue(3, 0) === 2 ? P2 : parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: ColourTargetOf(o), dur: o.TriggerValue(0, [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0]) })
 
 				const GenericTouchIndex = ({1346:3,2067:3,1913:3,2015:3,2900:3,1916:4,2919:3,2920:3,2921:3,2922:3,2914:3,2915:3,2912:3,2910:3,2916:3,2913:3,2909:3,2905:3,2907:3,2911:3,2924:3} as Record<number, number>)[o.id]
 				const TouchBit = GenericTouchIndex !== undefined ? o.TriggerValue(GenericTouchIndex, 0) : o.id === 1268 ? o.TriggerValue(2, 0) & 8 : o.id === 1049 ? o.TriggerValue(0, 0) & 8 : o.id === 901 ? o.TriggerValue(3, 0) : 0

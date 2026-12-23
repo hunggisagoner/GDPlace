@@ -5,7 +5,7 @@
     // left end / middle / right end (public/ui/btn). The ends keep their rounded shape, only the middle
     // stretches, and the parts overlap by 1px, so there is no squashed corner and no grid line.
     // The button is only as wide as its text: `width` is accepted for old callers but ignored.
-    export let color: "green" | "purple" | "red" | "blue" = "green"
+    export let color: "green" | "purple" | "red" | "blue" | "grey" = "green"
     export let label = ""
     export let disabled = false
     export let type: "button" | "submit" = "button"
@@ -16,6 +16,7 @@
 </script>
 
 <button
+    class:grey={color === "grey"}
     {type}
     {disabled}
     class="gdbtn wiggle_button invis_button"
@@ -52,6 +53,11 @@
             auto 100%,
             calc(100% - var(--cap) * 2 + 2px) 100%;
         overflow: visible;
+    }
+    .gdbtn.grey {
+        background-image: none;
+        border-image: url(/ui/CheckboxOFF.png) 10 fill / 10px stretch;
+        padding: 0 calc(var(--cap) * 0.9);
     }
     .label {
         position: relative;

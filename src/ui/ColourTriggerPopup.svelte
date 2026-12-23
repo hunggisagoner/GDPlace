@@ -25,10 +25,20 @@
 	let SpecialOpen = false
 	$: FadeTime = trig ? parseFloat(trig.split(",")[0]) || 0 : FADES[speed % 10]
 	$: Channel = ColourTriggerChannel(id, mode, trig)
+	const FlagAt = (Index: number) => parseInt((trig || "").split(",")[Index]) || 0
+	$: Flags = { CopyColour: FlagAt(2), PlayerColour: FlagAt(3), Touch: FlagAt(4), Spawn: FlagAt(5) }
+	const BuildTrig = (Fade: number, ChannelId: number, Current: { CopyColour: number; PlayerColour: number; Touch: number; Spawn: number }) =>
+		[Fade, ChannelId, Current.CopyColour, Current.PlayerColour, Current.Touch, Current.Spawn].join(",")
+	const SetFlag = (Name: "CopyColour" | "PlayerColour" | "Touch" | "Spawn", Value: number) => {
+		trig = BuildTrig(FadeTime, Channel, { ...Flags, [Name]: Value })
+		dispatch("change", { mode, speed, trig })
+	}
+	let CopiedHex = ""
+	const DefaultHex = () => "ffffff"
 	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
 	const SetChannel2 = (Raw: number) => {
 		const Next = Math.max(1, Math.min(9999, Math.floor(Raw) || 1))
-		trig = `${FadeTime},${Next}`
+		trig = BuildTrig(FadeTime, Next, Flags)
 		mode = Next === 1001 || Next === 1009 ? 1 : 0
 		dispatch("change", { mode, speed, trig })
 	}
@@ -42,12 +52,21 @@
 		if (Clean.length === 6) dispatch("colour", Clean)
 	}
 	const SetFade = (Raw: number) => {
-		trig = `${Math.max(0, Math.min(60, Math.round(Raw * 100) / 100 || 0))},${Channel}`
+		trig = BuildTrig(Math.max(0, Math.min(60, Math.round(Raw * 100) / 100 || 0)), Channel, Flags)
 		dispatch("change", { mode, speed, trig })
 	}
 	const SetChanges = (Target: number) => {
 		mode = Target
 		dispatch("change", { mode, speed, trig })
+	}
+	const CopyColour = () => {
+		CopiedHex = hex
+		try {
+			navigator.clipboard?.writeText(hex)
+		} catch (Failure) {}
+	}
+	const PasteColour = () => {
+		if (CopiedHex) dispatch("colour", CopiedHex)
 	}
 	const SetOpacity = (Raw: number) => {
 		opacity = Math.max(0, Math.min(1, Math.round(Raw * 100) / 100))
@@ -91,16 +110,24 @@
 		<GDDialog title="Special Color Select" width={700} height={420} helpLines={SPECIAL_HELP} on:close={() => (SpecialOpen = false)}>
 			{#each SPECIAL_CHANNELS as Entry, Index}
 				<div class="at" style="left: {110 + (Index % 4) * 160}px; top: {120 + Math.floor(Index / 4) * 110}px; transform: translate(-50%, -50%)">
-					<GDButton color={Channel === Entry.id ? "green" : "purple"} label={Entry.label.toUpperCase()} textSize={24} on:click={() => SetChannel2(Entry.id)} />
+					<GDButton color={Channel === Entry.id ? "green" : "grey"} label={Entry.label.toUpperCase()} textSize={24} on:click={() => SetChannel2(Entry.id)} />
 				</div>
 			{/each}
 			<div class="at" style="left: 350px; top: 330px; transform: translate(-50%, -50%)"><GDButton color="green" label="OK" on:click={() => (SpecialOpen = false)} /></div>
 		</GDDialog>
 	{/if}
 
+	<div class="at" style="left: 840px; top: 75px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Copy" textSize={26} on:click={CopyColour} /></div>
+	<div class="at" style="left: 840px; top: 140px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Paste" textSize={26} on:click={PasteColour} /></div>
+	<div class="at" style="left: 840px; top: 205px; transform: translate(-50%, -50%)"><GDButton color="grey" label="Default" textSize={22} on:click={() => dispatch("colour", DefaultHex())} /></div>
+	<div class="at" style="left: 50px; top: 430px; transform: translate(0, -50%)"><GDCheckbox checked={!!Flags.CopyColour} label="Copy Color" size={24} on:toggle={(e) => SetFlag("CopyColour", e.detail ? 1 : 0)} /></div>
+	<div class="at" style="left: 50px; top: 525px; transform: translate(0, -50%)"><GDCheckbox checked={Flags.PlayerColour === 1} label="Player Color 1" size={22} on:toggle={(e) => SetFlag("PlayerColour", e.detail ? 1 : 0)} /></div>
+	<div class="at" style="left: 310px; top: 525px; transform: translate(0, -50%)"><GDCheckbox checked={Flags.PlayerColour === 2} label="Player Color 2" size={22} on:toggle={(e) => SetFlag("PlayerColour", e.detail ? 2 : 0)} /></div>
+	<div class="at" style="left: 560px; top: 525px; transform: translate(0, -50%)"><GDCheckbox checked={!!Flags.Touch} label="Touch Trigger" size={22} on:toggle={(e) => SetFlag("Touch", e.detail ? 1 : 0)} /></div>
+	<div class="at" style="left: 770px; top: 525px; transform: translate(0, -50%)"><GDCheckbox checked={!!Flags.Spawn} label="Spawn Trigger" size={22} on:toggle={(e) => SetFlag("Spawn", e.detail ? 1 : 0)} /></div>
 	<div class="at" style="left: 770px; top: 335px; transform: translate(-50%, -50%)"><GDText font="gold" text={"Opacity: " + opacity.toFixed(2)} size={30} /></div>
 	<div class="at" style="left: 770px; top: 380px; width: 300px; transform: translate(-50%, -50%)"><GDSlider height={26} value={opacity} on:input={(e) => SetOpacity(e.detail)} /></div>
-	<div class="at" style="left: 50px; top: 470px; transform: translate(0, -50%)"><GDCheckbox checked={blending} label="Blending" size={26} on:toggle={(e) => SetBlending(e.detail)} /></div>
+	<div class="at" style="left: 50px; top: 478px; transform: translate(0, -50%)"><GDCheckbox checked={blending} label="Blending" size={26} on:toggle={(e) => SetBlending(e.detail)} /></div>
 	<div class="at" style="left: 460px; top: 570px; transform: translate(-50%, -50%)"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
 
 	<div class="at" style="left: 390px; top: 450px; transform: translate(-50%, -50%)"><GDText font="gold" text="Fade Time:" size={32} /></div>
