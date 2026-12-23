@@ -10,6 +10,30 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.18",
+        date: "Dec 23, 2026",
+        title: "Trigger labels",
+        changes: [
+            "Triggers always show their target group number right on the trigger, even when it is 0. Colour triggers show their Color ID there, or the name (BG, G1, MG and so on) for special colours.",
+            "The Colour trigger window now has Opacity, Blending and an OK button, and Special Color Select has the same channels as the game (including MG2).",
+        ],
+    },
+    {
+        version: "2.1.17",
+        date: "Dec 22, 2026",
+        title: "Edit your triggers",
+        changes: [
+            "The info button in trigger and option windows now shows its help as a game notification.",
+            "Count and Instant Count triggers now also run the triggers inside the group they turn on.",
+            "Colour, Move, Toggle, Alpha, Pulse, Spawn, Rotate, Scale, Zoom, Camera Offset, Camera Rotate, Count, Instant Count and Pickup triggers now keep their settings when a level is exported to Geometry Dash or imported from it.",
+            "The whole editor screen now scales evenly on screens that are not very wide, so the Edit and View panels no longer overlap the Build, Edit, Delete and View buttons or the Swipe, Rotate, Free Move and Snap buttons.",
+            "Area triggers now have Length and Deadzone settings, and their effect is strongest at the middle of the screen and fades out with distance.",
+            "Enter Effect triggers (Fade Top, Bottom, Left, Right, Scale Up, Scale Down and the Fade Away ones) now change how objects appear at the edge of the screen in playtest. Enter Effect None turns it off again.",
+            "Camera Edge trigger now works in playtest: the camera cannot go past the chosen side of the target group, and Unlock frees it again.",
+            "Popup windows (trigger settings, Edit Group and others) now have a thicker border from the game, so they look right on phones. Edit Group has a Next Free button. Edit Area Move, Rotate, Scale and Fade triggers now change running Area triggers in playtest.",
+        ],
+    },
+    {
         version: "2.1.16",
         date: "Dec 21, 2026",
         title: "Type your numbers",
@@ -17,16 +41,10 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The numbers for rotation, scale and HSV are now boxes: tap one, type a value and press Enter.",
             "The Rotate ring now goes away as soon as you press Place, and its number box sits further from the knob.",
             "Swiping to select now keeps your earlier selection, so you can swipe again to add more objects.",
-            "The whole editor screen now scales evenly on screens that are not very wide, so the Edit and View panels no longer overlap the Build, Edit, Delete and View buttons or the Swipe, Rotate, Free Move and Snap buttons.",
             "Camera Rotate and Game Rotate triggers now turn the view during playtest.",
             "Pickup, Count and Instant Count triggers now work in playtest: Pickup adds to an item counter, and the count triggers turn a group on or off when the counter matches.",
             "Reverse now swaps left and right in playtest, and Player Control can stop jumping or moving.",
-            "Triggers always show their target group number on the trigger, even when it is 0. Colour triggers show their Color ID there, or the name (BG, G1, MG and so on) for special colours. The Colour trigger window now has Opacity, Blending and an OK button, and Special Color Select has the same channels as the game (including MG2).",
-            "Triggers now show the number of the group they target under the trigger, like in the game.",
-            "Popup windows (trigger settings, Edit Group and others) now have a thicker border from the game, so they look right on phones. Edit Group has a Next Free button. Edit Area Move, Rotate, Scale and Fade triggers now change running Area triggers in playtest.",
-            "Camera Edge trigger now works in playtest: the camera cannot go past the chosen side of the target group, and Unlock frees it again.",
-            "Enter Effect triggers (Fade Top, Bottom, Left, Right, Scale Up, Scale Down and the Fade Away ones) now change how objects appear at the edge of the screen in playtest. Enter Effect None turns it off again.",
-            "Area Move, Rotate, Scale and Fade triggers now work in playtest: the effect is strongest at the middle of the screen and fades out with distance. Area triggers now have Length and Deadzone settings. Area Stop ends them.",
+            "Area Move, Rotate, Scale and Fade triggers, and Area Stop, now work in playtest.",
             "Grayscale, Sepia, Invert Colour and Hue triggers now change the look of the whole screen in playtest.",
             "Camera Static now locks the playtest camera onto a group, and Exit Static brings it back to the player.",
             "Blur, Pixelate and Chromatic triggers now change the look of the whole screen in playtest.",
@@ -34,9 +52,6 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Shock Line, Chromatic Glitch and Split Screen triggers now work in playtest.",
             "Rotate, Scale, Zoom, Camera Offset, Camera Rotate and screen effect triggers now have an Easing option with the same 18 curves as the game: ease, elastic, bounce, exponential, sine and back.",
             "Those same triggers can now also be set to Touch triggered or Spawn triggered.",
-            "The info button in trigger and option windows now shows its help as a game notification.",
-            "Count and Instant Count triggers now also run the triggers inside the group they turn on.",
-            "Colour, Move, Toggle, Alpha, Pulse, Spawn, Rotate, Scale, Zoom, Camera Offset, Camera Rotate, Count, Instant Count and Pickup triggers now keep their settings when a level is exported to Geometry Dash or imported from it.",
         ],
     },
     {
