@@ -3212,7 +3212,7 @@
                 speed={TriggerTarget.startSpeed}
                 trig={TriggerTarget.trig}
                 hex={TriggerTarget.mainColor.hex}
-                opacity={TriggerTarget.mainColor.opacity || 1}
+                opacity={Number.isFinite(TriggerTarget.mainColor.opacity) ? TriggerTarget.mainColor.opacity : 1}
                 blending={TriggerTarget.mainColor.blending}
                 on:colour={(e) => applyEdit((o) => { o.mainColor.hex = e.detail }, true)}
                 on:style={(e) => applyEdit((o) => { o.mainColor.opacity = e.detail.opacity; o.mainColor.blending = e.detail.blending }, true)}
