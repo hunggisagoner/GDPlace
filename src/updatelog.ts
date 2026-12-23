@@ -19,6 +19,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The Colour trigger window and Special Color Select now follow the layout, lettering and help text of the game.",
             "Every button and checkbox now grows a little when you hover over it and springs back with a bounce when you press it, like in the game.",
             "The News, full screen, zoom, tool and arrow buttons now grow and spring back smoothly too. The selected special colour is now highlighted in blue, and the plus and minus buttons next to Color ID no longer jump to special colours.",
+            "Touch Trigger and Spawn Trigger can no longer be on at the same time. Multi Trigger now shows for both. A Colour trigger set to Touch Trigger shows a teal square around it, the area where the player touches it.",
             "Decimal numbers in trigger windows always use a dot and can be typed with a comma or a dot, the HEX box shows capital letters, and Opacity can no longer go below 0.2 (it caused a placing error). Fixed an error when changing the color of a Colour trigger that was already placed. Colour triggers now change their own colour on the screen when you pick a colour, and the group number sits a little lower on the trigger.",
             "Popup windows no longer show thin lines where the pieces of their border and buttons meet.",
         ],

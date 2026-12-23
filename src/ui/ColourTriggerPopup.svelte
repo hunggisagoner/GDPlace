@@ -38,6 +38,12 @@
 		trig = BuildTrig(FadeTime, Channel, { ...Flags, [Name]: Value })
 		dispatch("change", { mode, speed, trig })
 	}
+	const SetTriggerMode = (Mode: "Touch" | "Spawn", Enabled: boolean) => {
+		const Touch = Mode === "Touch" ? (Enabled ? 1 : 0) : Enabled ? 0 : Flags.Touch
+		const Spawn = Mode === "Spawn" ? (Enabled ? 1 : 0) : Enabled ? 0 : Flags.Spawn
+		trig = BuildTrig(FadeTime, Channel, { ...Flags, Touch, Spawn, Multi: Touch || Spawn ? Flags.Multi : 0 })
+		dispatch("change", { mode, speed, trig })
+	}
 	const ToggleBit = (Bit: number) => SetFlag("Bits", Flags.Bits ^ Bit)
 	const ResetHsv = () => {
 		trig = BuildTrig(FadeTime, Channel, { ...Flags, Hue: 0, Saturation: 1, Brightness: 1, Bits: Flags.Bits & 1 })
@@ -165,7 +171,7 @@
 			{/each}
 		</GDDialog>
 	{/if}
-	{#if Flags.Spawn}
+	{#if Flags.Touch || Flags.Spawn}
 	<div class="at" style="left: 18px; top: 395px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Multi} label={"Multi Trigger"} size={22} on:toggle={(e) => SetFlag("Multi", e.detail ? 1 : 0)} /></div>
 	{/if}
 	{#if !Flags.CopyColour}
@@ -185,8 +191,8 @@
 	<div class="at" style="left: 18px; top: 516px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={blending} label={"Blending"} size={22} on:toggle={(e) => SetBlending(e.detail)} /></div>
 	<div class="at" style="left: 18px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={Flags.PlayerColour === 1} label={"Player\nColor 1"} size={22} on:toggle={(e) => SetFlag("PlayerColour", e.detail ? 1 : 0)} /></div>
 	<div class="at" style="left: 218px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={Flags.PlayerColour === 2} label={"Player\nColor 2"} size={22} on:toggle={(e) => SetFlag("PlayerColour", e.detail ? 2 : 0)} /></div>
-	<div class="at" style="left: 571px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Touch} label={"Touch\nTrigger"} size={22} on:toggle={(e) => SetFlag("Touch", e.detail ? 1 : 0)} /></div>
-	<div class="at" style="left: 757px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Spawn} label={"Spawn\nTrigger"} size={22} on:toggle={(e) => SetFlag("Spawn", e.detail ? 1 : 0)} /></div>
+	<div class="at" style="left: 571px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Touch} label={"Touch\nTrigger"} size={22} on:toggle={(e) => SetTriggerMode("Touch", e.detail)} /></div>
+	<div class="at" style="left: 757px; top: 581px; transform: translate(0, -50%)"><GDCheckbox labelFont="white" checked={!!Flags.Spawn} label={"Spawn\nTrigger"} size={22} on:toggle={(e) => SetTriggerMode("Spawn", e.detail)} /></div>
 </GDDialog>
 
 <style>

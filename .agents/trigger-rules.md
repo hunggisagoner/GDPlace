@@ -1,0 +1,38 @@
+# Trigger rules
+
+Rules for adding or changing a trigger in GD Place. Check the code before relying on any line here.
+
+## Popup UI
+- Match the game's screen for that trigger. If a screenshot of the game's popup is missing, ask for it. Do not invent a layout.
+- Dialogs use `GDDialog`. The info button opens the game's help text as a notification. Use `infoAt="title"` for the top-left layout, `infoAt="right"` for nested dialogs.
+- Gold labels use `GDText font="gold"`. White Pusab labels (checkbox captions) use `GDText font="white"` / `GDCheckbox labelFont="white"`.
+- Grey buttons are `GDButton color="grey"` with `fixedWidth` and `fixedHeight`, all the same size inside a group. The selected state of a choice button is `color="blue"`.
+- Number inputs are text inputs. Accept `,` and `.` as the decimal separator and always show a dot.
+- HEX values are shown in capitals.
+- Opacity cannot go below 0.2 (the server rejects less).
+- Every clickable button carries the `wiggle_button` class. Do not give a button its own `transition` on `scale`/`transform`. If a button needs a `transition` for another property, list `scale` and `filter` in it too, using `var(--bounce-out)`, and give the hover and active states their own transition line.
+- Centre buttons with the `translate` property, not `transform: translate(...)`, so the hover scale keeps the centre.
+
+## Trigger values
+- A trigger stores its settings in `trig`, a comma separated list read with `TriggerValue(index, default)`. The server accepts at most 12 values for colour triggers. Changing the layout needs the Worker regex and `validateObject` checked.
+- Colour trigger layout: 0 fade, 1 channel, 2 copy colour, 3 player colour (0/1/2), 4 touch, 5 spawn, 6 multi, 7 copy channel, 8 hue, 9 saturation, 10 brightness, 11 bits (1 = not legacy HSV, 2 copy opacity, 4 saturation add, 8 brightness add).
+- Special colour channels: BG 1000, G1 1001, G2 1009, Line 1002, Obj 1004, 3DL 1003, MG 1013, MG2 1014.
+- The Color ID and Channel ID plus/minus buttons only step through 1 to 999. Special channels are chosen only from the Special Color Select dialog.
+
+## Touch, Spawn and Multi
+- Touch Trigger and Spawn Trigger are mutually exclusive: turning one on turns the other off.
+- The Multi Trigger checkbox appears when Touch Trigger or Spawn Trigger is on, in the same place for both, and is cleared when both are off.
+- A Touch Trigger draws a teal square around its own object, 30 units from the centre on every side (60 x 60), in the editor. Playtest fires the trigger when the player centre is inside that square.
+- Touch fires once per entry unless Multi Trigger is on. Spawn triggers fire when a Spawn trigger calls their group, once unless Multi Trigger is on.
+
+## Labels on the placed trigger
+- The label sits on the trigger sprite, in Pusab white with a black outline.
+- Colour triggers show the channel number, or the special channel name (BG, G1, G2, Line, Obj, 3DL, MG, MG2).
+- Triggers that target a group always show the group, including 0. Other triggers show the number only when it is above 0.
+
+## Playtest
+- Every setting a popup can change must work in playtest, or the person who asked for it must be told it does not yet. Do not leave a setting that silently does nothing.
+- Export and import (`exportGmd.ts`, `importLevel.ts`) must be checked when a trigger gets a new setting.
+
+## Every push
+- Add or merge a player-facing line in `src/updatelog.ts`. Small updates on the same day go under one entry for that date.
