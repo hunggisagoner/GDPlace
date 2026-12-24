@@ -23,11 +23,12 @@
 		return !Query || Entry.Name.toLowerCase().includes(Query) || String(Entry.GroupId).includes(Query)
 	}).sort((First, Second) => (SortByName ? First.Name.localeCompare(Second.Name) || First.GroupId - Second.GroupId : First.GroupId - Second.GroupId))
 	$: ExistingName = $GroupNames[CurrentId] ?? ""
+	$: NameOwnerId = NameText.trim() ? NameEntries.find((Entry) => Entry.GroupId !== CurrentId && Entry.Name.toLowerCase() === NameText.trim().toLowerCase())?.GroupId ?? 0 : 0
 
 	const SetCurrentId = (Raw: number) => (CurrentId = Math.max(1, Math.min(MaxGroupId, Math.floor(Raw) || 1)))
 	const AddName = () => {
 		const CleanName = NameText.trim().slice(0, MaxNameLength)
-		if (!CleanName) return
+		if (!CleanName || NameOwnerId) return
 		SetGroupName(CurrentId, CleanName)
 		NameText = ""
 	}
@@ -46,7 +47,7 @@
 			<div class="row">
 				<span class="rowid"><GDText font="white" text={Entry.GroupId + ":"} size={40} /></span>
 				<span class="rowname"><GDText font="blue" text={Entry.Name} size={40} /></span>
-				<div class="use"><GDButton color="purple" fixedWidth={52} fixedHeight={34} label="Use" textSize={16} on:click={() => dispatch("use", Entry.GroupId)} /></div>
+				<button class:wiggle_button={true} class="use" aria-label="Use group" on:click={() => dispatch("use", Entry.GroupId)}><img src="/gd/editor/btn/useBtn.png" alt="" /></button>
 				<button class:wiggle_button={true} class="remove" aria-label="Delete name" on:click={() => RemoveGroupName(Entry.GroupId)}><img src="/gd/editor/btn/GJ_deleteBtn_001.png" alt="" /></button>
 			</div>
 		{/each}
@@ -58,7 +59,9 @@
 	<button class:wiggle_button={true} class="at pick" style="left: 278px; top: 569px" aria-label="Next free group" on:click={() => SetCurrentId(freeGroup())}><img class="plusimg" src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 	<input class="field at" style="left: 326px; top: 538px; width: 269px; height: 63px" type="text" placeholder="Name" maxlength={MaxNameLength} bind:value={NameText} on:keydown={(e) => e.key === "Enter" && AddName()} />
 	<div class="at" style="left: 626px; top: 537px"><GDButton color="green" fixedWidth={146} fixedHeight={65} label="Add" textSize={52} on:click={AddName} /></div>
-	{#if ExistingName}
+	{#if NameOwnerId}
+		<div class="hint at centred" style="left: 402px; top: 617px">Name used by ID {NameOwnerId}</div>
+	{:else if ExistingName}
 		<div class="hint at centred" style="left: 402px; top: 617px">ID {CurrentId} already named "{ExistingName}" - Add will rename it</div>
 	{/if}
 </GDDialog>
@@ -123,6 +126,7 @@
 		position: absolute;
 		left: 113px;
 	}
+	.use,
 	.remove,
 	.pick {
 		padding: 0;
@@ -133,6 +137,11 @@
 	.use {
 		position: absolute;
 		right: 62px;
+		top: 7px;
+	}
+	.use img {
+		height: 36px;
+		display: block;
 	}
 	.remove {
 		position: absolute;
