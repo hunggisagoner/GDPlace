@@ -10,6 +10,15 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.19",
+        date: "Dec 25, 2026",
+        title: "Playtest hitboxes",
+        changes: [
+            "Playtest hitboxes: a red box turns with your icon and a yellow box stays upright.",
+            "Touching a hazard with the yellow box now kills you instantly.",
+        ],
+    },
+    {
         version: "2.1.18",
         date: "Dec 23, 2026",
         title: "Trigger labels",

@@ -25,7 +25,6 @@ const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
-const HURT = 4.5 // inner box used against hazards (the reference engine: 18 of 60-unit blocks -> 9 here)
 const EASE_RATE = 2
 const ELASTIC_PERIOD = 0.3
 const BounceTime = (Progress: number) => {
@@ -279,11 +278,6 @@ export class Playtest {
 		if (this.mode === "spider") return this.mini ? 8.25 : 13.75
 		return this.mini ? 9 : HALF
 	}
-	private get hurt() {
-		// boomlings.dev blue box (normal / mini): wave 3 / 3, others 9 / 10
-		if (this.mode === "wave") return 1.5
-		return this.mini ? 5 : HURT
-	}
 	private x = 0
 	private y = HALF
 	private vx = 0
@@ -376,31 +370,27 @@ export class Playtest {
 	private mini = false
 	private hb: PIXI.Graphics | null = null
 	private hbKey = ""
-	// the two player hitboxes, always the size the simulation really uses: outer (solid blocks, red) and inner (hazards, blue)
+	// the two player hitboxes, both the size the simulation really uses: yellow stays upright (collisions, hazards), red turns with the icon
 	private hbSpin: PIXI.Graphics | null = null
 	private drawHitbox() {
 		if (!this.hb || !this.cube) return
-		// keep the axis-aligned boxes upright while the icon spins (the spinning one follows the icon)
+		// keep the yellow box upright while the icon spins (the red one follows the icon)
 		const c = this.cube
 		this.hb.rotation = -c.rotation * Math.sign(c.scale.x * c.scale.y || 1)
-		const key = `${this.half}|${this.hurt}|${this.mini}|${this.mode}`
+		const key = `${this.half}|${this.mini}|${this.mode}`
 		if (key === this.hbKey) return
 		this.hbKey = key
 		const k = 1 / (this.mini ? 0.6 : 1) // the cube container is scaled for mini: undo it
-		const h = this.half * k, u = this.hurt * k
+		const h = this.half * k
 		this.hb.clear()
-		this.hb.lineStyle(1.5, 0xff0000, 1).beginFill(0xff0000, 0.1).drawRect(-h, -h, h * 2, h * 2).endFill()
-		this.hb.lineStyle(1.5, 0x0000ff, 1).beginFill(0x0000ff, 0.25).drawRect(-u, -u, u * 2, u * 2).endFill()
+		this.hb.lineStyle(1.5, 0xffff00, 1).beginFill(0xffff00, 0.1).drawRect(-h, -h, h * 2, h * 2).endFill()
 		if (!this.hbSpin) {
 			this.hbSpin = new PIXI.Graphics()
-			this.hbSpin.zIndex = 1000
-			c.addChild(this.hbSpin)
+			this.hbSpin.zIndex = 999 // under the yellow box, so both stay readable when they overlap
+			c.addChildAt(this.hbSpin, c.getChildIndex(this.hb))
 		}
 		this.hbSpin.clear()
-		if (this.mode !== "wave") {
-			// the reference engine also shows the dark-red circle and the box that turns with the icon
-			this.hbSpin.lineStyle(1.5, 0xb30001, 1).drawCircle(0, 0, h).drawRect(-h, -h, h * 2, h * 2)
-		}
+		if (this.mode !== "wave") this.hbSpin.lineStyle(1.5, 0xff0000, 1).drawRect(-h, -h, h * 2, h * 2)
 	}
 	private ObjectHitboxes: PIXI.Graphics | null = null
 	private DrawObjectHitboxes() {
@@ -1824,7 +1814,7 @@ export class Playtest {
 
 		// ---- hazards, portals, pads and rings ----
 		for (const b of things) {
-			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, this.hurt)) return this.die()
+			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, this.half)) return this.die()
 			const key = Math.round(b.cx * 7 + b.cy * 13)
 			if (b.kind === "portal") {
 				if (!this.touches(b, this.half)) continue
