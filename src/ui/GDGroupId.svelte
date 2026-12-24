@@ -76,6 +76,7 @@
 		color: #fff;
 		font-family: Pusab, sans-serif;
 		font-size: var(--id-font, 32px);
+		line-height: 1.6;
 		text-align: center;
 		-moz-appearance: textfield;
 		appearance: textfield;

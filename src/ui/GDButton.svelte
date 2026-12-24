@@ -1,7 +1,7 @@
 <script lang="ts">
     import GDText from "./GDText.svelte"
     // green = normal action, purple = optional / secondary, red = dangerous action (ban, clear, log out)
-    // "blue" is an alias of purple. Art = the real /ui/GreenButton.png, PurpleButton.png, RedButton.png cut into
+    // "blue" and "grey" are stretched square sprites (GJ_button_02, CheckboxOFF). Art = the real /ui/GreenButton.png, PurpleButton.png, RedButton.png cut into
     // left end / middle / right end (public/ui/btn). The ends keep their rounded shape, only the middle
     // stretches, and the parts overlap by 1px, so there is no squashed corner and no grid line.
     // The button is only as wide as its text: `width` is accepted for old callers but ignored.
@@ -19,6 +19,7 @@
 
 <button
     class:grey={color === "grey"}
+    class:blue={color === "blue"}
     {type}
     {disabled}
     class="gdbtn wiggle_button invis_button"
@@ -63,6 +64,13 @@
         background-color: #9a9a9a;
         border-radius: 9px;
         border-image: url(/ui/CheckboxOFF.png) 10 fill / 10px stretch;
+        padding: 0 calc(var(--cap) * 0.9);
+    }
+    .gdbtn.blue {
+        background-image: none;
+        background-color: #24e5e4;
+        background-clip: padding-box;
+        border-image: url(/ui/panel/GJ_button_02.png) 16 fill / 16px stretch;
         padding: 0 calc(var(--cap) * 0.9);
     }
     .label {

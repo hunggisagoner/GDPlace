@@ -118,6 +118,7 @@
 		color: #fff;
 		font-family: Pusab, sans-serif;
 		font-size: 36px;
+		line-height: 1.6;
 		text-align: center;
 		padding: 0;
 	}
