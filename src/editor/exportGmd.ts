@@ -105,6 +105,9 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             break
         case 1007:
             k = `,35,${Num(o.TriggerValue(0, (sp % 11) / 10))},10,${Num(o.TriggerValue(1, ALPHA_FADES[Math.floor(sp / 11) % 5]))},51,${mode}`
+            if (o.TriggerValue(2, 0)) k += ",11,1"
+            if (o.TriggerValue(3, 0)) k += ",62,1"
+            if (o.TriggerValue(4, 0)) k += ",87,1"
             break
         case 1006: {
             const c = PULSE_HEX[sp % 10]

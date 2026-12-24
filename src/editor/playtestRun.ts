@@ -250,7 +250,7 @@ type ColourEntry = { x: number; y: number; hex: number; target: number; dur: num
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number }
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
 const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
 const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect", "cameraedge", "areaedit"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
@@ -306,6 +306,7 @@ export class Playtest {
 	// colour triggers (899): the main colour is the target colour; startMode 0 = background, 1 = ground; startSpeed = fade time
 	private triggers: ColourEntry[] = []
 	private TouchColours: ColourEntry[] = []
+	private TouchGroupEvents: GEvent[] = []
 	private SpawnColours = new Map<number, ColourEntry[]>()
 	private trigI = 0
 	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
@@ -535,6 +536,7 @@ export class Playtest {
 		this.ends = []
 		this.triggers = []
 		this.TouchColours = []
+		this.TouchGroupEvents = []
 		this.SpawnColours = new Map()
 		this.gEvents = []
 		this.deathGroups = []
@@ -561,7 +563,12 @@ export class Playtest {
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
 				else if (o.id === 1006) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pulse", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, PULSE_TIMES[Math.floor((o.startSpeed || 0) / 10) % 10]), on: true, hex: PULSE_COLOURS[(o.startSpeed || 0) % 10] })
 				else if (o.id === 1268) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "spawn", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, SPAWN_DELAYS[(o.startSpeed || 0) % 10]), on: true , spawnOnly: (o.TriggerValue(2, 0) & 16) !== 0 })
-				else if (o.id === 1007) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(1, [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5]), on: true, a: o.TriggerValue(0, ((o.startSpeed || 0) % 11) / 10) })
+				else if (o.id === 1007) {
+					const TouchEnabled = !!o.TriggerValue(2, 0)
+					const SpawnEnabled = !!o.TriggerValue(3, 0)
+					const MultiEnabled = !!o.TriggerValue(4, 0)
+					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(1, [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5]), on: true, a: o.TriggerValue(0, ((o.startSpeed || 0) % 11) / 10), spawnOnly: SpawnEnabled, TouchBoxX: TouchEnabled ? o.x : undefined, TouchBoxY: TouchEnabled ? o.y : undefined, Multi: MultiEnabled, Once: SpawnEnabled && !MultiEnabled })
+				}
 				else if (o.id === 1346) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1616) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "stop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -615,6 +622,10 @@ export class Playtest {
 		const spawnTargets = new Set([...this.gEvents.filter((e) => e.kind === "spawn" || e.kind === "random").map((e) => e.group), ...this.gEvents.filter((e) => e.kind === "random").map((e) => e.b ?? 0), ...this.deathGroups])
 		this.spawnPool = new Map()
 		this.gEvents = this.gEvents.filter((e) => {
+			if (e.TouchBoxX !== undefined && !(e.own > 0 && spawnTargets.has(e.own))) {
+				this.TouchGroupEvents.push(e)
+				return false
+			}
 			if (e.own <= 0 || (!spawnTargets.has(e.own) && !e.spawnOnly)) return !(e.spawnOnly && e.own <= 0)
 			const list = this.spawnPool.get(e.own) ?? []
 			list.push(e)
@@ -1091,6 +1102,11 @@ export class Playtest {
 			Entry.Inside = false
 		}
 		for (const Pool of this.SpawnColours.values()) for (const Entry of Pool) Entry.Fired = false
+		for (const Event of this.TouchGroupEvents) {
+			Event.Fired = false
+			Event.Inside = false
+		}
+		for (const Pool of this.spawnPool.values()) for (const Event of Pool) Event.Fired = false
 	}
 
 	private AddColourEntry(o: import("./object").GDObject) {
@@ -1123,7 +1139,13 @@ export class Playtest {
 
 	private fireSpawn(group: number, instant: boolean, depth: number) {
 		if (depth > 8) return // a spawn trigger that (indirectly) spawns itself must not loop forever
-		for (const ev of this.spawnPool.get(group) ?? []) this.fireGroup(ev, instant, depth + 1)
+		for (const ev of this.spawnPool.get(group) ?? []) {
+			if (ev.Once) {
+				if (ev.Fired) continue
+				ev.Fired = true
+			}
+			this.fireGroup(ev, instant, depth + 1)
+		}
 		for (const Entry of this.SpawnColours.get(group) ?? []) {
 			if (Entry.Fired && !Entry.Multi) continue
 			Entry.Fired = true
@@ -1627,6 +1649,14 @@ export class Playtest {
 			this.applyHiddenObjects(false)
 		}
 		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.x) this.RunColour(this.triggers[this.trigI++])
+		for (const Event of this.TouchGroupEvents) {
+			const Touching = Math.abs((Event.TouchBoxX ?? 0) - this.x) <= 30 && Math.abs((Event.TouchBoxY ?? 0) - this.y) <= 30
+			if (Touching && !Event.Inside && (!Event.Fired || Event.Multi)) {
+				Event.Fired = true
+				this.fireGroup(Event)
+			}
+			Event.Inside = Touching
+		}
 		for (const Entry of this.TouchColours) {
 			const Touching = Math.abs(Entry.x - this.x) <= 30 && Math.abs(Entry.y - this.y) <= 30
 			if (Touching && !Entry.Inside && (!Entry.Fired || Entry.Multi)) {

@@ -25,6 +25,11 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 - A Touch Trigger draws a teal square around its own object, 30 units from the centre on every side (60 x 60), in the editor. Playtest fires the trigger when the player centre is inside that square.
 - Touch fires once per entry unless Multi Trigger is on. Spawn triggers fire when a Spawn trigger calls their group, once unless Multi Trigger is on.
 
+## Group ID and names
+- A group trigger popup uses `GDGroupId` with `freeGroup` (teal Next Free button) and `showFind` (green Search button). Search opens `GroupNamesDialog`. The name of the chosen group shows in green under the Group ID.
+- Group names are stored in the browser through `src/editor/groupNames.ts`.
+- The popup follows the game's layout from a screenshot of that trigger: `AlphaTriggerPopup.svelte` is the model for a group trigger popup.
+
 ## Labels on the placed trigger
 - The label sits on the trigger sprite, in Pusab white with a black outline.
 - Colour triggers show the channel number, or the special channel name (BG, G1, G2, Line, Obj, 3DL, MG, MG2).

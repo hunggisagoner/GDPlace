@@ -166,7 +166,7 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 1049:
 			return { startMode: FirstGroup(p["51"]), startSpeed: p["56"] === "1" ? 1 : 0, trig: [(p["11"] === "1" ? 8 : 0) + (p["62"] === "1" ? 16 : 0)] }
 		case 1007:
-			return { startMode: FirstGroup(p["51"]), trig: [clamp(TriggerNumber(p["35"], 1), 0, 1), TriggerNumber(p["10"], 0)] }
+			return { startMode: FirstGroup(p["51"]), trig: [clamp(TriggerNumber(p["35"], 1), 0, 1), TriggerNumber(p["10"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0] }
 		case 1006:
 			return { startMode: FirstGroup(p["51"]), startSpeed: NearestPulseColour(p), trig: [TriggerNumber(p["47"], 0.5)] }
 		case 1268:

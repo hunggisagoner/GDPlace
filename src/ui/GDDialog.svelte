@@ -10,6 +10,11 @@
 	export let width = 860
 	export let height = 520
 	export let helpTitle = "Help"
+	export let showOk = true
+	export let showInfo = true
+	export let closeButton = false
+	export let titleTop = 40
+	export let titleFont: "gold" | "white" = "gold"
 	export let infoAt: "left" | "title" | "right" = "left"
 	export let helpLines: { text: string; color?: string }[][] = []
 
@@ -37,13 +42,14 @@
 	<div class="stage" style:--k={Scale} style:width="{width}px" style:height="{height}px">
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">
-				<div class="title">
-					<GDText font="gold" text={title} size={44} />
-					{#if infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+				<div class="title" style:top="{titleTop}px">
+					<GDText font={titleFont} text={title} size={44} />
+					{#if showInfo && infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				</div>
-				{#if infoAt !== "title"}<button class:wiggle_button={true} class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+				{#if showInfo && infoAt !== "title"}<button class:wiggle_button={true} class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				<slot />
-				<div class="ok"><GDButton color="green" label="OK" on:click={() => dispatch("close")} /></div>
+				{#if closeButton}<button class:wiggle_button={true} class="closex" aria-label="Close" on:click={() => dispatch("close")}><img src="/ui/panel/GJ_closeBtn_001.png" alt="" /></button>{/if}
+				{#if showOk}<div class="ok"><GDButton color="green" label="OK" fixedWidth={123} fixedHeight={64} textSize={38} on:click={() => dispatch("close")} /></div>{/if}
 			</div>
 		</GDPanel>
 	</div>
@@ -100,6 +106,23 @@
 		border: 0;
 		background: none;
 		cursor: pointer;
+	}
+	.closex {
+		position: absolute;
+		left: 19px;
+		top: 31px;
+		width: 78px;
+		height: 78px;
+		translate: -50% -50%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		z-index: 2;
+	}
+	.closex img {
+		width: 100%;
+		height: 100%;
 	}
 	.info.beside {
 		left: auto;

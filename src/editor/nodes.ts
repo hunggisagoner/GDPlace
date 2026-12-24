@@ -1418,8 +1418,8 @@ export class ObjectNode extends PIXI.Container {
     syncTouchZone() {
         const o = this.obj
         let Zone = this.getChildByName("touchzone") as PIXI.Graphics | null
-        const IsTouchColourTrigger = !!o && COLOUR_TRIGGER_IDS.has(o.id) && !!o.TriggerValue(4, 0)
-        if (!IsTouchColourTrigger) {
+        const IsTouchTrigger = !!o && o.id in TOUCH_FLAG_INDEX_BY_TRIGGER && !!o.TriggerValue(TOUCH_FLAG_INDEX_BY_TRIGGER[o.id], 0)
+        if (!IsTouchTrigger) {
             if (Zone) Zone.visible = false
             return
         }
@@ -1467,7 +1467,7 @@ export class ObjectNode extends PIXI.Container {
     }
 }
 
-const COLOUR_TRIGGER_IDS = new Set([899, 29, 30, 900])
+const TOUCH_FLAG_INDEX_BY_TRIGGER: Record<number, number> = { 899: 4, 29: 4, 30: 4, 900: 4, 1007: 2 }
 const TOUCH_ZONE_HALF_SIZE = 30
 const PORTAL_HITBOX_IDS = new Set([10, 11, 12, 13, 45, 46, 47, 99, 101, 111, 200, 201, 202, 203, 660, 745, 747, 1331, 1334, 1933])
 const ToggleTriggerHex = (Source: GDObject | null, Fallback: string) => (Source?.id === 1049 ? (Source.startSpeed ? "00ff00" : "ff0000") : Fallback)

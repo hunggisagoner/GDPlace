@@ -55,7 +55,7 @@
         background-size:
             auto 100%,
             auto 100%,
-            calc(100% - var(--cap) * 2 + 2px) 100%;
+            calc(100% - var(--cap) * 2 + 6px) 100%;
         overflow: visible;
     }
     .gdbtn.grey {

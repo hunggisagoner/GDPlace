@@ -2,14 +2,24 @@
 	import { createEventDispatcher } from "svelte"
 	export let value = 0
 	export let max = 999
-	const dispatch = createEventDispatcher<{ change: number; free: void }>()
+	export let freeGroup: (() => number) | null = null
+	export let showFind = false
+	const dispatch = createEventDispatcher<{ change: number; find: void }>()
 	const Clamp = (Raw: number) => Math.max(0, Math.min(max, Math.floor(Raw) || 0))
 </script>
 
 <div class="row">
 	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => dispatch("change", Clamp(value - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
-	<div class="field">
-		<input type="number" min="0" {max} {value} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value))} />
+	<div class="cluster">
+		{#if freeGroup}
+			<button class:wiggle_button={true} class="side" aria-label="Next free group" on:click={() => dispatch("change", Clamp(freeGroup()))}><img src="/gd/editor/btn/GJ_idNextBtn_001.png" alt="" /></button>
+		{/if}
+		<div class="field" class:joinedleft={!!freeGroup} class:joinedright={showFind}>
+			<input type="number" min="0" {max} {value} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value))} />
+		</div>
+		{#if showFind}
+			<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={() => dispatch("find")}><img src="/gd/editor/btn/GJ_idSearchBtn_001.png" alt="" /></button>
+		{/if}
 	</div>
 	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => dispatch("change", Clamp(value + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 </div>
@@ -18,16 +28,25 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 11px;
+		gap: var(--id-gap, 11px);
 	}
-	.arrow {
+	.cluster {
+		display: flex;
+		align-items: center;
+	}
+	.arrow,
+	.side {
 		padding: 0;
 		border: 0;
 		background: none;
 		cursor: pointer;
 	}
 	.arrow img {
-		height: 52px;
+		height: var(--id-arrow, 52px);
+		display: block;
+	}
+	.side img {
+		height: var(--id-field, 58px);
 		display: block;
 	}
 	.arrow.flip img {
@@ -37,18 +56,26 @@
 		display: flex;
 		align-items: center;
 		background: rgba(0, 0, 0, 0.43);
-		height: 58px;
+		height: var(--id-field, 58px);
 		border-radius: 10px;
 	}
+	.field.joinedleft {
+		border-top-left-radius: 0;
+		border-bottom-left-radius: 0;
+	}
+	.field.joinedright {
+		border-top-right-radius: 0;
+		border-bottom-right-radius: 0;
+	}
 	input {
-		width: 102px;
+		width: var(--id-width, 102px);
 		height: 100%;
 		box-sizing: border-box;
 		background: none;
 		border: 0;
 		color: #fff;
 		font-family: Pusab, sans-serif;
-		font-size: 32px;
+		font-size: var(--id-font, 32px);
 		text-align: center;
 		-moz-appearance: textfield;
 		appearance: textfield;

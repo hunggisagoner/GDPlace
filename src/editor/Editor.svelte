@@ -74,6 +74,7 @@
     import SpawnTriggerPopup from "../ui/SpawnTriggerPopup.svelte"
     import ToggleTriggerPopup from "../ui/ToggleTriggerPopup.svelte"
     import ColourTriggerPopup from "../ui/ColourTriggerPopup.svelte"
+    import AlphaTriggerPopup from "../ui/AlphaTriggerPopup.svelte"
     import ObjectFlagPopup from "../ui/ObjectFlagPopup.svelte"
     import GroupPopup from "../ui/GroupPopup.svelte"
     import ObjectOptionsPopup from "../ui/ObjectOptionsPopup.svelte"
@@ -3198,6 +3199,15 @@
         {:else if TriggerTarget.id === 1268 || TriggerTarget.id === 1049}
             <svelte:component
                 this={TriggerTarget.id === 1268 ? SpawnTriggerPopup : ToggleTriggerPopup}
+                mode={TriggerTarget.startMode}
+                speed={TriggerTarget.startSpeed}
+                trig={TriggerTarget.trig}
+                freeGroup={nextFreeGroup}
+                on:change={(e) => ChangeTrigger(e.detail)}
+                on:close={() => (triggerOpen = false)}
+            />
+        {:else if TriggerTarget.id === 1007}
+            <AlphaTriggerPopup
                 mode={TriggerTarget.startMode}
                 speed={TriggerTarget.startSpeed}
                 trig={TriggerTarget.trig}
