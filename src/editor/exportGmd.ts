@@ -65,6 +65,23 @@ const TimedExtras = (o: GDObject, EaseIndex: number) => {
     return Extras
 }
 
+function ColourTriggerKeys(o: GDObject): string {
+    let Keys = ""
+    const PlayerColour = Math.round(o.TriggerValue(3, 0))
+    if (PlayerColour === 1) Keys += ",15,1"
+    if (PlayerColour === 2) Keys += ",16,1"
+    if (o.TriggerValue(4, 0)) Keys += ",11,1"
+    if (o.TriggerValue(5, 0)) Keys += ",62,1"
+    if (o.TriggerValue(6, 0)) Keys += ",87,1"
+    if (o.TriggerValue(2, 0)) {
+        const Bits = Math.round(o.TriggerValue(11, 0))
+        const HsvText = [Num(o.TriggerValue(8, 0)), Num(o.TriggerValue(9, 1)), Num(o.TriggerValue(10, 1)), Bits & 4 ? 1 : 0, Bits & 8 ? 1 : 0].join("a")
+        Keys += `,50,${Math.max(1, Math.round(o.TriggerValue(7, 1)))},49,${HsvText}`
+        if (Bits & 2) Keys += ",60,1"
+    }
+    return Keys
+}
+
 function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
     const mode = o.startMode || 0
     const sp = o.startSpeed || 0
@@ -76,13 +93,13 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
         case 30:
         case 900: {
             const [r, g, b] = rgb(o.mainColor.hex)
-            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},35,${Num(o.mainColor.opacity)}${o.mainColor.blending ? ",17,1" : ""}`
+            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},35,${Num(o.mainColor.opacity)}${o.mainColor.blending ? ",17,1" : ""}${ColourTriggerKeys(o)}`
             break
         }
         case 899: {
             const [r, g, b] = rgb(o.mainColor.hex)
             const Channel = o.TriggerValue(1, mode ? 1001 : 1000)
-            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},23,${Math.round(Channel)},35,${Num(Number.isFinite(o.mainColor.opacity) ? o.mainColor.opacity : 1)}${o.mainColor.blending ? ",17,1" : ""}`
+            k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},23,${Math.round(Channel)},35,${Num(Number.isFinite(o.mainColor.opacity) ? o.mainColor.opacity : 1)}${o.mainColor.blending ? ",17,1" : ""}${ColourTriggerKeys(o)}`
             break
         }
         case 901: {

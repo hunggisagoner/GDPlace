@@ -130,6 +130,15 @@ const FirstGroup = (Raw: string | undefined) => {
 	return Number.isFinite(Parsed) ? clamp(Parsed, 0, 999) : 0
 }
 
+const ColourTriggerValues = (p: Record<string, string>, Fade: number, Channel: number) => {
+	const CopyId = clamp(Math.round(TriggerNumber(p["50"], 0)), 0, 9999)
+	const HsvParts = (p["49"] ?? "").split("a").map((Part) => parseFloat(Part))
+	const HsvPart = (Index: number, Fallback: number) => (Number.isFinite(HsvParts[Index]) ? Math.round(HsvParts[Index] * 100) / 100 : Fallback)
+	const Bits = (p["60"] === "1" ? 2 : 0) + (HsvPart(3, 0) === 1 ? 4 : 0) + (HsvPart(4, 0) === 1 ? 8 : 0)
+	const PlayerColour = p["15"] === "1" ? 1 : p["16"] === "1" ? 2 : 0
+	return [Fade, Channel, CopyId > 0 ? 1 : 0, PlayerColour, p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0, Math.max(1, CopyId), HsvPart(0, 0), HsvPart(1, 1), HsvPart(2, 1), Bits]
+}
+
 const TimedTail = (p: Record<string, string>) => [TriggerNumber(p["30"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0]
 
 const PulsePalette = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
@@ -155,9 +164,9 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 29:
 		case 30:
 		case 900:
-			return { startMode: 0, trig: [TriggerNumber(p["10"], 0)] }
+			return { startMode: 0, trig: ColourTriggerValues(p, TriggerNumber(p["10"], 0), id === 29 ? 1000 : id === 30 ? 1001 : 1009) }
 		case 899:
-			return { startMode: 0, trig: [TriggerNumber(p["10"], 0), clamp(Math.round(TriggerNumber(p["23"], 1000)), 0, 9999)] }
+			return { startMode: 0, trig: ColourTriggerValues(p, TriggerNumber(p["10"], 0), clamp(Math.round(TriggerNumber(p["23"], 1000)), 0, 9999)) }
 		case 901:
 			return {
 				startMode: FirstGroup(p["51"]),

@@ -44,8 +44,10 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 ## Export and import
 - Export (`exportGmd.ts`) and import (`importLevel.ts`) must keep the game's own object keys exactly. Never invent, renumber or reuse a key for something else.
 - A new trigger setting is added to export and import together, with the same key in both, in the same change.
-- Keys already used in the code: 7/8/9 colour red/green/blue, 10 fade or duration, 23 target colour channel, 35 opacity, 17 blending, 51 target group, 56 activate, 63 spawn delay, 68 degrees, 11 touch triggered, 62 spawn triggered, 87 multi trigger.
-- If the real key of a setting is not known, do not guess it. Leave the setting out of export and import and write `TODO: verify` here. Not exported or imported yet: Colour trigger Copy Color, Player Color, Touch, Spawn, Multi and HSV.
+- Keys already used in the code: 7/8/9 colour red/green/blue, 10 fade or duration, 23 target colour channel, 35 opacity, 17 blending, 51 target group, 56 activate, 63 spawn delay, 68 degrees, 11 touch triggered, 62 spawn triggered, 87 multi trigger, 15 Player Color 1, 16 Player Color 2, 50 copied colour channel, 49 copied colour HSV text, 60 copy opacity.
+- Key numbers were checked against the MIT licensed key table in SPWN-language (`libraries/std/constants.spwn`). Check new keys there before using them.
+- The HSV text (key 49) is `hue a saturation a brightness a saturation-add a brightness-add`, for example `0a1a1a0a0`.
+- If the real key of a setting is not known, do not guess it. Leave the setting out of export and import and write `TODO: verify` here. Not exported or imported yet: the Colour trigger Legacy HSV box (its key is not confirmed; key 48 in the table belongs to the Pulse trigger).
 
 ## Every push
 - Add or merge a player-facing line in `src/updatelog.ts`. Small updates on the same day go under one entry for that date.
