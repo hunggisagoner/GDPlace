@@ -363,6 +363,19 @@
         while (Target < 999 && Used.has(Target)) Target++
         return Target
     }
+    const groupUsage = () => {
+        const UsageCounts: Record<number, number> = {}
+        const World = pixiApp?.editorNode?.world
+        if (World) {
+            for (const ChunkItem of World.children as any[]) {
+                for (const Child of ChunkItem.children) {
+                    if (Child?.obj?.group) UsageCounts[Child.obj.group] = (UsageCounts[Child.obj.group] ?? 0) + 1
+                    if (Child?.obj?.startMode && [1049, 1268, 901, 1007, 1006].includes(Child.obj.id)) UsageCounts[Child.obj.startMode] = (UsageCounts[Child.obj.startMode] ?? 0) + 1
+                }
+            }
+        }
+        return UsageCounts
+    }
     const goToEmptyLayer = () => {
         const UsedLayers = new Set<number>()
         const World = pixiApp?.editorNode?.world
@@ -3212,6 +3225,7 @@
                 speed={TriggerTarget.startSpeed}
                 trig={TriggerTarget.trig}
                 freeGroup={nextFreeGroup}
+                {groupUsage}
                 on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />

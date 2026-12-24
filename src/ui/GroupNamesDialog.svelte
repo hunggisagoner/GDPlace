@@ -7,13 +7,16 @@
 
 	export let selected = 1
 	export let freeGroup: () => number = () => 1
+	export let groupUsage: () => Record<number, number> = () => ({})
 
 	const MaxGroupId = 999
 	const MaxNameLength = 20
 	const dispatch = createEventDispatcher<{ use: number; close: void }>()
 
 	let SearchText = ""
-	let SortByName = false
+	const SORT_MODES = ["ID", "Name", "Use"]
+	let SortMode = 0
+	const UsageCounts = groupUsage()
 	let CurrentId = selected > 0 ? Math.min(MaxGroupId, selected) : 1
 	let NameText = ""
 
@@ -21,7 +24,11 @@
 	$: FilteredEntries = NameEntries.filter((Entry) => {
 		const Query = SearchText.trim().toLowerCase()
 		return !Query || Entry.Name.toLowerCase().includes(Query) || String(Entry.GroupId).includes(Query)
-	}).sort((First, Second) => (SortByName ? First.Name.localeCompare(Second.Name) || First.GroupId - Second.GroupId : First.GroupId - Second.GroupId))
+	}).sort((First, Second) => {
+		if (SortMode === 1) return First.Name.localeCompare(Second.Name) || First.GroupId - Second.GroupId
+		if (SortMode === 2) return (UsageCounts[Second.GroupId] ?? 0) - (UsageCounts[First.GroupId] ?? 0) || First.GroupId - Second.GroupId
+		return First.GroupId - Second.GroupId
+	})
 	$: ExistingName = $GroupNames[CurrentId] ?? ""
 	$: NameOwnerId = NameText.trim() ? NameEntries.find((Entry) => Entry.GroupId !== CurrentId && Entry.Name.toLowerCase() === NameText.trim().toLowerCase())?.GroupId ?? 0 : 0
 
@@ -37,7 +44,7 @@
 <GDDialog title="Group ID Names" width={807} height={647} titleTop={51} showOk={false} showInfo={false} closeButton={true} on:close>
 	<div class="at centred" style="left: 141px; top: 122px"><GDText font="gold" text="Search:" size={34} /></div>
 	<input class="field at" style="left: 222px; top: 88px; width: 405px; height: 63px" type="text" placeholder="Filter by name or ID" maxlength="20" bind:value={SearchText} />
-	<div class="at" style="left: 653px; top: 92px"><GDButton color="grey" fixedWidth={119} fixedHeight={55} label={SortByName ? "Sort: Name" : "Sort: ID"} textSize={29} on:click={() => (SortByName = !SortByName)} /></div>
+	<div class="at" style="left: 653px; top: 92px"><GDButton color="grey" fixedWidth={119} fixedHeight={55} label={"Sort: " + SORT_MODES[SortMode]} textSize={29} on:click={() => (SortMode = (SortMode + 1) % SORT_MODES.length)} /></div>
 
 	<div class="list at" style="left: 31px; top: 169px; width: 742px; height: 351px">
 		{#if FilteredEntries.length === 0}

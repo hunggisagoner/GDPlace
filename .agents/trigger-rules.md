@@ -29,6 +29,7 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 - A group trigger popup uses `GDGroupId` with `freeGroup` (teal Next Free button) and `showFind` (green Search button). Search opens `GroupNamesDialog`. The name of the chosen group shows in green under the Group ID.
 - Group names are stored in the browser through `src/editor/groupNames.ts`.
 - A name belongs to one group only. Typing a name another group already uses shows "Name used by ID <id>" under the dialog and Add does nothing. Typing a new name for a group that already has one shows `ID <id> already named "<name>" - Add will rename it`.
+- The Sort button cycles ID, Name, Use. Use sorts the most used group first, counting objects in the group and group triggers that target it.
 - Use on a row sets the Group ID of the trigger popup and closes the names dialog, which returns to that popup.
 - The popup follows the game's layout from a screenshot of that trigger: `AlphaTriggerPopup.svelte` is the model for a group trigger popup.
 

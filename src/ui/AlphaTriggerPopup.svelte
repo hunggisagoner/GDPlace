@@ -12,6 +12,7 @@
 	export let speed = 0
 	export let trig = ""
 	export let freeGroup: () => number = () => 1
+	export let groupUsage: () => Record<number, number> = () => ({})
 
 	const LEGACY_FADES = [0, 0.5, 1, 2, 4]
 	const dispatch = createEventDispatcher<{ change: { mode: number; speed: number; trig: string }; close: void }>()
@@ -76,7 +77,7 @@
 </GDDialog>
 
 {#if NamesOpen}
-	<GroupNamesDialog selected={mode} {freeGroup} on:use={(e) => { SetGroup(e.detail); NamesOpen = false }} on:close={() => (NamesOpen = false)} />
+	<GroupNamesDialog selected={mode} {freeGroup} {groupUsage} on:use={(e) => { SetGroup(e.detail); NamesOpen = false }} on:close={() => (NamesOpen = false)} />
 {/if}
 
 <style>
