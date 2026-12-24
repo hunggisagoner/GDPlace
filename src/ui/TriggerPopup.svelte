@@ -248,6 +248,7 @@
 		font-family: Pusab, sans-serif;
 		font-size: 26px;
 		text-align: center;
+		line-height: 2;
 	}
 	.bar {
 		width: 200px;

@@ -108,6 +108,7 @@
 		font-family: Pusab, sans-serif;
 		font-size: 24px;
 		text-align: center;
+		line-height: 2;
 	}
 	.current {
 		position: absolute;

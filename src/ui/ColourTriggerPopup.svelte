@@ -55,10 +55,10 @@
 	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
 	const SteppedChannel = (Current: number, Direction: number) => {
 		const Base = Current > 999 ? (Direction < 0 ? 1000 : 0) : Current
-		return Math.max(1, Math.min(999, Base + Direction))
+		return Math.max(0, Math.min(999, Base + Direction))
 	}
 	const SetChannel2 = (Raw: number) => {
-		const Next = Math.max(1, Math.min(9999, Math.floor(Raw) || 1))
+		const Next = Math.max(0, Math.min(9999, Number.isFinite(Raw) ? Math.floor(Raw) : 0))
 		trig = BuildTrig(FadeTime, Next, Flags)
 		mode = Next === 1001 || Next === 1009 ? 1 : 0
 		dispatch("change", { mode, speed, trig })
@@ -148,7 +148,7 @@
 		<button class:wiggle_button={true} class="at plus" style="left: 879px; top: 437px" aria-label="Special colours" on:click={() => (SpecialOpen = true)}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 		<div class="at stepper" style="left: 768px; top: 498px; transform: translate(-50%, -50%)">
 			<button class:wiggle_button={true} aria-label="Previous" on:click={() => SetChannel2(SteppedChannel(Channel, -1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
-			<input class="idbox" type="text" value={ChannelLabel} on:change={(e) => SetChannel2(parseInt(e.currentTarget.value) || Channel)} />
+			<input class="idbox" type="text" value={ChannelLabel} on:change={(e) => SetChannel2(Number.isNaN(parseInt(e.currentTarget.value)) ? Channel : parseInt(e.currentTarget.value))} />
 			<button class:wiggle_button={true} class="flip" aria-label="Next" on:click={() => SetChannel2(SteppedChannel(Channel, 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 		</div>
 	{/if}
@@ -235,7 +235,7 @@
 		font-family: Pusab, sans-serif;
 		font-size: 22px;
 		text-align: center;
-		line-height: 1.6;
+		line-height: 2;
 		padding: 0;
 	}
 	.plus,
@@ -274,7 +274,7 @@
 		font-family: Pusab, sans-serif;
 		font-size: 26px;
 		text-align: center;
-		line-height: 1.6;
+		line-height: 2;
 		padding: 0;
 	}
 	.special {

@@ -7,6 +7,8 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 - Dialogs use `GDDialog`. The info button opens the game's help text as a notification. Use `infoAt="title"` for the top-left layout, `infoAt="right"` for nested dialogs.
 - Gold labels use `GDText font="gold"`. White Pusab labels (checkbox captions) use `GDText font="white"` / `GDCheckbox labelFont="white"`.
 - Grey buttons are `GDButton color="grey"` with `fixedWidth` and `fixedHeight`, all the same size inside a group. The selected state of a choice button is `color="blue"`.
+- Every text input in Pusab needs `line-height: 2`. With a smaller line height Chrome cuts the top of the letters.
+- A stretched sprite button (`GDButton` blue or grey) fills the middle with a flat colour under the sprite. That colour must be clipped to `content-box` with side padding smaller than the sprite corner, or square corners show outside the rounded outline.
 - Number inputs are text inputs. Accept `,` and `.` as the decimal separator and always show a dot.
 - HEX values are shown in capitals.
 - Opacity cannot go below 0.2 (the server rejects less).
@@ -17,6 +19,7 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 - A trigger stores its settings in `trig`, a comma separated list read with `TriggerValue(index, default)`. The server accepts at most 12 values for colour triggers. Changing the layout needs the Worker regex and `validateObject` checked.
 - Colour trigger layout: 0 fade, 1 channel, 2 copy colour, 3 player colour (0/1/2), 4 touch, 5 spawn, 6 multi, 7 copy channel, 8 hue, 9 saturation, 10 brightness, 11 bits (1 = not legacy HSV, 2 copy opacity, 4 saturation add, 8 brightness add).
 - Special colour channels: BG 1000, G1 1001, G2 1009, Line 1002, Obj 1004, 3DL 1003, MG 1013, MG2 1014.
+- A new Colour trigger (899) starts at Color ID 0, with `trig` `0,0`, set where the object is picked in the editor (`NewObjectTrigValues`). Old triggers with empty `trig` keep their old target (BG or ground).
 - The Color ID and Channel ID plus/minus buttons only step through 1 to 999. Special channels are chosen only from the Special Color Select dialog.
 
 ## Touch, Spawn and Multi

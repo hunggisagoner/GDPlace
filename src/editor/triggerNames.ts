@@ -140,9 +140,11 @@ const COLOUR_TRIGGER_DEFAULT_CHANNELS: Record<number, number> = { 29: 1000, 30: 
 const COLOUR_TRIGGER_IDS = new Set([899, 29, 30, 900])
 const GROUP_TARGET_TRIGGER_IDS = new Set([901, 1049, 1007, 1006, 1268, 1346, 1347, 1814, 2067, 1616, 1914, 2062, 3006, 3007, 3008, 3009, 3011, 3012, 3013, 3014, 3024])
 
+export const NewObjectTrigValues = (ObjectId: number) => (ObjectId === 899 ? "0,0" : "")
+
 export const ColourTriggerChannel = (TriggerId: number, StartMode: number, Trig: string) => {
 	const Parsed = parseInt((Trig || "").split(",")[1])
-	return Parsed > 0 ? Parsed : (COLOUR_TRIGGER_DEFAULT_CHANNELS[TriggerId] ?? (StartMode ? 1001 : 1000))
+	return Parsed >= 0 ? Parsed : (COLOUR_TRIGGER_DEFAULT_CHANNELS[TriggerId] ?? (StartMode ? 1001 : 1000))
 }
 
 export const TriggerLabelText = (TriggerId: number, StartMode: number, Trig: string) => {

@@ -114,6 +114,7 @@
 		font-family: Pusab, Helvetica, sans-serif;
 		font-size: 16px;
 		text-align: center;
+		line-height: 2;
 	}
 	.field.small {
 		width: 110px;

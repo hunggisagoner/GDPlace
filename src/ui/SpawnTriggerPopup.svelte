@@ -86,6 +86,7 @@
 		text-align: center;
 		-moz-appearance: textfield;
 		appearance: textfield;
+		line-height: 2;
 	}
 	.num::-webkit-outer-spin-button,
 	.num::-webkit-inner-spin-button {

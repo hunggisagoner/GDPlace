@@ -88,7 +88,7 @@
 		color: #fff;
 		font-family: Pusab, sans-serif;
 		font-size: 28px;
-		line-height: 1.6;
+		line-height: 2;
 		text-align: center;
 		padding: 0 12px;
 	}

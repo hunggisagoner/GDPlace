@@ -75,6 +75,7 @@
     import ToggleTriggerPopup from "../ui/ToggleTriggerPopup.svelte"
     import ColourTriggerPopup from "../ui/ColourTriggerPopup.svelte"
     import AlphaTriggerPopup from "../ui/AlphaTriggerPopup.svelte"
+    import { NewObjectTrigValues } from "./triggerNames"
     import ObjectFlagPopup from "../ui/ObjectFlagPopup.svelte"
     import GroupPopup from "../ui/GroupPopup.svelte"
     import ObjectOptionsPopup from "../ui/ObjectOptionsPopup.svelte"
@@ -1121,11 +1122,13 @@
         const n = pixiApp?.editorNode
         if (!n || n.selectedObjectId <= 0) return null
         if (n.objectPreview && n.objectPreview.id == n.selectedObjectId) return n.objectPreview.clone()
-        return new GDObject(
+        const Template = new GDObject(
             n.selectedObjectId, 0, 0, 0, false, 1.0, 50,
             new GdColor("ffffff", false, 1.0),
             new GdColor("ffffff", false, 1.0)
         )
+        Template.trig = NewObjectTrigValues(n.selectedObjectId)
+        return Template
     }
 
     const swipeCellAt = (e: PointerEvent) => {
@@ -2309,6 +2312,7 @@
                             0,
                             Math.max(0, viewLayer)
                         )
+                        pixiApp.editorNode.objectPreview.trig = NewObjectTrigValues(pixiApp.editorNode.selectedObjectId)
                         rev++ // a new preview object: refresh the Edit tab (enabled buttons, Start Pos popup button)
                     } else {
                         const obj = pixiApp.editorNode.objectPreview
@@ -4472,6 +4476,7 @@
         border: 2px solid #000;
         font-family: Pusab, Helvetica, sans-serif;
         font-size: 16px;
+        line-height: 2;
     }
     .start_pos_open {
         display: flex;

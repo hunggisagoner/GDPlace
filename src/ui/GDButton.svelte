@@ -69,9 +69,9 @@
     .gdbtn.blue {
         background-image: none;
         background-color: #24e5e4;
-        background-clip: padding-box;
+        background-clip: content-box;
         border-image: url(/ui/panel/GJ_button_02.png) 16 fill / 16px stretch;
-        padding: 0 calc(var(--cap) * 0.9);
+        padding: 0 12px;
     }
     .label {
         position: relative;
