@@ -24,7 +24,7 @@ export const toast = {
             // don't stack identical notifications
             list.some((n) => n.kind === kind && n.msg === text)
                 ? list
-                : [...list, { id, kind, title: TITLES[kind], msg: text }]
+                : [...list, { id, kind, title: opts.title ?? TITLES[kind], msg: text }]
         )
         return id
     },

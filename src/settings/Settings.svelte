@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toast } from "../ui/notify"
     // Settings window in the style of the Geometry Dash options screen: categories on the left (the active one is
     // green), the options of the chosen category on the right, Reset / Close at the bottom.
     import {
@@ -19,7 +20,6 @@
     const TABS = ["Gameplay", "Visual", "Editor", "Audio", "Other"]
     let settingsOpen = false
     let tab = TABS[0]
-    let infoText: string | null = null // the text of the open "i" popup
 
     const toggle = (key: string, value: boolean, event: Event) => {
         settings[key].enabled = value
@@ -69,7 +69,7 @@
                             <div class="gd_grid">
                                 {#each Object.keys(settings).filter((k) => settings[k].group === tab && !settings[k].inView) as key}
                                     <div class="gd_item">
-                                        <button class:wiggle_button={true} class="gd_info" aria-label="Info" on:click={() => (infoText = settings[key].info ?? "")}>
+                                        <button class:wiggle_button={true} class="gd_info" aria-label="Info" on:click={() => toast.push(settings[key].info ?? "", { title: "Info" })}>
                                             <img draggable="false" alt="" src="/ui/panel/info.png" />
                                         </button>
                                         <button class:wiggle_button={true}
@@ -106,19 +106,6 @@
                 <button slot="corner" class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
                     <img draggable="false" src="/ui/Close.png" alt="" />
                 </button>
-
-                {#if infoText !== null}
-                    <!-- svelte-ignore a11y-click-events-have-key-events -->
-                    <div class="gd_alert_back" on:click|self={() => (infoText = null)}>
-                        <GDPanel variant="brown" width="min(420px, 90%)">
-                            <div class="gd_alert">
-                                <div class="gd_alert_title">Info</div>
-                                <div class="gd_alert_text">{infoText}</div>
-                                <GDButton label="OK" color="green" on:click={() => (infoText = null)} />
-                            </div>
-                        </GDPanel>
-                    </div>
-                {/if}
             </GDPanel>
         </div>
     {/if}
@@ -349,35 +336,6 @@
         color: #fff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         margin-bottom: calc(1 * var(--g));
-    }
-    .gd_alert_back {
-        --g: min(1dvh, 0.563vw);
-        position: absolute;
-        inset: 0;
-        z-index: 4;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: rgba(0, 0, 0, 0.45);
-    }
-    .gd_alert {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: calc(1.2 * var(--g));
-        padding: 0 calc(1 * var(--g)) calc(1 * var(--g));
-        text-align: center;
-    }
-    .gd_alert_title {
-        font-family: Pusab, Cabin, sans-serif;
-        font-size: max(14px, calc(3.6 * var(--g)));
-        color: #fff;
-        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
-    }
-    .gd_alert_text {
-        font-family: Cabin, Helvetica, sans-serif;
-        font-size: max(12px, calc(2.6 * var(--g)));
-        color: #fff;
     }
     .gd_footer {
         display: flex;

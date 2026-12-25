@@ -2379,17 +2379,24 @@
         </button>
     {/if}
 
-    {#if settings.showObjInfo.enabled && $selectedObject != null}
-        <div class="obj_info">
-            <div class="info_line">
-                <b> Object type: </b>
-                <img
-                    draggable="false"
-                    alt={$selectedObject.obj.id.toString()}
-                    class="info_icon"
-                    src={`/gd/objects/main/${$selectedObject.obj.id}.png`}
-                />
-            </div>
+	{#if settings.showObjInfo.enabled && $selectedObject != null}
+		<div class="obj_info">
+			<GDPanel variant="brown" fit={false} width="100%">
+				{#key rev}
+					<div class="info_head">
+						<img draggable="false" alt="" class="info_icon" src={`/gd/objects/main/${$selectedObject.obj.id}.png`} />
+						<div class="info_title">
+							<GDText font="gold" text={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"} size={20} />
+							<span>Object ID: {$selectedObject.obj.id}</span>
+						</div>
+					</div>
+					<div class="info_line"><b>Position:</b> X {Math.round($selectedObject.obj.x * 100) / 100} · Y {Math.round($selectedObject.obj.y * 100) / 100}</div>
+					<div class="info_line"><b>Rotation:</b> {Math.round($selectedObject.obj.rotation * 100) / 100}°</div>
+					<div class="info_line">
+						<b>Scale:</b>
+						{Math.round($selectedObject.obj.scale * 100) / 100}
+						{#if $selectedObject.obj.scaleX !== 1 || $selectedObject.obj.scaleY !== 1}(X {$selectedObject.obj.scaleX} · Y {$selectedObject.obj.scaleY}){/if}
+					</div>
             {#if getObjSettings($selectedObject.obj.id).tintable}
                 {#each [[$selectedObject.obj.mainColor, "Main color"], [$selectedObject.obj.detailColor, "Detail color"]] as [color, name]}
                     <div class="info_line">
@@ -2515,8 +2522,10 @@
                     </div>
                 {/await}
             {/await}
-        </div>
-    {/if}
+				{/key}
+			</GDPanel>
+		</div>
+	{/if}
 
     {#if $appReady && canFullscreen && !settings.hideMenu.enabled}
         <button class:wiggle_button={true} class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
@@ -4194,25 +4203,27 @@
         display: none;
     }
 
-    .obj_info {
-        position: absolute;
-        float: left;
-        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size) + 8px);
-        left: calc(env(safe-area-inset-left, 0px) + var(--corner-gap) * 2 + var(--corner-size));
-        width: min(300px, calc(100vw - var(--corner-size) - var(--corner-gap) * 3));
-        height: fit-content;
-        padding: 10px;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        background-color: #000c;
-        border-radius: 0px 16px 16px 16px;
-        color: white;
-        font-size: calc(var(--font-small) * 0.7);
-        font-family: Cabin, sans-serif;
-        max-height: 30vh;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
+	.obj_info {
+		position: absolute;
+		top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size) + 8px);
+		left: calc(env(safe-area-inset-left, 0px) + var(--corner-gap) * 2 + var(--corner-size));
+		width: min(280px, calc(100vw - var(--corner-size) - var(--corner-gap) * 3));
+		font-family: Cabin, sans-serif;
+		font-size: calc(var(--font-small) * 0.7);
+		text-shadow: 1px 1px 0 #000;
+	}
+	.obj_info :global(.gdpanel) {
+		max-height: 40vh;
+	}
+	.info_head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 6px;
+	}
+	.info_title {
+		min-width: 0;
+	}
 
     .username_display {
         font-family: Cabin, sans-serif;
@@ -4222,14 +4233,15 @@
         text-align: center;
     }
 
-    .info_line {
-        display: flex;
-        justify-content: space-between;
-        height: 20px;
-        width: 100%;
-        flex-direction: row;
-        margin: 0 0 10px 0;
-    }
+	.info_line {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 2px 8px;
+		width: 100%;
+		margin: 0 0 6px 0;
+	}
 
     .info_icon {
         width: auto;

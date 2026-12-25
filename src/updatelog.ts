@@ -12,10 +12,12 @@ export const UPDATE_LOG: UpdateEntry[] = [
     {
         version: "2.1.19",
         date: "Dec 25, 2026",
-        title: "Playtest hitboxes",
+        title: "Hitboxes and Object Info",
         changes: [
             "Playtest hitboxes: a red box turns with your icon and a yellow box stays upright.",
             "Touching a hazard with the yellow box now kills you instantly.",
+            "Object Info has a new look and now shows the object's name, ID, position, rotation and scale.",
+            "The info buttons in Settings now open a Geometry Dash style popup.",
         ],
     },
     {
