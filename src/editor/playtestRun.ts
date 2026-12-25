@@ -383,14 +383,14 @@ export class Playtest {
 		const k = 1 / (this.mini ? 0.6 : 1) // the cube container is scaled for mini: undo it
 		const h = this.half * k
 		this.hb.clear()
-		this.hb.lineStyle(1.5, 0xffff00, 1).beginFill(0xffff00, 0.1).drawRect(-h, -h, h * 2, h * 2).endFill()
+		this.hb.lineStyle(0.5, 0xffff00, 1).beginFill(0xffff00, 0.1).drawRect(-h, -h, h * 2, h * 2).endFill()
 		if (!this.hbSpin) {
 			this.hbSpin = new PIXI.Graphics()
-			this.hbSpin.zIndex = 999 // under the yellow box, so both stay readable when they overlap
-			c.addChildAt(this.hbSpin, c.getChildIndex(this.hb))
+			this.hbSpin.zIndex = 1001 // the red box is drawn over the yellow one
+			c.addChild(this.hbSpin)
 		}
 		this.hbSpin.clear()
-		if (this.mode !== "wave") this.hbSpin.lineStyle(1.5, 0xff0000, 1).drawRect(-h, -h, h * 2, h * 2)
+		if (this.mode !== "wave") this.hbSpin.lineStyle(0.5, 0xff0000, 1).drawRect(-h, -h, h * 2, h * 2)
 	}
 	private ObjectHitboxes: PIXI.Graphics | null = null
 	private DrawObjectHitboxes() {
@@ -411,7 +411,7 @@ export class Playtest {
 		Canvas.clear()
 		for (const Thing of this.near()) {
 			const Colour = Thing.kind === "hazard" ? 0xff0000 : Thing.kind === "solid" ? 0x0000ff : 0x00ff00
-			Canvas.lineStyle(1.5, Colour, 1).beginFill(Colour, 0.15)
+			Canvas.lineStyle(0.5, Colour, 1).beginFill(Colour, 0.15)
 			if (Thing.r) Canvas.drawCircle(Thing.cx, Thing.cy, Thing.r)
 			else {
 				const Cosine = Math.cos(Thing.rot), Sine = Math.sin(Thing.rot)

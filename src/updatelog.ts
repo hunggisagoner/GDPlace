@@ -18,6 +18,9 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Touching a hazard with the yellow box now kills you instantly.",
             "Object Info has a new look and now shows the object's name, ID, position, rotation and scale.",
             "The info buttons in Settings now open a Geometry Dash style popup.",
+            "Hitbox outlines are thinner, and your red box is shown on top.",
+            "Tap any value in Object Info to copy it.",
+            "The object name in Object Info is gold again, and the panel closes when you deselect.",
         ],
     },
     {

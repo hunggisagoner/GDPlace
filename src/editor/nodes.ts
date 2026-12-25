@@ -621,8 +621,8 @@ export class EditorNode extends PIXI.Container {
         this.selectableWorld.visible = willYouMakeThemSelectable
     }
     deselectObject() {
+        selectedObject.set(null) // always: the info panel must close even if no single node is tracked any more
         if (this.selectedObjectNode != null) {
-            selectedObject.set(null)
             this.selectedObjectNode.getChildByName("select_box")?.destroy()
             resetObjectColors(this.selectedObjectNode)
             this.selectedObjectNode = null
@@ -1282,7 +1282,7 @@ export class ObjectNode extends PIXI.Container {
             // like Geometry Dash: thin outlines only. Red = hazard, blue = solid, green = pads / rings / portals
             const color = box.k === "hazard" ? 0xff0000 : box.k === "solid" ? 0x0000ff : 0x00ff00
             const g = new PIXI.Graphics()
-            g.lineStyle(1, color, 1)
+            g.lineStyle(0.5, color, 1)
             if (box.r) g.drawCircle(0, 0, box.r)
             else g.drawRect(-box.w / 2, -box.h / 2, box.w, box.h)
             g.interactive = false

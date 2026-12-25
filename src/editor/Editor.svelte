@@ -1399,6 +1399,21 @@
     }
     $: uiHidden = !!$settings_writable.hideUi?.enabled
     $: if (typeof document !== "undefined") document.body.classList.toggle("ui_hidden", uiHidden)
+	// Object Info: a click on a line copies its value only (the label in <b> is left out)
+	const CopyInfo = (event: MouseEvent) => {
+		const Line = (event.target as HTMLElement).closest<HTMLElement>("[data-copy], .info_line")
+		if (!Line) return
+		let Value = Line.dataset.copy
+		if (Value === undefined) {
+			const Clone = Line.cloneNode(true) as HTMLElement
+			Clone.querySelectorAll("b").forEach((Label) => Label.remove())
+			Value = (Clone.textContent ?? "").replace(/\s+/g, " ").trim()
+		}
+		navigator.clipboard?.writeText(Value).then(() => {
+			Line.classList.add("copied")
+			setTimeout(() => Line.classList.remove("copied"), 500)
+		}).catch(() => toast.push("Could not copy", toastErrorTheme))
+	}
     const deselectAll = () => {
         const n = pixiApp?.editorNode
         if (!n) return
@@ -2380,26 +2395,27 @@
     {/if}
 
 	{#if settings.showObjInfo.enabled && $selectedObject != null}
-		<div class="obj_info">
+		<!-- svelte-ignore a11y-click-events-have-key-events -->
+		<div class="obj_info" on:click={CopyInfo}>
 			<GDPanel variant="brown" fit={false} width="100%">
 				{#key rev}
 					<div class="info_head">
 						<img draggable="false" alt="" class="info_icon" src={`/gd/objects/main/${$selectedObject.obj.id}.png`} />
 						<div class="info_title">
-							<GDText font="gold" text={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"} size={20} />
-							<span>Object ID: {$selectedObject.obj.id}</span>
+							<div data-copy={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"}><GDText font="gold" text={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"} size={20} /></div>
+							<span data-copy={$selectedObject.obj.id}>Object ID: {$selectedObject.obj.id}</span>
 						</div>
 					</div>
-					<div class="info_line"><b>Position:</b> X {Math.round($selectedObject.obj.x * 100) / 100} · Y {Math.round($selectedObject.obj.y * 100) / 100}</div>
-					<div class="info_line"><b>Rotation:</b> {Math.round($selectedObject.obj.rotation * 100) / 100}°</div>
-					<div class="info_line">
+					<div class="info_line" data-copy={`${Math.round($selectedObject.obj.x * 100) / 100}, ${Math.round($selectedObject.obj.y * 100) / 100}`}><b>Position:</b> X {Math.round($selectedObject.obj.x * 100) / 100} · Y {Math.round($selectedObject.obj.y * 100) / 100}</div>
+					<div class="info_line" data-copy={Math.round($selectedObject.obj.rotation * 100) / 100}><b>Rotation:</b> {Math.round($selectedObject.obj.rotation * 100) / 100}°</div>
+					<div class="info_line" data-copy={Math.round($selectedObject.obj.scale * 100) / 100}>
 						<b>Scale:</b>
 						{Math.round($selectedObject.obj.scale * 100) / 100}
 						{#if $selectedObject.obj.scaleX !== 1 || $selectedObject.obj.scaleY !== 1}(X {$selectedObject.obj.scaleX} · Y {$selectedObject.obj.scaleY}){/if}
 					</div>
             {#if getObjSettings($selectedObject.obj.id).tintable}
                 {#each [[$selectedObject.obj.mainColor, "Main color"], [$selectedObject.obj.detailColor, "Detail color"]] as [color, name]}
-                    <div class="info_line">
+                    <div class="info_line" data-copy={"#" + String(color["hex"]).replace("#", "")}>
                         <b> {name}: </b>
                         <div class="color_info">
                             <div
@@ -4223,6 +4239,17 @@
 	}
 	.info_title {
 		min-width: 0;
+		text-shadow: none; /* a shadow shows through the gradient letters and turns them black */
+	}
+	.info_title span {
+		text-shadow: 1px 1px 0 #000;
+	}
+	.obj_info [data-copy],
+	.obj_info :global(.info_line) {
+		cursor: pointer;
+	}
+	.obj_info :global(.copied) {
+		filter: brightness(1.6) drop-shadow(0 0 4px #b7ff3c);
 	}
 
     .username_display {
