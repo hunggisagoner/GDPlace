@@ -72,8 +72,8 @@
         background-image: linear-gradient(
             180deg,
             var(--gd-gold-top) 0,
-            var(--gd-gold-top) 0.3em,
-            var(--gd-gold-bottom) calc(100% - 0.3em),
+            var(--gd-gold-top) 0.4em,
+            var(--gd-gold-bottom) calc(100% - 0.4em),
             var(--gd-gold-bottom) 100%
         );
         -webkit-background-clip: text;

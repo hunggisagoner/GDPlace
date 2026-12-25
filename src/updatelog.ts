@@ -22,6 +22,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Tap any value in Object Info to copy it.",
             "The object name in Object Info is gold again, and the panel closes when you deselect.",
             "Fixed hitbox outlines not showing around your icon, and duplicate rows in Object Info.",
+            "Fixed the tops of letters and numbers being cut off in text boxes.",
         ],
     },
     {
