@@ -3,7 +3,7 @@
 	import GDDialog from "./GDDialog.svelte"
 	import GDText from "./GDText.svelte"
 	import GDButton from "./GDButton.svelte"
-	import { GroupNames, SetGroupName, RemoveGroupName } from "../editor/groupNames"
+	import { GroupNames, SetGroupName, RemoveGroupName, RefreshGroups } from "../editor/groupNames"
 
 	export let selected = 1
 	export let freeGroup: () => number = () => 1
@@ -16,7 +16,8 @@
 	let SearchText = ""
 	const SORT_MODES = ["ID", "Name", "Use"]
 	let SortMode = 0
-	const UsageCounts = groupUsage()
+	let UsageCounts = groupUsage()
+	RefreshGroups(true).then(() => (UsageCounts = groupUsage()))
 	let CurrentId = selected > 0 ? Math.min(MaxGroupId, selected) : 1
 	let NameText = ""
 
@@ -33,11 +34,16 @@
 	$: NameOwnerId = NameText.trim() ? NameEntries.find((Entry) => Entry.GroupId !== CurrentId && Entry.Name.toLowerCase() === NameText.trim().toLowerCase())?.GroupId ?? 0 : 0
 
 	const SetCurrentId = (Raw: number) => (CurrentId = Math.max(1, Math.min(MaxGroupId, Math.floor(Raw) || 1)))
-	const AddName = () => {
-		const CleanName = NameText.trim().slice(0, MaxNameLength)
+	// characters the game font cannot show (Vietnamese letters, emoji...) never make it into the box.
+	// Waits for the input method to finish a letter, so Telex typing is not broken into pieces
+	const KeepFontSafe = (Event: any) => {
+		if (Event.isComposing) return
+		NameText = NameText.replace(/[^\x20-\x7e]/g, "")
+	}
+	const AddName = async () => {
+		const CleanName = NameText.replace(/[^\x20-\x7e]/g, "").trim().slice(0, MaxNameLength)
 		if (!CleanName || NameOwnerId) return
-		SetGroupName(CurrentId, CleanName)
-		NameText = ""
+		if (await SetGroupName(CurrentId, CleanName)) NameText = ""
 	}
 </script>
 
@@ -64,7 +70,7 @@
 	<input class="field at number" style="left: 87px; top: 538px; width: 90px; height: 63px" type="text" inputmode="numeric" value={CurrentId} on:change={(e) => SetCurrentId(parseInt(e.currentTarget.value))} />
 	<button class:wiggle_button={true} class="at pick flip" style="left: 217px; top: 569px" aria-label="Next" on:click={() => SetCurrentId(CurrentId + 1)}><img src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
 	<button class:wiggle_button={true} class="at pick" style="left: 278px; top: 569px" aria-label="Next free group" on:click={() => SetCurrentId(freeGroup())}><img class="plusimg" src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
-	<input class="field at" style="left: 326px; top: 538px; width: 269px; height: 63px" type="text" placeholder="Name" maxlength={MaxNameLength} bind:value={NameText} on:keydown={(e) => e.key === "Enter" && AddName()} />
+	<input class="field at" style="left: 326px; top: 538px; width: 269px; height: 63px" type="text" placeholder="Name" maxlength={MaxNameLength} bind:value={NameText} on:input={KeepFontSafe} on:keydown={(e) => e.key === "Enter" && AddName()} />
 	<div class="at" style="left: 626px; top: 537px"><GDButton color="green" fixedWidth={146} fixedHeight={65} label="Add" textSize={52} on:click={AddName} /></div>
 	{#if NameOwnerId}
 		<div class="hint at centred" style="left: 402px; top: 617px">Name used by ID {NameOwnerId}</div>

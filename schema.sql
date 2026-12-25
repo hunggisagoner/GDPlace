@@ -77,3 +77,11 @@ CREATE TABLE IF NOT EXISTS badges (
   account_id INTEGER PRIMARY KEY,
   badge      INTEGER NOT NULL
 );
+
+-- Group ID names, shared by every player
+CREATE TABLE IF NOT EXISTS group_names (
+  group_id   INTEGER PRIMARY KEY,
+  name       TEXT    NOT NULL,
+  account_id INTEGER NOT NULL,
+  at         INTEGER NOT NULL
+);

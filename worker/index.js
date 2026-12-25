@@ -1,3 +1,4 @@
+import { isBadName } from "./badwords.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
 import OBJECTS from "../src/objects.json";
@@ -597,6 +598,75 @@ async function chunkCount(env, chunk, limit, adding) {
   }
   chunkCountCache.set(chunk, { n: n + adding, at: c && n === c.n ? c.at : now });
   return n;
+}
+
+// ---------- Group IDs: names and use counts, the same for every player ----------
+let groupNamesReady = null;
+function ensureGroupNames(env) {
+  groupNamesReady ||= env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS group_names (group_id INTEGER PRIMARY KEY, name TEXT NOT NULL, account_id INTEGER NOT NULL, at INTEGER NOT NULL)"
+  )
+    .run()
+    .catch((e) => {
+      groupNamesReady = null; // try again next time
+      throw e;
+    });
+  return groupNamesReady;
+}
+
+// counting reads every object, so each instance keeps the result for a short while
+let usageCache = { at: 0, usage: {} };
+async function groupUsage(env) {
+  if (Date.now() - usageCache.at < 20000) return usageCache.usage;
+  const { results } = await env.DB.prepare("SELECT data FROM objects").all();
+  const usage = {};
+  const count = (v) => {
+    const id = +v;
+    if (id >= 1 && id <= 999) usage[id] = (usage[id] || 0) + 1;
+  };
+  for (const { data } of results) {
+    const f = data.split(";");
+    count(f[16]);
+    (f[20]?.split(",")[3] || "").split(".").forEach(count);
+    if (["901", "1006", "1007", "1049", "1268"].includes(f[0])) count(f[14]); // the trigger's target group
+  }
+  usageCache = { at: Date.now(), usage };
+  return usage;
+}
+
+async function groups(env) {
+  await ensureGroupNames(env);
+  const { results } = await env.DB.prepare("SELECT group_id, name FROM group_names").all();
+  return json({ names: Object.fromEntries(results.map((r) => [r.group_id, r.name])), usage: await groupUsage(env) });
+}
+
+// any logged-in player may name, rename or clear (empty name) a group
+async function groupName(req, env) {
+  const u = await auth(req, env);
+  if (!u) return unauth(req);
+  if (u.banned) return err(403, "You are banned");
+  const { id, name } = await req.json().catch(() => ({}));
+  if (!Number.isInteger(id) || id < 1 || id > 999 || typeof name !== "string") return err(400, "Invalid name");
+  if (await rateLimited(env, "LOGIN_LIMITER", "groupname:" + u.account_id)) return err(429, "Too many changes, wait a minute");
+  await ensureGroupNames(env);
+  const clean = name.normalize("NFC").replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim();
+  if (!clean) {
+    await env.DB.prepare("DELETE FROM group_names WHERE group_id = ?").bind(id).run();
+    return json({ ok: true });
+  }
+  if (clean.length > 20) return err(400, "Name is too long");
+  // only plain ASCII: the game font has no Vietnamese letters, emoji and the like
+  if (!/^[\x20-\x7e]+$/.test(clean)) return err(400, "Use letters without accents, numbers and symbols only");
+  if (isBadName(clean)) return err(400, "That name is not allowed");
+  const { results } = await env.DB.prepare("SELECT group_id, name FROM group_names WHERE group_id <> ?").bind(id).all();
+  const taken = results.find((r) => r.name.toLowerCase() === clean.toLowerCase());
+  if (taken) return err(400, `Name used by ID ${taken.group_id}`);
+  await env.DB.prepare(
+    "INSERT INTO group_names(group_id,name,account_id,at) VALUES(?,?,?,?) ON CONFLICT(group_id) DO UPDATE SET name=excluded.name, account_id=excluded.account_id, at=excluded.at"
+  )
+    .bind(id, clean, u.account_id, Date.now())
+    .run();
+  return json({ ok: true });
 }
 
 async function place(req, env, ctx) {
@@ -1279,6 +1349,8 @@ async function handle(req, env, ctx) {
       if (p === "/api/changes") return await changes(url, env);
       if (p === "/api/placed") return await placedBy(url, env);
       if (p === "/api/color") return await userColor(url, env);
+      if (p === "/api/groups") return await groups(env);
+      if (p === "/api/group-name" && post) return await groupName(req, env);
       if (p === "/api/login" && post) return await login(req, env);
       if (p === "/api/logout" && post) return await logout(req, env);
       if (p === "/api/place" && post) return await place(req, env, ctx);

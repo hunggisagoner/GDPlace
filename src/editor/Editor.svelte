@@ -79,6 +79,8 @@
     import ObjectFlagPopup from "../ui/ObjectFlagPopup.svelte"
     import GroupPopup from "../ui/GroupPopup.svelte"
     import { GetGroupOffset } from "./groupOffset"
+    import { GlobalUsage, RefreshGroups } from "./groupNames"
+    RefreshGroups()
     import { ZLayerName } from "./object"
     import ObjectOptionsPopup from "../ui/ObjectOptionsPopup.svelte"
     import BaseColorPopup from "../ui/BaseColorPopup.svelte"
@@ -352,7 +354,7 @@
         bump()
     }
     const nextFreeGroup = () => {
-        const Used = new Set<number>()
+        const Used = new Set<number>(Object.keys(GlobalUsage()).map(Number))
         const World = pixiApp?.editorNode?.world
         if (World) {
             for (const ChunkItem of World.children as any[]) {
@@ -377,6 +379,8 @@
                 }
             }
         }
+        // the whole level (from the server) plus what is only here so far
+        for (const [Id, Count] of Object.entries(GlobalUsage())) UsageCounts[+Id] = Math.max(UsageCounts[+Id] ?? 0, Count)
         return UsageCounts
     }
     const FirstUnused = (Read: (o: GDObject) => number[]) => {

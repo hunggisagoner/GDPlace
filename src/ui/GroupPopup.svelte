@@ -12,6 +12,7 @@
 	import GDButton from "./GDButton.svelte"
 	import GroupNamesDialog from "./GroupNamesDialog.svelte"
 	import { toast } from "./notify"
+	import { RefreshGroups } from "../editor/groupNames"
 	import { GD_Z_LAYERS, GROUP_PARENT_BIT, MAX_GROUPS, Z_LAYERS, type GDObject } from "../editor/object"
 	import { GetGroupOffset, SetGroupOffset } from "../editor/groupOffset"
 
@@ -26,7 +27,8 @@
 
 	let Shown = object.clone() // what the window displays: every change is applied to it and to the selection
 	let Pick = 0 // the number in the Add Group ID box
-	let Open: "" | "config" | "offset" | "names" = ""
+	let Open: "" | "config" | "offset" | "names" | "channel" = ""
+	RefreshGroups()
 	let Offset = GetGroupOffset()
 
 	const Edit = (Change: (o: GDObject) => void) => {
@@ -155,13 +157,16 @@
 	<button class="at img wiggle_button" style="left: 924px; top: 652px" aria-label="Trace In" on:click={Soon}><img src="/ui/CheckboxOFF.png" alt="" width="48" /></button>
 </GDDialog>
 
-{#if Open === "config"}
-	<GDDialog title="Config 2" titleFont="white" titleTop={32} width={716} height={446} helpLines={CONFIG_HELP} on:close={() => (Open = "")}>
+{#if Open === "config" || Open === "channel"}
+	<GDDialog title="Config 2" titleFont="white" titleTop={32} width={716} height={446} helpLines={CONFIG_HELP} on:close={() => Open === "config" && (Open = "")}>
 		<div class="at" style="left: 175px; top: 104px"><GDText font="gold" text="Enter Channel:" size={30} /></div>
-		<div class="at" style="left: 176px; top: 156px"><GDStepper value={Shown.enterChannel} span={232} arrowHeight={36} boxWidth={160} boxHeight={47} onNext={() => { const C = freeChannel(); Edit((o) => (o.enterChannel = C)) }} onFind={Soon} on:change={(e) => Edit((o) => (o.enterChannel = e.detail))} /></div>
+		<div class="at" style="left: 176px; top: 156px"><GDStepper value={Shown.enterChannel} span={232} arrowHeight={36} boxWidth={160} boxHeight={47} onNext={() => { const C = freeChannel(); Edit((o) => (o.enterChannel = C)) }} onFind={() => (Open = "channel")} on:change={(e) => Edit((o) => (o.enterChannel = e.detail))} /></div>
 		<div class="at" style="left: 535px; top: 104px"><GDText font="gold" text="Material:" size={30} /></div>
 		<div class="at" style="left: 536px; top: 156px"><GDStepper value={Shown.material} max={9999} span={188} arrowHeight={38} boxWidth={110} boxHeight={47} on:change={(e) => Edit((o) => (o.material = e.detail))} /></div>
 	</GDDialog>
+{/if}
+{#if Open === "channel"}
+	<GroupNamesDialog selected={Shown.enterChannel} {freeGroup} {groupUsage} on:use={(e) => { Edit((o) => (o.enterChannel = e.detail)); Open = "config" }} on:close={() => (Open = "config")} />
 {:else if Open === "offset"}
 	<GDDialog title="GroupID Offset" titleTop={55} width={582} height={446} infoAt="right" helpLines={OFFSET_HELP} on:close={() => (Open = "")}>
 		<div class="at" style="left: 290px; top: 178px"><GDStepper arrow="/ui/panel/GJ_arrow_01_001.png" value={Offset} span={290} boxWidth={158} on:change={(e) => { Offset = e.detail; SetGroupOffset(Offset) }} /></div>

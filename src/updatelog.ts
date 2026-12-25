@@ -30,6 +30,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Colour triggers before your start point now fade over their fade time.",
             "Colour triggers keep their own look when you change their colour.",
             "The GroupID Offset button in Edit Group now uses the settings gear.",
+            "Group ID names are now shared by all players, with a word filter and no accented letters, and Next Free counts the whole level.",
+            "The search button next to Enter Channel now opens Group ID Names.",
         ],
     },
     {
