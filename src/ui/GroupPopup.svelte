@@ -122,12 +122,7 @@
 
 	<div class="at" style="left: 433px; top: 169px"><GDText font="gold" text="Add Group ID" size={39} /></div>
 	<button class="at img wiggle_button" style="left: 601px; top: 166px" aria-label="Group ID offset" on:click={() => (Open = "offset")}>
-		<svg width="38" height="38" viewBox="0 0 40 40">
-			<circle cx="20" cy="20" r="18" fill="#7ed321" stroke="#000" stroke-width="3" />
-			<circle cx="20" cy="20" r="15.5" fill="none" stroke="#fff" stroke-width="2" />
-			<circle cx="20" cy="20" r="7" fill="none" stroke="#ffe23a" stroke-width="5" />
-			<circle cx="20" cy="20" r="10.5" fill="none" stroke="#ffe23a" stroke-width="4" stroke-dasharray="4.2 4.05" />
-		</svg>
+		<img src="/ui/corner/settings.png" alt="" width="42" />
 	</button>
 
 	<div class="at" style="left: 255px; top: 236px"><GDStepper value={Pick} span={332} arrowHeight={46} boxWidth={230} boxHeight={66} onNext={NextFreeGroup} onFind={() => (Open = "names")} on:change={(e) => (Pick = e.detail)} /></div>

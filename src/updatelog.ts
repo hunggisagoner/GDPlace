@@ -29,6 +29,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Playtest now starts at the beginning of the map when there is no Start Pos.",
             "Colour triggers before your start point now fade over their fade time.",
             "Colour triggers keep their own look when you change their colour.",
+            "The GroupID Offset button in Edit Group now uses the settings gear.",
         ],
     },
     {
