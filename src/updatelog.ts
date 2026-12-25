@@ -23,6 +23,12 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The object name in Object Info is gold again, and the panel closes when you deselect.",
             "Fixed hitbox outlines not showing around your icon, and duplicate rows in Object Info.",
             "Fixed the tops of letters and numbers being cut off in text boxes.",
+            "New Edit Group window: up to 10 groups, Editor L2, group parent, Copy/Paste, Config 2 and GroupID Offset.",
+            "Z layers now go from B5 to T4.",
+            "Help boxes now look like Geometry Dash, with coloured words.",
+            "Playtest now starts at the beginning of the map when there is no Start Pos.",
+            "Colour triggers before your start point now fade over their fade time.",
+            "Colour triggers keep their own look when you change their colour.",
         ],
     },
     {

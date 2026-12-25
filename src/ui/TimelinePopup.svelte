@@ -11,7 +11,7 @@
 	const dispatch = createEventDispatcher<{ close: void }>()
 	const NORMAL_SPEED = 311.58 // world units per second at 1x, like the playtest
 
-	type Row = { id: number; x: number; y: number; group: number; title: string; text: string }
+	type Row = { id: number; x: number; y: number; group: string; title: string; text: string }
 	let rows: Row[] = []
 
 	const collect = () => {
@@ -23,7 +23,7 @@
 				const o = node.obj
 				if (!o || !TIMELINE_IDS.has(o.id)) continue
 				const [title, text] = describeEvent(o)
-				out.push({ id: o.id, x: o.x, y: o.y, group: o.group || 0, title, text })
+				out.push({ id: o.id, x: o.x, y: o.y, group: o.Groups().join(", "), title, text })
 			}
 		}
 		rows = out.sort((a, b) => a.x - b.x)

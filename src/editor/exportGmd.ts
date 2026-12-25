@@ -1,7 +1,7 @@
 // Export the whole level as a Geometry Dash .gdlvl file (level name "gdplace",
 // description = the website's address).
 // .gdlvl = the .gmd plist XML, gzip-compressed and base64url-encoded.
-import { GDObject, GdColor } from "./object"
+import { GD_Z_LAYERS, GDObject, GdColor } from "./object"
 import { api } from "../backend/init"
 import { levelSettings } from "../backend/state"
 import { get } from "svelte/store"
@@ -178,7 +178,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
         default:
             return ""
     }
-    if (o.group && spawnTargets.has(o.group) && !k.includes(",62,")) k += ",62,1,87,1"
+    if (o.Groups().some((Id) => spawnTargets.has(Id)) && !k.includes(",62,")) k += ",62,1,87,1"
     return k
 }
 
@@ -243,9 +243,14 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         let p = `1,${o.id},2,${o.x},3,${o.y}`
         if (o.flip) p += ",4,1"
         p += ShapeKeys(o)
-        if (o.zLayer) p += `,24,${o.zLayer + 4}`
+        if (o.zLayer) p += `,24,${GD_Z_LAYERS[o.zLayer] ?? 0}`
         if (o.zOrder) p += `,25,${o.zOrder}`
-        if (o.group) p += `,57,${o.group}`
+        if (o.group) p += `,57,${o.Groups().join(".")}`
+        const ParentOf = o.Groups().filter((Id) => o.IsParentOf(Id))
+        if (ParentOf.length) p += `,274,${ParentOf.join(".")}`
+        if (o.editorLayer2) p += `,61,${o.editorLayer2}`
+        if (o.enterChannel) p += `,343,${o.enterChannel}`
+        if (o.material) p += `,446,${o.material}`
         if (o.editorLayer) p += `,20,${o.editorLayer}`
         for (const [Bit, Key] of Object.entries(OPTION_KEYS)) if (o.HasOption(Number(Bit))) p += `,${Key},1`
         if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`

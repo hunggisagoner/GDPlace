@@ -46,19 +46,28 @@
             <!-- Use the provided square01_001-hd Geometry Dash notification frame -->
             <div
                 class="notif {current.kind}"
+                class:help={!!current.lines}
                 role="alertdialog"
                 style="--nk: {k}"
                 in:gdPopIn
                 out:gdPopOut
             >
                 <GDText font="gold" text={current.title} size={titleSize} />
-                <GDText
-                    font="chat"
-                    text={current.msg}
-                    size={bodySize}
-                    maxWidth={520}
-                    align="center"
-                />
+                {#if current.lines}
+                    <div class="helptext" style:font-size="{Math.round(bodySize * 0.82)}px">
+                        {#each current.lines as line}
+                            <p>{#each line as part}<span style:color={part.color ?? "#fff"}>{part.text}</span>{/each}</p>
+                        {/each}
+                    </div>
+                {:else}
+                    <GDText
+                        font="chat"
+                        text={current.msg}
+                        size={bodySize}
+                        maxWidth={520}
+                        align="center"
+                    />
+                {/if}
                 {#if current.answer}
                     <div class="answers">
                         <GDButton label="Yes" color="green" textSize={btnSize} on:click={accept} />
@@ -107,6 +116,22 @@
     .notif :global(.gdtext) {
         position: relative;
         z-index: 1;
+    }
+    .notif.help {
+        width: min(950px, 94vw);
+        max-width: 94vw;
+    }
+    .helptext {
+        position: relative;
+        z-index: 1;
+        overflow-y: auto;
+        min-height: 0;
+        font-family: Helvetica, Arial, sans-serif;
+        line-height: 1.38;
+        color: #fff;
+    }
+    .helptext p {
+        margin: 0;
     }
     .answers {
         display: flex;

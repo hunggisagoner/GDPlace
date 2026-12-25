@@ -16,15 +16,16 @@
 	export let titleTop = 40
 	export let titleFont: "gold" | "white" = "gold"
 	export let infoAt: "left" | "title" | "right" = "left"
+	export let sideRoom = 0 // room for buttons that stick out to the right
 	export let helpLines: { text: string; color?: string }[][] = []
 
 	const dispatch = createEventDispatcher<{ close: void }>()
 	const ShowHelp = () => {
-		toast.push(helpLines.map((Line) => Line.map((Part) => Part.text).join("")).join("\n"), {})
+		toast.help(helpLines, helpTitle)
 	}
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
-	$: Scale = Math.max(0.2, Math.floor(Math.min(1, (ViewportWidth - 40) / (width + 40), (ViewportHeight - 40) / (height + 110)) * 20) / 20)
+	$: Scale = Math.max(0.2, Math.floor(Math.min(1, (ViewportWidth - 40) / (width + 40 + sideRoom * 2), (ViewportHeight - 40) / (height + 110)) * 20) / 20)
 </script>
 
 <svelte:window
@@ -42,7 +43,7 @@
 	<div class="stage" style:--k={Scale} style:width="{width}px" style:height="{height}px">
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">
-				<div class="title" style:top="{titleTop}px">
+				<div class="title" style:top="{titleTop}px" hidden={!title}>
 					<GDText font={titleFont} text={title} size={44} />
 					{#if showInfo && infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				</div>

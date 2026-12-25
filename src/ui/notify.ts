@@ -7,8 +7,11 @@ export type Notice = {
     kind: "success" | "error" | "info"
     title: string
     msg: string
+    lines?: HelpLine[] // a Help box: each line is made of coloured parts
     answer?: (Accepted: boolean) => void
 }
+
+export type HelpLine = { text: string; color?: string }[]
 
 const TITLES = { success: "Success", error: "Error", info: "Notice" }
 
@@ -26,6 +29,12 @@ export const toast = {
                 ? list
                 : [...list, { id, kind, title: opts.title ?? TITLES[kind], msg: text }]
         )
+        return id
+    },
+    help(lines: HelpLine[], title = "Help") {
+        const id = nextId++
+        const msg = lines.map((Line) => Line.map((Part) => Part.text).join("")).join("\n")
+        notices.update((list) => (list.some((n) => n.lines && n.msg === msg) ? list : [...list, { id, kind: "info", title, msg, lines }]))
         return id
     },
     ask(msg: string): Promise<boolean> {

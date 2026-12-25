@@ -5,7 +5,7 @@ import { toast } from "../ui/notify"
 import { floatAction } from "../ui/floatText"
 
 import { vec, Vector } from "../utils/vector"
-import { GdColor, getObjSettings, EffectiveHex, type GDObject } from "./object"
+import { ZBand, GdColor, getObjSettings, EffectiveHex, type GDObject } from "./object"
 import {
     deleteObjectsFromLevel,
     refreshChunk,
@@ -1126,6 +1126,7 @@ const BLENDING_LAYER_CUTOFF = 45
 // editor layers: with a layer chosen (0-5) the objects of the other layers are drawn faded. -1 = show everything.
 export const view = { layer: -1 }
 export const OTHER_LAYER_ALPHA = 0.2
+export const OnLayer = (Obj: any, Layer: number) => Layer < 0 || (Obj.editorLayer || 0) === Layer || (Layer > 0 && Obj.editorLayer2 === Layer)
 const ENTRANCE_DURATION = 900
 const ENTRANCE_WINDOW = 3000
 const EntranceQueue: { Node: ObjectNode; Start: number; BaseAlpha: number; BaseRotation: number; BaseScaleX: number; BaseScaleY: number }[] = []
@@ -1349,15 +1350,15 @@ export class ObjectNode extends PIXI.Container {
         if (obj.mainColor.hex) this.setMainColor(obj.mainColor)
         if (obj.detailColor.hex) this.setDetailColor(obj.detailColor, obj)
 
-        if (obj.mainColor.blending || obj.detailColor.blending) {
+        if ((obj.mainColor.blending && !IsColourTrigger(obj.id)) || obj.detailColor.blending) {
             this.zOrder = obj.zOrder > BLENDING_LAYER_CUTOFF ? 120 : -1
         } else {
             this.zOrder = obj.zOrder
         }
-        this.zOrder += (obj.zLayer || 0) * 1000 // GD z layers: B4..T3 stack as whole bands
-        this.alpha = view.layer < 0 || (obj.editorLayer || 0) === view.layer ? 1 : OTHER_LAYER_ALPHA
+        this.zOrder += ZBand(obj.zLayer) * 1000 // GD z layers: B4..T3 stack as whole bands
+        this.alpha = OnLayer(obj, view.layer) ? 1 : OTHER_LAYER_ALPHA
 
-        if (obj.mainColor.blending) {
+        if (obj.mainColor.blending && !IsColourTrigger(obj.id)) {
             this.mainSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
             this.mainSprite().blendMode = PIXI.BLEND_MODES.NORMAL
@@ -1368,7 +1369,7 @@ export class ObjectNode extends PIXI.Container {
             this.detailSprite().blendMode = PIXI.BLEND_MODES.NORMAL
         }
 
-        if (obj.mainColor.opacity)
+        if (obj.mainColor.opacity && !IsColourTrigger(obj.id))
             this.mainSprite().alpha = obj.mainColor.opacity
         else this.mainSprite().alpha = 1.0
 
@@ -1389,6 +1390,8 @@ export class ObjectNode extends PIXI.Container {
     }
 
     setMainColor(color: GdColor) {
+        // a colour trigger's colour is what it gives to its target: the trigger itself keeps its own look
+        if (IsColourTrigger(this.obj?.id)) color = new GdColor("ffffff", false, 1.0)
         this.mainColor = color
         this.mainSprite().tint = parseInt(EffectiveHex(this.obj?.mainChannel ?? 0, color.hex), 16)
         this.syncText()
@@ -1466,6 +1469,8 @@ export class ObjectNode extends PIXI.Container {
         this.detailSprite().tint = parseInt(ToggleTriggerHex(Source, EffectiveHex(Source?.detailChannel ?? 0, color.hex)), 16)
     }
 }
+
+const IsColourTrigger = (Id?: number) => Id === 899 || Id === 29 || Id === 30 || Id === 900
 
 const TOUCH_FLAG_INDEX_BY_TRIGGER: Record<number, number> = { 899: 4, 29: 4, 30: 4, 900: 4, 1007: 2 }
 const TOUCH_ZONE_HALF_SIZE = 30
@@ -1748,7 +1753,7 @@ export function resetObjectColors(o: ObjectNode) {
         o.mainSprite().filters = []
         o.detailSprite().filters = []
 
-        if (o.obj.mainColor.blending) {
+        if (o.mainColor.blending) {
             o.mainSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
             o.mainSprite().blendMode = PIXI.BLEND_MODES.NORMAL

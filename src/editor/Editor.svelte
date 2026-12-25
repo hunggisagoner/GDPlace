@@ -30,7 +30,7 @@
     } from "./object"
     import { EDIT_BUTTONS, PALETTE, WD_EDIT_ITEMS } from "./edit"
     import OBJECT_NAMES from "../objectNames.json"
-    import { view, OTHER_LAYER_ALPHA, resetObjectColors } from "./nodes"
+    import { view, OnLayer, OTHER_LAYER_ALPHA, resetObjectColors } from "./nodes"
     import { lazyLoad } from "../lazyLoad"
     import { floatAction } from "../ui/floatText"
     import { nameCss } from "../utils/nameStyle"
@@ -78,6 +78,8 @@
     import { NewObjectTrigValues } from "./triggerNames"
     import ObjectFlagPopup from "../ui/ObjectFlagPopup.svelte"
     import GroupPopup from "../ui/GroupPopup.svelte"
+    import { GetGroupOffset } from "./groupOffset"
+    import { ZLayerName } from "./object"
     import ObjectOptionsPopup from "../ui/ObjectOptionsPopup.svelte"
     import BaseColorPopup from "../ui/BaseColorPopup.svelte"
     import StartPosPopup from "../ui/StartPosPopup.svelte"
@@ -292,7 +294,7 @@
         for (const chunk of ed.world.children as any[]) {
             for (const node of (chunk.children ?? []) as any[]) {
                 if (!node.obj) continue
-                node.alpha = view.layer < 0 || (node.obj.editorLayer || 0) === view.layer ? 1 : OTHER_LAYER_ALPHA
+                node.alpha = OnLayer(node.obj, view.layer) ? 1 : OTHER_LAYER_ALPHA
             }
         }
     }
@@ -355,12 +357,12 @@
         if (World) {
             for (const ChunkItem of World.children as any[]) {
                 for (const Child of ChunkItem.children) {
-                    if (Child?.obj?.group) Used.add(Child.obj.group)
+                    for (const Id of Child?.obj?.Groups() ?? []) Used.add(Id)
                     if (Child?.obj?.startMode && [1049, 1268, 901].includes(Child.obj.id)) Used.add(Child.obj.startMode)
                 }
             }
         }
-        let Target = 1
+        let Target = Math.max(1, GetGroupOffset())
         while (Target < 999 && Used.has(Target)) Target++
         return Target
     }
@@ -370,20 +372,30 @@
         if (World) {
             for (const ChunkItem of World.children as any[]) {
                 for (const Child of ChunkItem.children) {
-                    if (Child?.obj?.group) UsageCounts[Child.obj.group] = (UsageCounts[Child.obj.group] ?? 0) + 1
+                    for (const Id of Child?.obj?.Groups() ?? []) UsageCounts[Id] = (UsageCounts[Id] ?? 0) + 1
                     if (Child?.obj?.startMode && [1049, 1268, 901, 1007, 1006].includes(Child.obj.id)) UsageCounts[Child.obj.startMode] = (UsageCounts[Child.obj.startMode] ?? 0) + 1
                 }
             }
         }
         return UsageCounts
     }
+    const FirstUnused = (Read: (o: GDObject) => number[]) => {
+        const Used = new Set<number>()
+        for (const ChunkItem of (pixiApp?.editorNode?.world?.children ?? []) as any[])
+            for (const Child of ChunkItem.children) if (Child?.obj) for (const Value of Read(Child.obj)) Used.add(Value)
+        let Target = 1
+        while (Used.has(Target)) Target++
+        return Target
+    }
+    const nextFreeLayer = () => FirstUnused((o) => [o.editorLayer, o.editorLayer2])
+    const nextFreeEnterChannel = () => Math.min(999, FirstUnused((o) => [o.enterChannel]))
     const goToEmptyLayer = () => {
         const UsedLayers = new Set<number>()
         const World = pixiApp?.editorNode?.world
         if (World) {
             for (const ChunkItem of World.children as any[]) {
                 for (const Child of ChunkItem.children) {
-                    if (Child?.obj) UsedLayers.add(Child.obj.editorLayer || 0)
+                    if (Child?.obj) UsedLayers.add(Child.obj.editorLayer || 0).add(Child.obj.editorLayer2 || 0)
                 }
             }
         }
@@ -2438,7 +2450,7 @@
             {#if $selectedObject.obj.group}
                 <div class="info_line">
                     <b> Group: </b>
-                    {$selectedObject.obj.group}
+                    {$selectedObject.obj.Groups().join(", ")}
                 </div>
             {/if}
             {#if $selectedObject.obj.id === 1049}
@@ -2455,7 +2467,7 @@
             {#if $selectedObject.obj.editorLayer}
                 <div class="info_line">
                     <b> Editor layer: </b>
-                    {$selectedObject.obj.editorLayer}
+                    {$selectedObject.obj.editorLayer}{$selectedObject.obj.editorLayer2 ? `, ${$selectedObject.obj.editorLayer2}` : ""}
                 </div>
             {/if}
             {#if $selectedObject.obj.text}
@@ -2502,7 +2514,7 @@
             {/if}
             <div class="info_line">
                 <b> Z layer: </b>
-                {["B4", "B3", "B2", "B1", "T1", "T2", "T3"][($selectedObject.obj.zLayer || 0) + 3]}
+                {ZLayerName($selectedObject.obj.zLayer)}
                 {$selectedObject.obj.zOrder}
             </div>
             {#await getPlacedUsername($selectedObject.dbname) then username}
@@ -3309,12 +3321,13 @@
     {/if}
     {#if groupPopupOpen && colorObj}
         <GroupPopup
-            editorLayer={colorObj.editorLayer}
-            group={colorObj.group}
-            zLayer={colorObj.zLayer}
-            zOrder={colorObj.zOrder}
+            object={colorObj}
+            single={multiCount <= 1 && pendingObjectCount <= 1}
             freeGroup={nextFreeGroup}
-            on:change={(e) => applyEdit((o) => { o.editorLayer = e.detail.editorLayer; o.group = e.detail.group; o.zLayer = e.detail.zLayer; o.zOrder = e.detail.zOrder }, true, true)}
+            freeLayer={nextFreeLayer}
+            freeChannel={nextFreeEnterChannel}
+            {groupUsage}
+            on:edit={(e) => applyEdit(e.detail, true, true)}
             on:close={() => (groupPopupOpen = false)}
         />
     {/if}

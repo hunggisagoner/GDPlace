@@ -52,8 +52,42 @@ export class GDObject {
         public optionFlags: number = 0, // Object Options checkboxes as a bit mask (see OBJECT_OPTION_NAMES)
         public scaleX: number = 1,
         public scaleY: number = 1,
-        public warp: number[] = []
+        public warp: number[] = [],
+        public moreGroups: number[] = [], // groups 2-10 (`group` is the first one and is 0 only when there are none)
+        public editorLayer2: number = 0, // second editor layer (0 = none)
+        public enterChannel: number = 0, // Config 2
+        public material: number = 0, // Config 2
+        public parentGroups: number[] = [] // groups this object is the parent of (the P button)
     ) {}
+
+    // the older "Group Parent" checkbox in Object Options still means: parent of all its groups
+    IsParentOf(Id: number) {
+        return this.parentGroups.length ? this.parentGroups.includes(Id) : this.HasOption(GROUP_PARENT_BIT) && this.HasGroup(Id)
+    }
+
+    Groups(): number[] {
+        return this.group ? [this.group, ...this.moreGroups] : []
+    }
+
+    HasGroup(Id: number) {
+        return Id > 0 && (this.group === Id || this.moreGroups.includes(Id))
+    }
+
+    SetGroups(Ids: number[]) {
+        const Clean = [...new Set(Ids.filter((Id) => Id > 0 && Id <= 999))].slice(0, MAX_GROUPS)
+        this.group = Clean[0] ?? 0
+        this.moreGroups = Clean.slice(1)
+        this.parentGroups = this.parentGroups.filter((Id) => Clean.includes(Id))
+    }
+
+    HasExtraFields() {
+        return this.moreGroups.length > 0 || this.editorLayer2 > 0 || this.enterChannel > 0 || this.material > 0 || this.parentGroups.length > 0
+    }
+
+    ExtendedString() {
+        const Base = `${this.mainChannel},${this.detailChannel},${this.optionFlags}`
+        return this.HasExtraFields() ? `${Base},${this.moreGroups.join(".")},${this.editorLayer2},${this.enterChannel},${this.material}${this.parentGroups.length ? "," + this.parentGroups.join(".") : ""}` : Base
+    }
 
     HasShape() {
         return this.scaleX !== 1 || this.scaleY !== 1 || this.warp.length === 8
@@ -82,7 +116,7 @@ export class GDObject {
     }
 
     HasExtendedFields() {
-        return this.mainChannel > 0 || this.detailChannel > 0 || this.optionFlags > 0
+        return this.mainChannel > 0 || this.detailChannel > 0 || this.optionFlags > 0 || this.HasExtraFields()
     }
 
     TriggerValue(Index: number, Fallback: number) {
@@ -96,10 +130,10 @@ export class GDObject {
 
     toDatabaseString() {
         if (this.HasShape()) {
-            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags};${this.ShapeString()}`
+            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.ExtendedString()};${this.ShapeString()}`
         }
         if (this.HasExtendedFields()) {
-            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.mainChannel},${this.detailChannel},${this.optionFlags}`
+            return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${this.flip ? 1 : 0};${this.scale};${this.zOrder};${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()};${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)};${this.trig};${this.ExtendedString()}`
         }
         return `${this.id};${this.x};${this.y};${Math.round(this.rotation)};${
             this.flip ? 1 : 0
@@ -145,7 +179,12 @@ export class GDObject {
             this.optionFlags,
             this.scaleX,
             this.scaleY,
-            [...this.warp]
+            [...this.warp],
+            [...this.moreGroups],
+            this.editorLayer2,
+            this.enterChannel,
+            this.material,
+            [...this.parentGroups]
         )
     }
 
@@ -209,7 +248,12 @@ export class GDObject {
             optionFlags || 0,
             Number.isFinite(ScaleXPart) ? ScaleXPart : 1,
             Number.isFinite(ScaleYPart) ? ScaleYPart : 1,
-            ShapeParts.length === 10 && ShapeParts.every((Part) => Number.isFinite(Part)) ? ShapeParts.slice(2) : []
+            ShapeParts.length === 10 && ShapeParts.every((Part) => Number.isFinite(Part)) ? ShapeParts.slice(2) : [],
+            (extended || "").split(",")[3]?.split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0) ?? [],
+            parseInt((extended || "").split(",")[4]) || 0,
+            parseInt((extended || "").split(",")[5]) || 0,
+            parseInt((extended || "").split(",")[6]) || 0,
+            (extended || "").split(",")[7]?.split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0) ?? []
         )
     }
 
@@ -260,6 +304,30 @@ for (let i in OBJECT_SETTINGS) {
 
 export const getObjSettings = (id: number) =>
     (id && OBJECT_SETTINGS[idMapping[id]]) || {}
+
+export const MAX_GROUPS = 10
+export const GROUP_PARENT_BIT = 9 // the "Group Parent" option (the P button in Edit Group)
+
+// Z layer buttons in drawing order. 0 is "Default"; B1 is stored as 5 (drawn in the same band as Default)
+export const Z_LAYERS = [
+    { label: "B5", value: -4 },
+    { label: "B4", value: -3 },
+    { label: "B3", value: -2 },
+    { label: "B2", value: -1 },
+    { label: "B1", value: 5 },
+    { label: "T1", value: 1 },
+    { label: "T2", value: 2 },
+    { label: "T3", value: 3 },
+    { label: "T4", value: 4 },
+]
+export const ZBand = (ZLayer: number) => (ZLayer === 5 ? 0 : ZLayer || 0)
+export const ZLayerName = (ZLayer: number) => Z_LAYERS.find((Layer) => Layer.value === ZLayer)?.label ?? "Default"
+export const StepZLayer = (ZLayer: number, Step: number) => {
+    const At = Z_LAYERS.findIndex((Layer) => Layer.value === (ZLayer || 5))
+    return Z_LAYERS[Math.max(0, Math.min(Z_LAYERS.length - 1, At + Step))].value
+}
+// Geometry Dash's own numbers for key 24
+export const GD_Z_LAYERS: Record<number, number> = { [-4]: -5, [-3]: -3, [-2]: -1, [-1]: 1, 5: 3, 1: 5, 2: 7, 3: 9, 4: 11 }
 
 export const OBJECT_OPTION_NAMES = [
     "Dont Fade",

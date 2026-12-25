@@ -1,3 +1,4 @@
+import { GD_Z_LAYERS } from "./object"
 // Admin level import: reads a Geometry Dash .gdlvl / .gmd file (or a bare level string) in the browser, turns every
 // object into the GD Place object format and sends them to the server in batches ("importLevel" admin action).
 // .gdlvl = gzip + base64url of the .gmd XML, .gmd = plist XML whose k4 holds the level string (usually base64url + gzip).
@@ -233,8 +234,8 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		if (meta.solid) rot = (Math.round(rot / 90) * 90) % 360
 		const scale = clamp(parseFloat(p["32"] ?? "1") || 1, 0.5, 2)
 		const z = clamp(parseInt(p["25"] ?? "0") || 0, -1, 121)
-		const gl = parseInt(p["24"] ?? "0") || 0 // GD 2.2 z layer: 1 = B4 .. 4 = B1, 5 = T1 .. 7 = T3
-		const layer = gl >= 1 && gl <= 7 ? gl - 4 : 0
+		const gl = parseInt(p["24"] ?? "0") || 0 // GD 2.2 z layer: -5 = B5, -3 = B4 .. 3 = B1, 5 = T1 .. 11 = T4
+		const layer = Number(Object.entries(GD_Z_LAYERS).find(([, Gd]) => Gd === gl)?.[0] ?? 0)
 		const color = (key: string): [string, number, number] => {
 			if (!meta.tintable) return ["ffffff", 0, 1]
 			const c = resolveChannel(channels, p[key] ?? "")
@@ -256,7 +257,16 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const Base: (string | number)[] = [id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])]
 		const GroupId = FirstGroup(p["57"])
 		const Trigger = TriggerFields(id, p)
-		if (Trigger) Base.push(layer, Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
+		const MoreGroups = (p["57"] ?? "").split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0 && Part <= 999 && Part !== GroupId).slice(0, 9)
+		const Layer2 = clamp(parseInt(p["61"] ?? "0") || 0, 0, 9999)
+		const EnterChannel = clamp(parseInt(p["343"] ?? "0") || 0, 0, 999)
+		const Material = clamp(parseInt(p["446"] ?? "0") || 0, 0, 9999)
+		const Parents = (p["274"] ?? "").split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0 && (Part === GroupId || MoreGroups.includes(Part)))
+		const Extra = MoreGroups.length || Layer2 || EnterChannel || Material || Parents.length ? `0,0,0,${MoreGroups.join(".")},${Layer2},${EnterChannel},${Material}${Parents.length ? "," + Parents.join(".") : ""}` : ""
+		if (Extra) {
+			const Fields = Trigger ? [Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(",")] : [0, 0, GroupId, 0, "", ""]
+			Base.push(layer, ...Fields, Extra)
+		} else if (Trigger) Base.push(layer, Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
 		else if (GroupId) Base.push(layer, 0, 0, GroupId)
 		else if (layer) Base.push(layer)
 		texts.push(Base.join(";"))

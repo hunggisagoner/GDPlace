@@ -490,10 +490,12 @@ async function userColor(url, env) {
 
 const FieldForCompare = (field) => (!field || field === "0,0,0" ? "0" : field);
 
+const MAX_OBJECT_TEXT = 260; // 10 groups and every optional field still fit
+
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
   if (props.length < 13 || props.length > 22) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
-  if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
+  if (props.length >= 14 && !/^(-[1-4]|[0-5])$/.test(props[13])) return "Invalid object zLayer";
   if (props.length > 14) {
     // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
     // the toggle trigger (1049: target group 0-999, on 0-1) and the move trigger (901: target group 0-999, move 0-99), the alpha trigger (1007: target group, opacity 0-10 + 11 * fade 0-4), the pulse trigger (1006: target group, colour 0-9 + 10 * fade-out time 0-9) and the spawn trigger (1268: target group, delay 0-9);
@@ -509,7 +511,7 @@ function validateObject(props, st, isAdmin = false) {
       return "Invalid object options";
     // field 17 is the editor layer (0-9999), field 18 the text of a text object (914): URI-encoded, 1-40 characters
     if (props.length >= 18 && !/^\d{1,4}$/.test(props[17])) return "Invalid object editor layer";
-    if (props.length >= 21 && !/^\d{1,4},\d{1,4},\d{1,7}$/.test(props[20])) return "Invalid object options";
+    if (props.length >= 21 && !/^\d{1,4},\d{1,4},\d{1,7}(,(\d{1,3}(\.\d{1,3}){0,8})?,\d{1,4},\d{1,3},\d{1,4}(,\d{1,3}(\.\d{1,3}){0,9})?)?$/.test(props[20])) return "Invalid object options";
     if (props.length === 22) {
       const shapeParts = props[21].split(",");
       const shapeNumber = /^-?\d{1,3}(\.\d{1,2})?$/;
@@ -601,7 +603,7 @@ async function place(req, env, ctx) {
   const u = await auth(req, env);
   if (!u) return unauth(req);
   const { text } = await req.json().catch(() => ({}));
-  if (typeof text !== "string" || text.length > 200) return err(400, "Invalid object");
+  if (typeof text !== "string" || text.length > MAX_OBJECT_TEXT) return err(400, "Invalid object");
   const props = text.split(";");
   const st = await getSettings(env);
   const bad = validateObject(props, st, !!u.admin);
@@ -677,7 +679,7 @@ async function placeBatch(req, env, ctx) {
   const prepared = [];
   const countsByChunk = new Map();
   for (const text of texts) {
-    if (typeof text !== "string" || text.length > 200)
+    if (typeof text !== "string" || text.length > MAX_OBJECT_TEXT)
       return err(400, "Invalid object");
     const props = text.split(";");
     const bad = validateObject(props, st, !!u.admin);
@@ -891,6 +893,17 @@ async function removeBatch(req, env, ctx) {
 // fields may change: id, position, rotation, flip, scale and layer must stay exactly as stored.
 
 const FREE_EDIT_FIELDS = new Set([6, 13, 16, 17]);
+// Edit Group also writes extra groups, editor layer 2 and Config 2 into field 20 (after the channels and option flags)
+// and pads the fields before it. Still free as long as only those change (Group Parent belongs to Edit Group too)
+function sameButExtras(i, a, b) {
+  if (i === 18 || i === 19) return !a && !b;
+  if (i !== 20) return false;
+  const key = (v) => {
+    const [main = "0", detail = "0", flags = "0"] = (v || "").split(",");
+    return `${main},${detail},${+flags & ~(1 << 9)}`;
+  };
+  return key(a) === key(b);
+}
 const COLOUR_TRIGGER_IDS = new Set(["899", "29", "30", "900"]);
 const COLOUR_TRIGGER_FREE_FIELDS = new Set([6, 7, 8, 9, 13, 16, 17]);
 
@@ -912,7 +925,7 @@ async function updateBatch(req, env, ctx) {
     const id = parseInt(it?.objId);
     if (!Number.isInteger(id) || id < 1) return err(400, "Object id not provided");
     if (typeof it?.chunkId !== "string" || !CHUNK_RE.test(it.chunkId)) return err(400, "Invalid chunk");
-    if (typeof it?.text !== "string" || it.text.length > 200) return err(400, "Invalid object");
+    if (typeof it?.text !== "string" || it.text.length > MAX_OBJECT_TEXT) return err(400, "Invalid object");
     const bad = validateObject(it.text.split(";"), st, !!u.admin);
     if (bad) return err(400, bad);
     wanted.set(id, { chunk: it.chunkId, text: it.text, transform: it.transform === true, props: it.props === true });
@@ -950,7 +963,7 @@ async function updateBatch(req, env, ctx) {
     )
       return err(400, w.transform ? "Only position, rotation, flip and scale can be changed" : "Only the colours can be changed");
     if (row.data === w.text) continue;
-    if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => (COLOUR_TRIGGER_IDS.has(oldP[0]) ? COLOUR_TRIGGER_FREE_FIELDS : FREE_EDIT_FIELDS).has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0")))) costly = true;
+    if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => (COLOUR_TRIGGER_IDS.has(oldP[0]) ? COLOUR_TRIGGER_FREE_FIELDS : FREE_EDIT_FIELDS).has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0") || (!COLOUR_TRIGGER_IDS.has(oldP[0]) && sameButExtras(i, oldP[i], newP[i]))))) costly = true;
     const key = String(row.id);
     const newChunk = w.transform && !w.props ? `${Math.floor(parseFloat(newP[1]) / CHUNK)},${Math.floor(parseFloat(newP[2]) / CHUNK)}` : row.chunk;
     if (!CHUNK_RE.test(newChunk)) return err(400, "Invalid position");
@@ -1123,7 +1136,7 @@ async function admin(req, env) {
       const good = [];
       let skipped = 0;
       for (const text of texts) {
-        if (typeof text !== "string" || text.length > 200) { skipped++; continue; }
+        if (typeof text !== "string" || text.length > MAX_OBJECT_TEXT) { skipped++; continue; }
         const props = text.split(";");
         if (validateObject(props, st, true)) { skipped++; continue; }
         good.push({ text, chunk: `${Math.floor(parseFloat(props[1]) / CHUNK)},${Math.floor(parseFloat(props[2]) / CHUNK)}` });

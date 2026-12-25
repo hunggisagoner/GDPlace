@@ -10,6 +10,7 @@ import { levelSettings } from "../backend/state"
 import { get } from "svelte/store"
 import RIGS from "../playerRigs.json"
 import BOOM from "../explosion.json"
+import { refreshChunk } from "../backend/database"
 
 // GDWeb default player colours (primary / secondary)
 const P1 = 0x7dff00
@@ -249,7 +250,7 @@ type ColourEntry = { x: number; y: number; hex: number; target: number; dur: num
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
+type GEvent = { owns?: number[]; own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
 const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
 const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect", "cameraedge", "areaedit"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
@@ -332,6 +333,7 @@ export class Playtest {
 	private ShaderTweens = new Map<number, { From: number; To: number; Time: number; Duration: number; Ease: number }>()
 	private ShaderValues = new Map<number, number>()
 	private GroupAnchors = new Map<number, { x: number; y: number }>()
+	private GroupParents = new Map<number, { x: number; y: number; obj: unknown }>() // the P button: pivot of rotate and scale
 	private StaticGroup = 0
 	private CameraEdges = { Group: 0, Left: false, Right: false, Up: false, Down: false }
 	private AreaEffects: { group: number; Type: number; dx: number; dy: number; Length: number; Deadzone: number }[] = []
@@ -513,7 +515,7 @@ export class Playtest {
 	}
 
 	private CollectLevel(ed: any, size: any) {
-		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
+		this.startX = 0 // the start of the map, unless a Start Pos is used
 		this.startY = 0
 		// without a Start Pos the level's own default (Level settings popup) decides
 		this.startModeIdx = get(levelSettings).startMode
@@ -533,10 +535,11 @@ export class Playtest {
 		this.pendingDeath = false
 		this.exits = []
 		this.GroupAnchors.clear()
+		this.GroupParents.clear()
 		this.StaticGroup = 0
 		this.CameraEdges = { Group: 0, Left: false, Right: false, Up: false, Down: false }
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
-		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
+		// otherwise at the start of the map. End trigger (3600): reaching it finishes the run
 		const mid = ed.toWorld(vec(size.x / 2, size.y / 2), size)
 		const useStart = settings.startAtStartPos?.enabled !== false
 		let bestStart: any = null
@@ -546,7 +549,12 @@ export class Playtest {
 				const o = node.obj
 				if (!o) continue
 				const EventsBefore = this.gEvents.length
-				if (o.group && !this.GroupAnchors.has(o.group)) this.GroupAnchors.set(o.group, { x: o.x, y: o.y })
+				for (const Id of o.Groups()) {
+					if (o.IsParentOf(Id)) {
+						this.GroupParents.set(Id, { x: o.x, y: o.y, obj: o })
+						this.GroupAnchors.set(Id, { x: o.x, y: o.y })
+					} else if (!this.GroupAnchors.has(Id)) this.GroupAnchors.set(Id, { x: o.x, y: o.y })
+				}
 				if (o.id === 31) {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
@@ -596,6 +604,7 @@ export class Playtest {
 
 				const GenericTouchIndex = ({1346:3,2067:3,1913:3,2015:3,2900:3,1916:4,2919:3,2920:3,2921:3,2922:3,2914:3,2915:3,2912:3,2910:3,2916:3,2913:3,2909:3,2905:3,2907:3,2911:3,2924:3} as Record<number, number>)[o.id]
 				const TouchBit = GenericTouchIndex !== undefined ? o.TriggerValue(GenericTouchIndex, 0) : o.id === 1268 ? o.TriggerValue(2, 0) & 8 : o.id === 1049 ? o.TriggerValue(0, 0) & 8 : o.id === 901 ? o.TriggerValue(3, 0) : 0
+				for (let Index = EventsBefore; Index < this.gEvents.length; Index++) this.gEvents[Index].owns = o.Groups()
 				if (TouchBit) for (let Index = EventsBefore; Index < this.gEvents.length; Index++) this.gEvents[Index].touchY = o.y
 			}
 		}
@@ -612,14 +621,17 @@ export class Playtest {
 		const spawnTargets = new Set([...this.gEvents.filter((e) => e.kind === "spawn" || e.kind === "random").map((e) => e.group), ...this.gEvents.filter((e) => e.kind === "random").map((e) => e.b ?? 0), ...this.deathGroups])
 		this.spawnPool = new Map()
 		this.gEvents = this.gEvents.filter((e) => {
-			if (e.TouchBoxX !== undefined && !(e.own > 0 && spawnTargets.has(e.own))) {
+			const Targeted = (e.owns ?? []).filter((Id) => spawnTargets.has(Id))
+			if (e.TouchBoxX !== undefined && !Targeted.length) {
 				this.TouchGroupEvents.push(e)
 				return false
 			}
-			if (e.own <= 0 || (!spawnTargets.has(e.own) && !e.spawnOnly)) return !(e.spawnOnly && e.own <= 0)
-			const list = this.spawnPool.get(e.own) ?? []
-			list.push(e)
-			this.spawnPool.set(e.own, list)
+			if (e.own <= 0 || (!Targeted.length && !e.spawnOnly)) return !(e.spawnOnly && e.own <= 0)
+			for (const Id of e.owns ?? [e.own]) {
+				const list = this.spawnPool.get(Id) ?? []
+				list.push(e)
+				this.spawnPool.set(Id, list)
+			}
 			return false
 		})
 		this.gEvents.sort((a, b) => a.x - b.x)
@@ -674,9 +686,30 @@ export class Playtest {
 		this.applyHiddenObjects(true)
 	}
 
-	start() {
+	private loading = false
+
+	// only loaded chunks take part in a run: fetch the ones at the start of the map first
+	private async LoadStartChunks(ed: any) {
+		const Waits: Promise<unknown>[] = []
+		for (let i = 0; i < 3; i++) {
+			for (let j = 0; j < 4; j++) {
+				const Chunk = ed.world.getChildByName(`${i},${j}`)
+				if (!Chunk) continue
+				Chunk.lastTimeVisible = Date.now()
+				if (Chunk.loaded) continue
+				Chunk.load()
+				Waits.push(Promise.resolve(refreshChunk(`${i},${j}`)))
+			}
+		}
+		await Promise.all(Waits)
+	}
+
+	async start() {
 		const ed = pixiApp?.editorNode
-		if (!ed || this.state !== "idle") return
+		if (!ed || this.state !== "idle" || this.loading) return
+		this.loading = true
+		await this.LoadStartChunks(ed)
+		this.loading = false
 		this.saved = { zoom: ed.zoomLevel, cam: { x: ed.cameraPos.x, y: ed.cameraPos.y } }
 		const size = vec(window.innerWidth, window.innerHeight)
 		this.CollectLevel(ed, size)
@@ -773,7 +806,7 @@ export class Playtest {
 		this.mini = (this.startFlags & 2) !== 0
 		this.dash = 0
 		this.facing = 1
-		// colour triggers: back to the default colours, then apply every trigger that lies before the start point at once
+		// colour triggers: back to the default colours; those before the start point fire on the first step, with their fade time
 		this.cols = [DEFAULT_BG_COLOR, 0x0066ff]
 		this.fades = []
 		for (const Entry of get(levelSettings).channels.split(",")) {
@@ -782,7 +815,6 @@ export class Playtest {
 		}
 		this.trigI = 0
 		this.ResetColourFlags()
-		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.startX) this.cols[this.triggers[this.trigI].target] = this.ColourHexOf(this.triggers[this.trigI++])
 		this.channelsDirty = true
 		this.applyCols()
 		this.resetGroups()
@@ -873,10 +905,10 @@ export class Playtest {
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o) continue
-				const off = o.group ? this.gOff.get(o.group) : undefined
-				if (o.group && this.gHidden.has(o.group)) continue // toggled off: no collision
+				const Pose = o.group ? this.GroupPose(o) : null
+				if (Pose?.hidden) continue // toggled off: no collision
 				if (o.HasOption(4) || o.HasOption(7)) continue // NoTouch / Passable: the player goes through
-				const ox = o.x + (off?.x ?? 0), oy = o.y + (off?.y ?? 0)
+				const ox = o.x + (Pose?.x ?? 0), oy = o.y + (Pose?.y ?? 0)
 				if (Math.abs(ox - this.x) > 200 || Math.abs(oy - this.y) > 400) continue
 				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || o.id === 747 || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
 				if (!h) continue
@@ -1116,13 +1148,16 @@ export class Playtest {
 			Spawn: !!o.TriggerValue(5, 0),
 			Multi: !!o.TriggerValue(6, 0),
 			group: o.group || 0,
+			groups: o.Groups() as number[],
 			Fired: false,
 			Inside: false,
 		}
 		if (Entry.Spawn && Entry.group > 0) {
-			const Pool = this.SpawnColours.get(Entry.group) ?? []
-			Pool.push(Entry)
-			this.SpawnColours.set(Entry.group, Pool)
+			for (const Id of Entry.groups) {
+				const Pool = this.SpawnColours.get(Id) ?? []
+				Pool.push(Entry)
+				this.SpawnColours.set(Id, Pool)
+			}
 		} else if (Entry.Touch) this.TouchColours.push(Entry)
 		else this.triggers.push(Entry)
 	}
@@ -1468,6 +1503,36 @@ export class Playtest {
 		}
 	}
 
+	/** what the triggers did to all the groups of one object, added together */
+	private GroupPose(o: any) {
+		const Pose = { x: 0, y: 0, rot: 0, scale: 1, alpha: 1, hidden: false, turned: false, pulse: undefined as { hex: number; t: number; dur: number } | undefined }
+		for (const Id of o.Groups() as number[]) {
+			const Offset = this.gOff.get(Id)
+			Pose.x += Offset?.x ?? 0
+			Pose.y += Offset?.y ?? 0
+			const Turn = this.gRot.get(Id)
+			const Size = this.gScl.get(Id)
+			if (Turn !== undefined || Size !== undefined) {
+				Pose.turned = true
+				Pose.rot += Turn ?? 0
+				Pose.scale *= Size ?? 1
+				// with a group parent the whole group rotates and scales around it, not each object on its own
+				const Parent = this.GroupParents.get(Id)
+				if (Parent && Parent.obj !== o) {
+					const Angle = ((Turn ?? 0) * Math.PI) / 180
+					const Dx = o.x - Parent.x
+					const Dy = o.y - Parent.y
+					Pose.x += (Dx * Math.cos(Angle) + Dy * Math.sin(Angle)) * (Size ?? 1) - Dx
+					Pose.y += (Dy * Math.cos(Angle) - Dx * Math.sin(Angle)) * (Size ?? 1) - Dy
+				}
+			}
+			Pose.alpha *= this.gAlpha.get(Id) ?? 1
+			if (this.gHidden.has(Id)) Pose.hidden = true
+			Pose.pulse ??= this.gPulse.get(Id)
+		}
+		return Pose
+	}
+
 	/** put every loaded object that belongs to a group where the triggers moved it (and hide it when toggled off) */
 	private applyGroups() {
 		const ed = pixiApp?.editorNode
@@ -1480,7 +1545,8 @@ export class Playtest {
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o || !o.group) continue
-				const pulse = this.gPulse.get(o.group)
+				const Pose = this.GroupPose(o)
+				const pulse = Pose.pulse
 				if (pulse) {
 					if (node.__pm === undefined) {
 						node.__pm = node.mainSprite().tint
@@ -1495,7 +1561,6 @@ export class Playtest {
 					node.__pm = undefined
 					node.__pd = undefined
 				}
-				const off = this.gOff.get(o.group)
 				const AreaDistance = Math.abs(o.x - CameraCenterX)
 				let AreaMoveX = 0
 				let AreaMoveY = 0
@@ -1503,7 +1568,7 @@ export class Playtest {
 				let AreaScale = 1
 				let AreaFade = 1
 				for (const Effect of this.AreaEffects) {
-					if (Effect.group !== o.group) continue
+					if (!o.HasGroup(Effect.group)) continue
 					const AreaLength = Effect.Length > 0 ? Effect.Length : Math.max(1, HalfViewWidth)
 					const AreaFullLength = AreaLength * Math.min(1, Math.max(0, Effect.Deadzone))
 					const AreaStrength = AreaDistance <= AreaFullLength ? 1 : Math.max(0, 1 - (AreaDistance - AreaFullLength) / Math.max(1, AreaLength - AreaFullLength))
@@ -1514,21 +1579,21 @@ export class Playtest {
 					else if (Effect.Type === 3008) AreaScale *= 1 + (Effect.dx - 1) * AreaStrength
 					else if (Effect.Type === 3009) AreaFade *= 1 - (1 - Math.min(1, Math.max(0, Effect.dx))) * AreaStrength
 				}
-				node.position.set(o.x + (off?.x ?? 0) + AreaMoveX, o.y + (off?.y ?? 0) + AreaMoveY)
-				if (this.gRot.has(o.group) || this.gScl.has(o.group) || this.AreaTouched) {
+				node.position.set(o.x + Pose.x + AreaMoveX, o.y + Pose.y + AreaMoveY)
+				if (Pose.turned || this.AreaTouched) {
 					if (node.__pr === undefined) {
 						node.__pr = node.rotation
 						node.__psx = node.scale.x
 						node.__psy = node.scale.y
 					}
-					node.rotation = node.__pr - (((this.gRot.get(o.group) ?? 0) + AreaRotate) * Math.PI) / 180
-					const sk = (this.gScl.get(o.group) ?? 1) * AreaScale
+					node.rotation = node.__pr - ((Pose.rot + AreaRotate) * Math.PI) / 180
+					const sk = Pose.scale * AreaScale
 					node.scale.set(node.__psx * sk, node.__psy * sk)
 				}
 				if (node.__pt === undefined) node.__pt = node.visible
-				node.visible = node.__pt && !this.gHidden.has(o.group)
+				node.visible = node.__pt && !Pose.hidden
 				if (node.__pa === undefined) node.__pa = node.alpha
-				node.alpha = node.__pa * (this.gAlpha.get(o.group) ?? 1) * AreaFade
+				node.alpha = node.__pa * Pose.alpha * AreaFade
 			}
 		}
 	}

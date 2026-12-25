@@ -69,7 +69,7 @@
                             <div class="gd_grid">
                                 {#each Object.keys(settings).filter((k) => settings[k].group === tab && !settings[k].inView) as key}
                                     <div class="gd_item">
-                                        <button class:wiggle_button={true} class="gd_info" aria-label="Info" on:click={() => toast.push(settings[key].info ?? "", { title: "Info" })}>
+                                        <button class:wiggle_button={true} class="gd_info" aria-label="Info" on:click={() => toast.help([[{ text: settings[key].info ?? "" }]], "Info")}>
                                             <img draggable="false" alt="" src="/ui/panel/info.png" />
                                         </button>
                                         <button class:wiggle_button={true}

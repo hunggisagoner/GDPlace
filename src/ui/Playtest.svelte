@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { notices } from "./notify"
+	import { get } from "svelte/store"
 	// Playtest buttons (left column of corner buttons). The game runs right in the editor (src/editor/playtestRun.ts):
 	// play starts it, pressing the same button again pauses / resumes, the button next to it ends it.
 	// Keyboard: A / D or the arrow keys move, W / Up / Space or a click / tap anywhere jumps. Touch screens also get
@@ -27,9 +29,9 @@
 	// admins use row 2, so everybody else gets that row and admins the next one
 	$: row = $currentUserData?.data?.admin ? 3 : 2
 
-	const main = () => {
+	const main = async () => {
 		if (state === "idle") {
-			game.start()
+			await game.start()
 			state = game.state
 		} else {
 			game.pause(state === "running")
@@ -45,7 +47,7 @@
 		if (state === "idle") {
 			const Target = e.target instanceof HTMLElement ? e.target : null
 			const Typing = Target && (Target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(Target.tagName))
-			if (down && e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !Typing && !e.repeat) {
+			if (down && e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !Typing && !e.repeat && !get(notices).length) { // Enter on a popup only closes it
 				e.preventDefault()
 				main()
 			}
