@@ -2505,14 +2505,6 @@
                 {["B4", "B3", "B2", "B1", "T1", "T2", "T3"][($selectedObject.obj.zLayer || 0) + 3]}
                 {$selectedObject.obj.zOrder}
             </div>
-            <div class="info_line">
-                <b> Rotation: </b>
-                {$selectedObject.obj.rotation}°
-            </div>
-            <div class="info_line">
-                <b> Scale: </b>
-                {$selectedObject.obj.scale.toFixed(2)}
-            </div>
             {#await getPlacedUsername($selectedObject.dbname) then username}
                 {#await getUsernameStyle(username) then nameStyle}
                     <div class="info_line">
