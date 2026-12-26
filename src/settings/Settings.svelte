@@ -48,7 +48,7 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
-            <GDPanel variant="blue" fit={true} width="min(700px, 100%)">
+            <GDPanel variant="blue" fit={true} width="100%">
                 <div class="gd_options">
                     <div class="gd_tabs">
                         {#each TABS as name}
@@ -124,7 +124,7 @@
         pointer-events: auto;
     }
     .overlay {
-        --ui-zoom: 0.75; /* the window already scales with the screen (--g) */
+        --ui-zoom: 1; /* the window already scales with the screen (--g) */
         position: fixed;
         inset: 0;
         width: 100%;
@@ -213,7 +213,7 @@
 
     /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
     .gd_options {
-        --g: min(1dvh, 0.563vw); /* GD unit: portrait phones no longer blow the window up */
+        --g: min(1.36dvh, 0.8vw); /* GD unit: the window fills most of the screen */
         --slider-h: calc(5 * var(--g));
         --slider-w: calc(68 * var(--g));
         position: relative;
@@ -226,7 +226,7 @@
         gap: calc(1 * var(--g));
     }
     .gd_close {
-        --g: min(1dvh, 0.563vw);
+        --g: min(1.36dvh, 0.8vw);
         position: absolute;
         /* the centre of the X sits on the corner of the frame: half of it outside the window */
         top: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
@@ -324,6 +324,8 @@
         object-fit: contain;
     }
     .gd_check span {
+        letter-spacing: 0.03em;
+        text-wrap: balance;
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(10px, calc(2.5 * var(--g)));
         line-height: 1.15;

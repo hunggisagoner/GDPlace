@@ -26,6 +26,11 @@
         current.answer?.(true)
         toast.pop(current.id)
     }
+    // a popup opened from a window is narrower than that window
+    const BelowParent = (Node: HTMLElement) => {
+        const Parent = Array.from(document.querySelectorAll(".overlay .gdpanel")).pop()?.getBoundingClientRect()
+        if (Parent) Node.style.setProperty("--parent", `${Math.max(280, Math.round(Parent.width * 0.9))}px`)
+    }
 </script>
 
 <svelte:window
@@ -47,6 +52,7 @@
             <div
                 class="notif {current.kind}"
                 class:help={!!current.lines}
+                use:BelowParent
                 role="alertdialog"
                 style="--nk: {k}"
                 in:gdPopIn
@@ -98,7 +104,7 @@
         box-sizing: border-box;
         width: fit-content;
         min-width: min(330px, 88vw);
-        max-width: min(640px, 94vw);
+        max-width: min(640px, 94vw, var(--parent, 100vw));
         max-height: 92dvh;
         border-style: solid;
         border-width: calc(34px * var(--nk, 1));
@@ -118,8 +124,8 @@
         z-index: 1;
     }
     .notif.help {
-        width: min(950px, 94vw);
-        max-width: 94vw;
+        width: min(950px, 94vw, var(--parent, 100vw));
+        max-width: min(94vw, var(--parent, 100vw));
     }
     .helptext {
         position: relative;
@@ -128,6 +134,8 @@
         min-height: 0;
         font-family: Helvetica, Arial, sans-serif;
         line-height: 1.38;
+        letter-spacing: 0.01em;
+        text-wrap: balance;
         color: #fff;
     }
     .helptext p {

@@ -25,7 +25,11 @@
 	}
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
-	$: Scale = Math.max(0.2, Math.floor(Math.min(1, (ViewportWidth - 40) / (width + 40 + sideRoom * 2), (ViewportHeight - 40) / (height + 110)) * 20) / 20)
+	// a window opened from another window is always drawn smaller than it (read before this one is in the page)
+	const Parent = Array.from(document.querySelectorAll(".overlay .gdpanel")).pop()?.getBoundingClientRect()
+	$: Room = Math.min(1, (ViewportWidth - 40) / (width + 40 + sideRoom * 2), (ViewportHeight - 40) / (height + 110))
+	$: Limit = Parent ? Math.min((Parent.width * 0.9) / width, (Parent.height * 0.9) / height) : 1
+	$: Scale = Math.max(0.2, Math.floor(Math.min(Room, Limit) * 20) / 20)
 </script>
 
 <svelte:window

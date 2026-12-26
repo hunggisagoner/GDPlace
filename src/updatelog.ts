@@ -32,6 +32,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The GroupID Offset button in Edit Group now uses the settings gear.",
             "Group ID names are now shared by all players, with a word filter and no accented letters, and Next Free counts the whole level.",
             "The search button next to Enter Channel now opens Group ID Names.",
+            "Settings is much bigger, popups opened from a window are smaller than it, and text wraps and centres more neatly.",
         ],
     },
     {

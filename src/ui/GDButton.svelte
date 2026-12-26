@@ -1,5 +1,6 @@
 <script lang="ts">
     import GDText from "./GDText.svelte"
+    import { FitText } from "./fitText"
     // green = normal action, purple = optional / secondary, red = dangerous action (ban, clear, log out)
     // "blue" and "grey" are stretched square sprites (GJ_button_02, CheckboxOFF). Art = the real /ui/GreenButton.png, PurpleButton.png, RedButton.png cut into
     // left end / middle / right end (public/ui/btn). The ends keep their rounded shape, only the middle
@@ -31,7 +32,7 @@
     style:--r={`url(/ui/btn/${k}_r.png)`}
     on:click
 >
-    <span class="label"><GDText font="gold" text={label} size={textSize} align="center" /></span>
+    <span class="label" use:FitText={label}><GDText font="gold" text={label} size={textSize} align="center" /></span>
 </button>
 
 <style>

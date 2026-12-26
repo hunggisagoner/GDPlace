@@ -42,13 +42,15 @@
         pointer-events: none;
         white-space: pre-wrap;
         overflow-wrap: break-word;
-        line-height: 1.15;
+        text-wrap: balance; /* lines of about the same length, no lonely last word */
+        line-height: 1.2;
     }
 
     /* ---------- gold ---------- */
     .gold {
         position: relative;
         font-family: Pusab, Cabin, sans-serif;
+        letter-spacing: 0.025em; /* room for the black outline between letters */
     }
     /* black outline layer behind the gradient fill */
     .gold::before {

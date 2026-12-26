@@ -299,3 +299,8 @@ button[role="checkbox"] .box {
 button[role="checkbox"]:active .box {
     scale: 1.26;
 }
+
+/* what is typed (and the placeholder) sits in the middle of every box */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+	text-align: center !important;
+}
