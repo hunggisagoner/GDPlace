@@ -3,6 +3,7 @@
 Rules for adding or changing a trigger in GD Place. Check the code before relying on any line here. How to add a trigger step by step: `trigger-howto.md`.
 
 ## Popup UI
+- Never draw a sprite (in CSS, SVG, canvas or a text symbol). Use the game sprites already in `public/gd` (taken from web-dashers, see `WEB_DASHERS_NOTICE.md`); if one is missing, take it from that repo or ask.
 - Match the game's screen for that trigger. If a screenshot of the game's popup is missing, ask for it. Do not invent a layout.
 - Dialogs use `GDDialog`. The info button opens the game's help text as a notification. Use `infoAt="title"` for the top-left layout, `infoAt="right"` for nested dialogs.
 - Gold labels use `GDText font="gold"`. White Pusab labels (checkbox captions) use `GDText font="white"` / `GDCheckbox labelFont="white"`.

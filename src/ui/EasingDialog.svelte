@@ -45,11 +45,11 @@
 		<GDAt x={Column(Index)} y={44 + Row(Index)}><span class="name" class:chosen={easing === Index}>{Name}</span></GDAt>
 		<GDAt x={Column(Index)} y={92 + Row(Index)}>
 			<button class="cell" class:chosen={easing === Index} aria-label={Name} aria-pressed={easing === Index} on:click={() => dispatch("easing", Index)}>
-				<span class="square" style="left: {Places[Index]}px"></span>
+				<img class="square" draggable="false" alt="" src="/gd/objects/main/1.png" style="left: {Places[Index]}px" />
 			</button>
 		</GDAt>
 	{/each}
-	<GDAt x={758} y={498}><button class="img wiggle_button" aria-label="Restart preview" on:click={Restart}><span class="replay">↻</span></button></GDAt>
+	<GDAt x={758} y={498}><button class="img wiggle_button" aria-label="Restart preview" on:click={Restart}><img class="replay" draggable="false" alt="" src="/gd/editor/btn/GJ_updateBtn_001.png" /></button></GDAt>
 
 	<GDAt x={131} y={596}><GDText font="gold" text="Duration:" size={28} /></GDAt>
 	<GDAt x={271} y={595}><input class="box" style="width: 111px; height: 47px; font-size: 26px" type="text" inputmode="decimal" aria-label="Duration" value={duration.toFixed(2)} on:change={(e) => dispatch("duration", Within(Read(e), 0, 999))} /></GDAt>
@@ -76,29 +76,35 @@
 	.name.chosen {
 		color: #5cff5c;
 	}
+	/* the cell is the game's rounded square, darkened and see-through */
 	.cell {
 		position: relative;
 		width: 185px;
 		height: 63px;
 		padding: 0;
 		border: 0;
-		border-radius: 12px;
-		background: rgba(0, 0, 0, 0.22);
-		overflow: hidden;
+		background: none;
 		cursor: pointer;
 	}
-	.cell.chosen {
-		background: rgba(0, 0, 0, 0.45);
+	.cell::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		border: 14px solid transparent;
+		border-image: url("/gd/ui-graphics/sprites/square04_001.png") 37% fill;
+		filter: brightness(0);
+		opacity: 0.22;
+	}
+	.cell.chosen::before {
+		opacity: 0.45;
 	}
 	.square {
 		position: absolute;
 		top: 19px;
-		width: 22px;
-		height: 22px;
+		width: 24px;
+		height: 24px;
 		translate: -50% 0;
-		box-sizing: border-box;
-		border: 1px solid #fff;
-		background: linear-gradient(#000 20%, #6b3f2a);
 	}
 	.img {
 		display: flex;
@@ -108,19 +114,8 @@
 		cursor: pointer;
 	}
 	.replay {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 62px;
-		height: 62px;
-		box-sizing: border-box;
-		border: 4px solid #fff;
-		border-radius: 50%;
-		background: linear-gradient(#a6ff40, #3a9b12);
-		box-shadow: 0 0 0 2px #000;
-		color: #fff;
-		font: bold 44px/1 sans-serif;
-		text-shadow: 0 2px 0 #000;
+		display: block;
+		width: 64px;
 	}
 	.rate.off {
 		filter: brightness(0.55);

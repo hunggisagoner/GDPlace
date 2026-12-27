@@ -29,6 +29,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "The Scale trigger has its Geometry Dash window, with Div by Value, Only Move and Relative Rotation.",
             "A gear next to Easing opens a window that previews every easing and sets the ease rate.",
             "Numbers on triggers now sit in the middle of their circle.",
+            "The easing window now uses Geometry Dash sprites.",
         ],
     },
     {
