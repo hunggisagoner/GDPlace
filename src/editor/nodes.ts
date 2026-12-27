@@ -1412,7 +1412,7 @@ export class ObjectNode extends PIXI.Container {
             Label.name = "grouplabel"
             Label.anchor.set(0.5)
             Label.scale.set(0.2, -0.2)
-            Label.position.set(0, -6)
+            Label.position.set(0, -4) // the middle of the circle drawn on the trigger icon
             this.addChild(Label)
         }
         if (Label.text !== LabelContent) Label.text = LabelContent

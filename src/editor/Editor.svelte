@@ -74,6 +74,7 @@
     import StopTriggerPopup from "../ui/StopTriggerPopup.svelte"
     import PulseTriggerPopup from "../ui/PulseTriggerPopup.svelte"
     import RotateTriggerPopup from "../ui/RotateTriggerPopup.svelte"
+    import ScaleTriggerPopup from "../ui/ScaleTriggerPopup.svelte"
     import { TRIGGER_FORMS } from "./triggerForms"
     import MoveTriggerPopup from "../ui/MoveTriggerPopup.svelte"
     import SpawnTriggerPopup from "../ui/SpawnTriggerPopup.svelte"
@@ -3285,10 +3286,10 @@
                 on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
-        {:else if [1616, 1006, 1346].includes(TriggerTarget.id)}
+        {:else if [1616, 1006, 1346, 2067].includes(TriggerTarget.id)}
             {#key TriggerTarget.id}
                 <svelte:component
-                    this={TriggerTarget.id === 1616 ? StopTriggerPopup : TriggerTarget.id === 1006 ? PulseTriggerPopup : RotateTriggerPopup}
+                    this={TriggerTarget.id === 1616 ? StopTriggerPopup : TriggerTarget.id === 1006 ? PulseTriggerPopup : TriggerTarget.id === 2067 ? ScaleTriggerPopup : RotateTriggerPopup}
                     mode={TriggerTarget.startMode}
                     speed={TriggerTarget.startSpeed}
                     trig={TriggerTarget.trig}

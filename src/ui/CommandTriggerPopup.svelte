@@ -9,6 +9,7 @@
 	import GDCheckbox from "./GDCheckbox.svelte"
 	import GDGreyButton from "./GDGreyButton.svelte"
 	import GroupNamesDialog from "./GroupNamesDialog.svelte"
+	import EasingDialog from "./EasingDialog.svelte"
 	import { GroupNames } from "../editor/groupNames"
 	import { TRIGGER_FORMS, EASING_NAMES, PULSE_LEGACY_TIMES, PULSE_LEGACY_COLOURS, type FormNumber } from "../editor/triggerForms"
 
@@ -22,6 +23,7 @@
 	const dispatch = createEventDispatcher<{ change: { mode: number; speed: number; trig: string }; close: void }>()
 	const Form = TRIGGER_FORMS[id]
 	let NamesOpen = false
+	let EasingOpen = false
 
 	// what an empty slot stands for
 	const Defaults: number[] = []
@@ -36,7 +38,7 @@
 		Defaults[5] = Hex & 255
 	}
 	if (Form.activation) Defaults[Form.activation[2]] = 1
-	const Length = 1 + Math.max(0, ...Object.keys(Defaults).map(Number), ...(Form.ids ?? []).map((f) => f.slot), ...(Form.checks ?? []).map((f) => f.slot), ...(Form.activation ?? []), Form.easing ?? 0)
+	const Length = 1 + Math.max(0, ...Object.keys(Defaults).map(Number), ...(Form.ids ?? []).map((f) => f.slot), ...(Form.checks ?? []).map((f) => f.slot), ...(Form.activation ?? []), Form.easing ?? 0, Form.rate ?? 0)
 
 	$: Stored = trig ? trig.split(",").map((x) => parseFloat(x)) : []
 	// older scale triggers have one factor: it is used for both sides
@@ -79,7 +81,7 @@
 	const Height = 120 + (Form.target || Form.ids ? 120 : 0) + (Form.choices?.length ?? 0) * 100 + Rows * 118 + (Form.easing !== undefined ? 92 : 0) + (Form.colour ? 90 : 0) + (Form.checks?.length ? 64 : 0) + (Form.activation ? 92 : 0)
 </script>
 
-<GDDialog title={Form.title} titleFont="white" width={940} height={Height} titleTop={28} helpLines={[[{ text: Form.help }]]} on:close>
+<GDDialog title={Form.title} titleFont="white" width={940} height={Height} titleTop={28} helpLines={[[{ text: Form.help }]]} on:close={() => !EasingOpen && !NamesOpen && dispatch("close")}>
 	<div class="body">
 		{#if Form.target || Form.ids}
 			<div class="row ids">
@@ -121,6 +123,7 @@
 		{/if}
 		{#if Form.easing !== undefined}
 			<div class="row">
+				<button class="gear wiggle_button" aria-label="Easing settings" on:click={() => (EasingOpen = true)}><img src="/ui/corner/settings.png" alt="" /></button>
 				<GDText font="gold" text="Easing:" size={30} />
 				<div class="easing">
 					<GDStepper value={Values[Form.easing]} max={18} span={400} boxWidth={290} on:change={(e) => Put({ [Form.easing ?? 0]: e.detail })} />
@@ -152,6 +155,10 @@
 		{/if}
 	</div>
 </GDDialog>
+
+{#if EasingOpen}
+	<EasingDialog easing={Values[Form.easing ?? 0]} rate={Values[Form.rate ?? 0]} duration={Values[Form.numbers?.find((f) => f.label === "Move Time")?.slot ?? 0]} on:easing={(e) => Put({ [Form.easing ?? 0]: e.detail })} on:rate={(e) => Put({ [Form.rate ?? 0]: e.detail })} on:duration={(e) => Put({ [Form.numbers?.find((f) => f.label === "Move Time")?.slot ?? 0]: e.detail })} on:close={() => (EasingOpen = false)} />
+{/if}
 
 {#if NamesOpen}
 	<GroupNamesDialog selected={mode} {freeGroup} {groupUsage} on:use={(e) => { SetTarget(e.detail); NamesOpen = false }} on:close={() => (NamesOpen = false)} />
@@ -216,6 +223,17 @@
 		line-height: 2;
 		text-align: center;
 		padding: 0;
+	}
+	.gear {
+		display: flex;
+		padding: 0;
+		margin-right: -26px;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+	.gear img {
+		width: 40px;
 	}
 	.easing {
 		position: relative;

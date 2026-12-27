@@ -26,6 +26,9 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "Rotate with Move Time -1 now keeps spinning, and Follow mode keeps following.",
             "The new Pulse, Rotate, Stop and Control ID options are kept in level files.",
             "Fixed the colour wheel jumping around when picking a colour.",
+            "The Scale trigger has its Geometry Dash window, with Div by Value, Only Move and Relative Rotation.",
+            "A gear next to Easing opens a window that previews every easing and sets the ease rate.",
+            "Numbers on triggers now sit in the middle of their circle.",
         ],
     },
     {

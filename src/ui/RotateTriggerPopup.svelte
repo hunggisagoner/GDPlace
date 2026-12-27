@@ -7,6 +7,7 @@
 	import GDTick from "./GDTick.svelte"
 	import GDAt from "./GDAt.svelte"
 	import GroupNamesDialog from "./GroupNamesDialog.svelte"
+	import EasingDialog from "./EasingDialog.svelte"
 	import { ReadTrig, WriteTrig } from "../editor/trigValues"
 	import { EASING_NAMES } from "../editor/triggerForms"
 
@@ -32,7 +33,7 @@
 		dispatch("change", { mode, speed, trig })
 	}
 	let Page = 0
-	let RateOpen = false
+	let EasingOpen = false
 	let Naming = -1 // which id the names list fills: -1 none, 0 the target group, otherwise a slot
 	const Named = (Id: number) => {
 		if (Naming === 0) SetTarget(Id)
@@ -52,7 +53,7 @@
 	]
 </script>
 
-<GDDialog title="Setup Rotate Command" titleFont="white" titleTop={30} width={986} height={694} sideRoom={60} helpLines={HELP} on:close={() => Naming < 0 && dispatch("close")}>
+<GDDialog title="Setup Rotate Command" titleFont="white" titleTop={30} width={986} height={694} sideRoom={60} helpLines={HELP} on:close={() => Naming < 0 && !EasingOpen && dispatch("close")}>
 	<div class="side" style="left: -35px"><button class="img wiggle_button" aria-label="Previous page" on:click={() => (Page = 1 - Page)}><img src="/ui/panel/GJ_arrow_01_001.png" alt="" height="56" /></button></div>
 	<div class="side flip" style="left: 1020px"><button class="img wiggle_button" aria-label="Next page" on:click={() => (Page = 1 - Page)}><img src="/ui/panel/GJ_arrow_01_001.png" alt="" height="56" /></button></div>
 
@@ -81,15 +82,8 @@
 		<GDAt x={347} y={347}><input class="box" type="text" inputmode="decimal" aria-label="Move time" value={V[1].toFixed(2)} on:change={(e) => Within(1, Read(e), -1, 999)} /></GDAt>
 		<GDAt x={266} y={403}><div style="width: 300px"><GDSlider height={22} value={Math.max(0, Math.min(10, V[1])) / 10} on:input={(e) => Put({ 1: Math.round(e.detail * 200) / 20 })} /></div></GDAt>
 
-		<GDAt x={634} y={339}><button class="img wiggle_button" aria-label="Easing rate" on:click={() => (RateOpen = !RateOpen)}><img src="/ui/corner/settings.png" alt="" width="40" /></button></GDAt>
+		<GDAt x={634} y={339}><button class="img wiggle_button" aria-label="Easing settings" on:click={() => (EasingOpen = true)}><img src="/ui/corner/settings.png" alt="" width="40" /></button></GDAt>
 		<GDAt x={725} y={339}><GDText font="gold" text="Easing" size={32} /></GDAt>
-		<GDAt x={826} y={339}>
-			{#if RateOpen}
-				<input class="box" style="width: 70px; height: 34px; font-size: 18px" type="text" inputmode="decimal" aria-label="Easing rate value" value={V[20] || 2} on:change={(e) => Within(20, Read(e), 0.1, 20)} />
-			{:else}
-				<span class="rate">{(V[20] || 2).toFixed(2)}</span>
-			{/if}
-		</GDAt>
 		<GDAt x={549} y={390}><button class="img wiggle_button" aria-label="Previous easing" on:click={() => Put({ 2: (V[2] + 18) % 19 })}><img src="/ui/panel/GJ_arrow_01_001.png" alt="" height="44" /></button></GDAt>
 		<GDAt x={727} y={390}><GDText font="white" text={EASING_NAMES[V[2]] ?? "None"} size={30} /></GDAt>
 		<GDAt x={907} y={390}><div class="flip"><button class="img wiggle_button" aria-label="Next easing" on:click={() => Put({ 2: (V[2] + 1) % 19 })}><img src="/ui/panel/GJ_arrow_01_001.png" alt="" height="44" /></button></div></GDAt>
@@ -111,6 +105,10 @@
 		<GDTick x={630} y={650} label={"Multi\nTrigger"} size={20} checked={!!V[5]} on:toggle={(e) => Put({ 5: e.detail ? 1 : 0 })} />
 	{/if}
 </GDDialog>
+
+{#if EasingOpen}
+	<EasingDialog easing={V[2]} rate={V[20]} duration={Math.max(0, V[1])} on:easing={(e) => Put({ 2: e.detail })} on:rate={(e) => Put({ 20: e.detail })} on:duration={(e) => Put({ 1: e.detail })} on:close={() => (EasingOpen = false)} />
+{/if}
 
 {#if Naming >= 0}
 	<GroupNamesDialog selected={Naming ? V[Naming] : mode} {freeGroup} {groupUsage} on:use={(e) => Named(e.detail)} on:close={() => (Naming = -1)} />
@@ -135,12 +133,5 @@
 	.plain {
 		color: #fff;
 		font: 26px Helvetica, Arial, sans-serif;
-	}
-	.rate {
-		padding: 2px 8px;
-		border-radius: 6px;
-		background: rgba(0, 0, 0, 0.4);
-		color: #fff;
-		font: bold 16px Helvetica, Arial, sans-serif;
 	}
 </style>

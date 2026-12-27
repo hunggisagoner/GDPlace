@@ -10,6 +10,7 @@ export type TriggerForm = {
 	choices?: { slot: number; label: string; names: string[]; def?: number }[]
 	checks?: { slot: number; label: string; def?: number }[]
 	easing?: number // slot of the easing id
+	rate?: number // slot of the easing rate (0 = the usual one)
 	colour?: [number, number, number] // slots of red, green, blue
 	activation?: [number, number, number] // slots of touch, spawn, multi
 }
@@ -26,6 +27,7 @@ const Offset = (title: string, help: string): TriggerForm => ({
 	help,
 	numbers: [Shot(0, "Offset X", 0, -9999, 9999, -100, 100, 1), Shot(1, "Offset Y", 0, -9999, 9999, -100, 100, 1), Shot(2, "Move Time", 0, 0, 999, 0, 10)],
 	easing: 3,
+	rate: 7,
 	activation: [4, 5, 6],
 })
 
@@ -34,6 +36,7 @@ const Turn = (title: string): TriggerForm => ({
 	help: "Turns the view of the camera.",
 	numbers: [Shot(0, "Degrees", 90, -36000, 36000, -360, 360, 1), Shot(1, "Move Time", 1, 0, 999, 0, 10)],
 	easing: 2,
+	rate: 6,
 	activation: [3, 4, 5],
 })
 
@@ -59,6 +62,7 @@ export const TRIGGER_FORMS: Record<number, TriggerForm> = {
 		help: "Zooms the camera in or out.",
 		numbers: [Shot(0, "Zoom", 1.5, 0.3, 4), Shot(1, "Move Time", 1, 0, 999, 0, 10)],
 		easing: 2,
+		rate: 6,
 		activation: [3, 4, 5],
 	},
 	1914: {

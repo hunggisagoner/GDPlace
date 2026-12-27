@@ -196,7 +196,7 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 1346:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["69"], 0), TriggerNumber(p["71"], 0), p["70"] === "1" ? 1 : 0, ...[100, 394, 397, 401, 402, 138, 200, 516, 518, 517, 519, 85].map((Key) => TriggerNumber(p[String(Key)], 0))] }
 		case 2067:
-			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["151"], 1), TriggerNumber(p["71"], 0)] }
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["151"], 1), TriggerNumber(p["71"], 0), TriggerNumber(p["85"], 0), ...["153", "154", "133", "577", "452"].map((Key) => (p[Key] === "1" ? 1 : 0))] }
 		case 1616:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["580"], 0), ...ActivationOf(p), p["535"] === "1" ? 1 : 0] }
 		case 1347:
@@ -206,13 +206,13 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 1520:
 			return { startMode: 0, trig: [TriggerNumber(p["75"], 3), TriggerNumber(p["10"], 1), TriggerNumber(p["84"], 0), ...ActivationOf(p)] }
 		case 1913:
-			return { startMode: 0, trig: [TriggerNumber(p["371"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+			return { startMode: 0, trig: [TriggerNumber(p["371"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p), TriggerNumber(p["85"], 0)] }
 		case 2901:
 		case 1916:
-			return { startMode: 0, trig: [TriggerNumber(p["28"], 0), TriggerNumber(p["29"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+			return { startMode: 0, trig: [TriggerNumber(p["28"], 0), TriggerNumber(p["29"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p), TriggerNumber(p["85"], 0)] }
 		case 2015:
 		case 2900:
-			return { startMode: 0, trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+			return { startMode: 0, trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p), TriggerNumber(p["85"], 0)] }
 		case 1611:
 			return { startMode: 0, trig: [TriggerNumber(p["80"], 0), TriggerNumber(p["77"], 0), FirstGroup(p["51"]), p["56"] === "0" ? 0 : 1] }
 		case 1811:

@@ -1,6 +1,7 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
 import { TRIGGER_FORMS } from "./triggerForms"
+import { EaseProgress } from "./easing"
 import { ORB_ORBIT_COLOURS, PORTAL_PARTICLE_COLOURS, ACTIVATION_COLOURS } from "./editorParticles"
 import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
@@ -27,81 +28,6 @@ const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
-const EASE_RATE = 2
-const ELASTIC_PERIOD = 0.3
-const BounceTime = (Progress: number) => {
-	if (Progress < 1 / 2.75) return 7.5625 * Progress * Progress
-	if (Progress < 2 / 2.75) {
-		const Shifted = Progress - 1.5 / 2.75
-		return 7.5625 * Shifted * Shifted + 0.75
-	}
-	if (Progress < 2.5 / 2.75) {
-		const Shifted = Progress - 2.25 / 2.75
-		return 7.5625 * Shifted * Shifted + 0.9375
-	}
-	const Shifted = Progress - 2.625 / 2.75
-	return 7.5625 * Shifted * Shifted + 0.984375
-}
-const EaseProgress = (Kind: number, Progress: number, Rate = 0) => {
-	// the easing rate: the power of the plain eases, the period of the elastic ones
-	const Power = Rate > 0 ? Rate : EASE_RATE
-	const Period = Rate > 0 && Rate !== EASE_RATE ? Rate : ELASTIC_PERIOD
-	if (Progress <= 0) return 0
-	if (Progress >= 1) return 1
-	const X = Progress
-	switch (Kind) {
-		case 1: {
-			const Doubled = X * 2
-			return Doubled < 1 ? 0.5 * Math.pow(Doubled, Power) : 1 - 0.5 * Math.pow(2 - Doubled, Power)
-		}
-		case 2:
-			return Math.pow(X, Power)
-		case 3:
-			return Math.pow(X, 1 / Power)
-		case 4: {
-			const Shifted = X - 1
-			const Quarter = Period / 4
-			return Shifted < 0 ? -0.5 * Math.pow(2, 10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / Period) : Math.pow(2, -10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / Period) * 0.5 + 1
-		}
-		case 5:
-			return -Math.pow(2, 10 * (X - 1)) * Math.sin(((X - 1 - Period / 4) * 2 * Math.PI) / Period)
-		case 6:
-			return Math.pow(2, -10 * X) * Math.sin(((X - Period / 4) * 2 * Math.PI) / Period) + 1
-		case 7:
-			return X < 0.5 ? (1 - BounceTime(1 - X * 2)) * 0.5 : BounceTime(X * 2 - 1) * 0.5 + 0.5
-		case 8:
-			return 1 - BounceTime(1 - X)
-		case 9:
-			return BounceTime(X)
-		case 10:
-			return X < 0.5 ? 0.5 * Math.pow(2, 10 * (X * 2 - 1)) : 0.5 * (-Math.pow(2, -10 * (X * 2 - 1)) + 2)
-		case 11:
-			return Math.pow(2, 10 * (X - 1)) - 0.001
-		case 12:
-			return -Math.pow(2, -10 * X) + 1
-		case 13:
-			return -0.5 * (Math.cos(X * Math.PI) - 1)
-		case 14:
-			return 1 - Math.cos((X * Math.PI) / 2)
-		case 15:
-			return Math.sin((X * Math.PI) / 2)
-		case 16: {
-			const Overshoot = 1.70158 * 1.525
-			const Doubled = X * 2
-			if (Doubled < 1) return (Doubled * Doubled * ((Overshoot + 1) * Doubled - Overshoot)) / 2
-			const Shifted = Doubled - 2
-			return (Shifted * Shifted * ((Overshoot + 1) * Shifted + Overshoot)) / 2 + 1
-		}
-		case 17:
-			return X * X * ((1.70158 + 1) * X - 1.70158)
-		case 18: {
-			const Shifted = X - 1
-			return Shifted * Shifted * ((1.70158 + 1) * Shifted + 1.70158) + 1
-		}
-		default:
-			return X
-	}
-}
 const PIXELATE_FRAGMENT = `
 varying vec2 vTextureCoord;
 uniform sampler2D uSampler;
@@ -260,7 +186,7 @@ type ColourEntry = { x: number; y: number; hex: number; target: number; dur: num
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { owns?: number[]; own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit" | "touchtrigger"; control?: number; useControl?: boolean; hsv?: PulseState["hsv"]; copy?: number; fixed?: boolean; exclusive?: boolean; aim?: AimSetup; rate?: number; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
+type GEvent = { owns?: number[]; own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit" | "touchtrigger"; control?: number; useControl?: boolean; hsv?: PulseState["hsv"]; copy?: number; fixed?: boolean; exclusive?: boolean; aim?: AimSetup; rate?: number; scaleFlags?: number; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
 const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
 /** touch / spawn / multi of the triggers with a GD style window. A spawned trigger saved without "multi" keeps firing every time */
 const Activation = (o: any, Touch: number, Spawn: number, Multi: number) => {
@@ -342,6 +268,8 @@ export class Playtest {
 	private gAims: AimState[] = []
 	private gChannelPulses = new Map<number, PulseState[]>()
 	private gSclY = new Map<number, number>()
+	private gOnlyMove = new Set<number>() // scaled "only move": the objects spread out but keep their size
+	private gTurnAxes = new Set<number>() // scaled with "relative rotation": the x / y axes turn with the group
 	private TouchControls: GEvent[] = []
 	private WasHeld = false
 	private gPivot = new Map<number, number>() // group -> the group it turns / scales around
@@ -366,6 +294,7 @@ export class Playtest {
 	private camTo = { x: 0, y: 0 }
 	private camT = 0
 	private camEase = 0
+	private camEaseRate = 0
 	private camDur = 0
 	private gRot = new Map<number, number>()
 	private gScl = new Map<number, number>()
@@ -391,11 +320,13 @@ export class Playtest {
 	private ViewRotationTo = 0
 	private ViewRotationTime = 0
 	private ViewRotationEase = 0
+	private ViewRotationEaseRate = 0
 	private ViewRotationDuration = 0
 	private zoomFrom = 1
 	private zoomTo = 1
 	private zoomT = 0
 	private zoomEase = 0
+	private zoomEaseRate = 0
 	private zoomDur = 0
 	private timeScale = 1
 	private playerHidden = false
@@ -619,19 +550,19 @@ export class Playtest {
 					const Aim = o.TriggerValue(9, 0) || o.TriggerValue(10, 0) ? { follow: o.TriggerValue(10, 0) > 0, dynamic: o.TriggerValue(11, 0) > 0, target: o.TriggerValue(12, 0), offset: o.TriggerValue(13, 0), player: o.TriggerValue(14, 0) > 0 || o.TriggerValue(15, 0) > 0, center: o.TriggerValue(7, 0), bounds: [16, 17, 18, 19].map((Slot) => o.TriggerValue(Slot, 0)) } : undefined
 					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90) + 360 * o.TriggerValue(6, 0), dy: 0, dur: o.TriggerValue(1, 0.5), ease: o.TriggerValue(2, 0), rate: o.TriggerValue(20, 0), b: o.TriggerValue(7, 0), c: o.TriggerValue(8, 0), on: true, aim: Aim })
 				}
-				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: o.TriggerValue(6, o.TriggerValue(0, 1.5)), dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), b: o.TriggerValue(7, 0), on: true })
+				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: o.TriggerValue(6, o.TriggerValue(0, 1.5)), dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), rate: o.TriggerValue(8, 0), b: o.TriggerValue(7, 0), scaleFlags: (o.TriggerValue(9, 0) ? 1 : 0) + (o.TriggerValue(10, 0) ? 2 : 0) + (o.TriggerValue(11, 0) ? 4 : 0) + (o.TriggerValue(13, 0) ? 8 : 0), on: true })
 				else if (o.id === 1616) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "stop", group: o.startMode || 0, b: o.TriggerValue(0, 0), useControl: o.TriggerValue(4, 0) > 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1912) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "random", group: o.startMode || 0, b: o.TriggerValue(0, 0), c: o.TriggerValue(1, 50), dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1347) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "follow", group: o.startMode || 0, b: o.TriggerValue(0, 0), dur: o.TriggerValue(1, 0), dx: o.TriggerValue(2, 1), dy: o.TriggerValue(3, 1), on: true })
 				else if (o.id === 1814) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "followy", group: o.startMode || 0, dur: o.TriggerValue(0, 0), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(4, 0), dy: o.TriggerValue(3, 0), on: true })
-				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), spawnOnly: o.TriggerValue(5, 0) > 0, on: true })
+				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), rate: o.TriggerValue(7, 0), spawnOnly: o.TriggerValue(5, 0) > 0, on: true })
 				else if (o.id === 1520) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "shake", group: 0, dx: o.TriggerValue(0, 3), dy: 0, dur: o.TriggerValue(1, 1), b: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 2066) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "gravity", group: 0, dx: o.TriggerValue(0, 1), dy: 0, dur: 0, on: true })
-				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
+				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), rate: o.TriggerValue(6, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1817) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pickup", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1811) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "instantcount", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(3, 0), e: o.TriggerValue(4, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: 0, d: o.TriggerValue(2, 0), e: o.TriggerValue(3, 1), dy: 0, dur: 0, on: true })
-				else if (o.id === 2901) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), on: true })
+				else if (o.id === 2901) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), rate: o.TriggerValue(7, 0), on: true })
 				else if (o.id === 1595) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "touchtrigger", group: o.startMode || 0, b: o.TriggerValue(0, 0), c: o.TriggerValue(1, 0), dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
@@ -642,7 +573,7 @@ export class Playtest {
 				else if (o.id === 3024) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areastop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if ((o.id >= 2919 && o.id <= 2922) || o.id === 2914 || o.id === 2915 || o.id === 2912 || o.id === 2910 || o.id === 2916 || o.id === 2913 || o.id === 2909 || o.id === 2905 || o.id === 2907 || o.id === 2911 || o.id === 2924) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "colourshader", group: 0, b: o.id, dx: o.TriggerValue(0, o.id === 2922 ? 90 : o.id === 2912 ? 8 : o.id === 2910 || o.id === 2909 || o.id === 2911 ? 4 : o.id === 2924 ? 0.5 : o.id === 2916 ? 0.5 : o.id === 2913 ? 0.6 : o.id === 2905 ? 1 : o.id === 2914 || o.id === 2915 ? 4 : 1), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1914) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camerastatic", group: o.startMode || 0, dx: o.TriggerValue(0, 0), dy: 0, dur: 0, on: true })
-				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
+				else if (o.id === 1913) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "zoom", group: 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), rate: o.TriggerValue(6, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1935) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "warp", group: 0, dx: o.TriggerValue(0, 0.5), dy: 0, dur: 0, on: true })
 				else if (o.id === 1612) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "hideplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1613) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "showplayer", group: 0, dx: 0, dy: 0, dur: 0, on: true })
@@ -1157,6 +1088,8 @@ export class Playtest {
 		this.gChannelPulses.clear()
 		this.gAims = []
 		this.gSclY.clear()
+		this.gOnlyMove.clear()
+		this.gTurnAxes.clear()
 		this.gPivot.clear()
 		this.TouchControls = []
 		this.WasHeld = false
@@ -1268,6 +1201,7 @@ export class Playtest {
 			this.zoomT = 0
 			this.zoomDur = instant ? 0 : e.dur
 			this.zoomEase = e.ease ?? 0
+			this.zoomEaseRate = e.rate ?? 0
 			if (!this.zoomDur) this.applyZoom(this.zoomTo)
 			return
 		}
@@ -1366,6 +1300,7 @@ export class Playtest {
 			this.ViewRotationTime = 0
 			this.ViewRotationDuration = instant ? 0 : e.dur
 			this.ViewRotationEase = e.ease ?? 0
+			this.ViewRotationEaseRate = e.rate ?? 0
 			if (!this.ViewRotationDuration) {
 				this.ViewRotation = this.ViewRotationTo
 				this.ApplyViewRotation()
@@ -1378,6 +1313,7 @@ export class Playtest {
 			this.camT = 0
 			this.camDur = instant ? 0 : e.dur
 			this.camEase = e.ease ?? 0
+			this.camEaseRate = e.rate ?? 0
 			if (!this.camDur) this.camOff = { x: this.camTo.x, y: this.camTo.y }
 			return
 		}
@@ -1429,10 +1365,22 @@ export class Playtest {
 			const Parts: ["rot" | "scl" | "sclY", Map<number, number>, number, number][] =
 				e.kind === "rotate"
 					? [["rot", this.gRot, this.gRot.get(e.group) ?? 0, (this.gRot.get(e.group) ?? 0) + e.dx]]
-					: [["scl", this.gScl, this.gScl.get(e.group) ?? 1, e.dx], ["sclY", this.gSclY, this.gSclY.get(e.group) ?? 1, e.dy]]
+					: (["scl", "sclY"] as const).map((Kind, Axis) => {
+							// a scale trigger multiplies the size the group has now, or divides it ("div by value")
+							const Store = Kind === "scl" ? this.gScl : this.gSclY
+							const Now = Store.get(e.group) ?? 1
+							const Value = Axis ? e.dy : e.dx
+							return [Kind, Store, Now, (e.scaleFlags ?? 0) & (Axis ? 2 : 1) ? Now / (Value || 1) : Now * Value]
+						})
 			if (e.kind === "rotate") {
 				if (e.c) this.gLockRot.add(e.group)
 				else this.gLockRot.delete(e.group)
+			}
+			if (e.kind === "scale") {
+				for (const [Bit, Store] of [[4, this.gOnlyMove], [8, this.gTurnAxes]] as const) {
+					if ((e.scaleFlags ?? 0) & Bit) Store.add(e.group)
+					else Store.delete(e.group)
+				}
 			}
 			for (const [kind, store, from, to] of Parts) {
 				this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === kind))
@@ -1552,21 +1500,21 @@ export class Playtest {
 		if (this.camDur > 0) {
 			this.camT += dt
 			const k = Math.min(1, this.camT / this.camDur)
-			const CamEased = EaseProgress(this.camEase, k)
+			const CamEased = EaseProgress(this.camEase, k, this.camEaseRate)
 			this.camOff = { x: this.camFrom.x + (this.camTo.x - this.camFrom.x) * CamEased, y: this.camFrom.y + (this.camTo.y - this.camFrom.y) * CamEased }
 			if (k >= 1) this.camDur = 0
 		}
 		if (this.ViewRotationDuration > 0) {
 			this.ViewRotationTime += dt
 			const Progress = Math.min(1, this.ViewRotationTime / this.ViewRotationDuration)
-			this.ViewRotation = this.ViewRotationFrom + (this.ViewRotationTo - this.ViewRotationFrom) * EaseProgress(this.ViewRotationEase, Progress)
+			this.ViewRotation = this.ViewRotationFrom + (this.ViewRotationTo - this.ViewRotationFrom) * EaseProgress(this.ViewRotationEase, Progress, this.ViewRotationEaseRate)
 			this.ApplyViewRotation()
 			if (Progress >= 1) this.ViewRotationDuration = 0
 		}
 		if (this.zoomDur > 0) {
 			this.zoomT += dt
 			const k = Math.min(1, this.zoomT / this.zoomDur)
-			this.applyZoom(this.zoomFrom + (this.zoomTo - this.zoomFrom) * EaseProgress(this.zoomEase, k))
+			this.applyZoom(this.zoomFrom + (this.zoomTo - this.zoomFrom) * EaseProgress(this.zoomEase, k, this.zoomEaseRate))
 			if (k >= 1) this.zoomDur = 0
 		}
 		if (this.shakeLeft > 0) {
@@ -1664,8 +1612,10 @@ export class Playtest {
 			if (Turn !== undefined || Size !== undefined) {
 				Pose.turned = true
 				if (!this.gLockRot.has(Id)) Pose.rot += Turn ?? 0
-				Pose.scale *= Size ?? 1
-				Pose.scaleY *= SizeY ?? 1
+				if (!this.gOnlyMove.has(Id)) {
+					Pose.scale *= Size ?? 1
+					Pose.scaleY *= SizeY ?? 1
+				}
 				// with a group parent the whole group rotates and scales around it, not each object on its own
 				const Pivot = this.gPivot.get(Id)
 				const Parent: { x: number; y: number; obj?: any } | undefined = Pivot ? this.GroupAnchors.get(Pivot) : this.GroupParents.get(Id)
@@ -1673,8 +1623,12 @@ export class Playtest {
 					const Angle = ((Turn ?? 0) * Math.PI) / 180
 					const Dx = o.x - Parent.x
 					const Dy = o.y - Parent.y
-					Pose.x += (Dx * Math.cos(Angle) + Dy * Math.sin(Angle)) * (Size ?? 1) - Dx
-					Pose.y += (Dy * Math.cos(Angle) - Dx * Math.sin(Angle)) * (SizeY ?? 1) - Dy
+					const [Sx, Sy] = [Size ?? 1, SizeY ?? 1]
+					const Turned = this.gTurnAxes.has(Id)
+					// scale along the turned axes (scale first, then rotate), or along the level's own x / y
+					const [Ax, Ay] = Turned ? [Dx * Sx, Dy * Sy] : [Dx, Dy]
+					Pose.x += (Ax * Math.cos(Angle) + Ay * Math.sin(Angle)) * (Turned ? 1 : Sx) - Dx
+					Pose.y += (Ay * Math.cos(Angle) - Ax * Math.sin(Angle)) * (Turned ? 1 : Sy) - Dy
 				}
 			}
 			Pose.alpha *= this.gAlpha.get(Id) ?? 1

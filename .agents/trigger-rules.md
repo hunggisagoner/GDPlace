@@ -1,6 +1,6 @@
 # Trigger rules
 
-Rules for adding or changing a trigger in GD Place. Check the code before relying on any line here.
+Rules for adding or changing a trigger in GD Place. Check the code before relying on any line here. How to add a trigger step by step: `trigger-howto.md`.
 
 ## Popup UI
 - Match the game's screen for that trigger. If a screenshot of the game's popup is missing, ask for it. Do not invent a layout.
@@ -14,6 +14,12 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 - Opacity cannot go below 0.2 (the server rejects less).
 - Every clickable button carries the `wiggle_button` class. Do not give a button its own `transition` on `scale`/`transform`. If a button needs a `transition` for another property, list `scale` and `filter` in it too, using `var(--bounce-out)`, and give the hover and active states their own transition line.
 - Centre buttons with the `translate` property, not `transform: translate(...)`, so the hover scale keeps the centre.
+
+## Easing
+- Every popup with an easing has a gear beside it that opens `EasingDialog`: all curves with a moving preview, the duration and the ease rate.
+- With easing None the ease rate is dimmed and cannot be changed.
+- The curves live in `src/editor/easing.ts` (`EaseProgress`), shared by playtest and the preview. The rate is GD key 85 and has its own slot in each trigger (0 = the usual 2).
+- Scale layout: 0 scale x, 1 duration, 2 easing, 3 touch, 4 spawn, 5 multi, 6 scale y, 7 center, 8 rate, 9 div x, 10 div y, 11 only move, 12 relative scale, 13 relative rotation. Keys 150/151, 153/154, 133, 577, 452 (checked against the gmdkit package). A scale trigger multiplies the size the group has now. Relative Scale is saved and exported but not yet played in playtest.
 
 ## Trigger values
 - A trigger stores its settings in `trig`, a comma separated list read with `TriggerValue(index, default)`. The server accepts at most 12 values for colour triggers. Changing the layout needs the Worker regex and `validateObject` checked.
@@ -38,7 +44,7 @@ Rules for adding or changing a trigger in GD Place. Check the code before relyin
 
 ## Labels on the placed trigger
 - The label sits on the trigger sprite, in Pusab white with a black outline.
-- Colour triggers show the channel number, or the special channel name (BG, G1, G2, Line, Obj, 3DL, MG, MG2).
+- Colour triggers, and Pulse triggers aimed at a channel, show the channel number, or the special channel name (BG, G1, G2, Line, Obj, 3DL, MG, MG2, P1, P2).
 - Triggers that target a group always show the group, including 0. Other triggers show the number only when it is above 0.
 
 ## Playtest

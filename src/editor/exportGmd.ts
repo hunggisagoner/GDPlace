@@ -73,7 +73,7 @@ const ActivationKeys = (o: GDObject, Touch: number, Spawn: number, Multi: number
     return Keys
 }
 
-const EaseKey = (o: GDObject, Index: number) => (o.TriggerValue(Index, 0) ? `,30,${Math.round(o.TriggerValue(Index, 0))}` : "")
+const EaseKey = (o: GDObject, Index: number, RateIndex: number) => (o.TriggerValue(Index, 0) ? `,30,${Math.round(o.TriggerValue(Index, 0))}` : "") + (o.TriggerValue(RateIndex, 0) ? `,85,${Num(o.TriggerValue(RateIndex, 0))}` : "")
 
 function ColourTriggerKeys(o: GDObject): string {
     let Keys = ""
@@ -153,7 +153,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             if (o.TriggerValue(2, 0) & 8) k += ",11,1"
             break
         case 1346:
-            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},69,${Math.round(o.TriggerValue(6, 0))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${o.TriggerValue(8, 0) ? ",70,1" : ""}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},69,${Math.round(o.TriggerValue(6, 0))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${o.TriggerValue(8, 0) ? ",70,1" : ""}${EaseKey(o, 2, 99)}${ActivationKeys(o, 3, 4, 5)}`
             {
                 // aim / follow mode, player target, limits and easing rate: [slot, GD key]
                 for (const [Slot, Key] of [[9, 100], [10, 394], [11, 397], [12, 401], [13, 402], [14, 138], [15, 200], [16, 516], [18, 517], [17, 518], [19, 519], [20, 85]]) {
@@ -162,7 +162,9 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             }
             break
         case 2067:
-            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(6, o.TriggerValue(0, 1.5)))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(6, o.TriggerValue(0, 1.5)))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2, 8)}${ActivationKeys(o, 3, 4, 5)}`
+            // only move, div by x / y, relative rotation, relative scale
+            for (const [Slot, Key] of [[11, 133], [9, 153], [10, 154], [13, 452], [12, 577]]) if (o.TriggerValue(Slot, 0)) k += `,${Key},1`
             break
         case 1616:
             k = `,51,${mode},580,${Math.round(o.TriggerValue(0, 0))}${o.TriggerValue(4, 0) ? ",535,1" : ""}${ActivationKeys(o, 1, 2, 3)}`
@@ -172,7 +174,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             break
         case 2015:
         case 2900:
-            k = `,68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            k = `,68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2, 6)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 1611:
             k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},51,${Math.round(o.TriggerValue(2, 0))},56,${o.TriggerValue(3, 1) ? 1 : 0}${ActivationKeys(o, 4, 5, 6)}`
@@ -191,7 +193,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             break
         case 2901:
         case 1916:
-            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}${EaseKey(o, 3)}${ActivationKeys(o, 4, 5, 6)}`
+            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}${EaseKey(o, 3, 7)}${ActivationKeys(o, 4, 5, 6)}`
             break
         case 1520:
             k = `,75,${Num(o.TriggerValue(0, 3))},84,${Num(o.TriggerValue(2, 0))},10,${Num(o.TriggerValue(1, 1))}${ActivationKeys(o, 3, 4, 5)}`
@@ -200,7 +202,7 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             k = `,148,${Num(o.TriggerValue(0, 1))}`
             break
         case 1913:
-            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2, 6)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 1935:
             k = `,120,${Num(o.TriggerValue(0, 0.5))}`
