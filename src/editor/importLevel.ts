@@ -183,16 +183,22 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 1006: {
 			const Fade = [TriggerNumber(p["47"], 0.5), TriggerNumber(p["45"], 0), TriggerNumber(p["46"], 0)]
 			const Colour = [TriggerNumber(p["7"], 255), TriggerNumber(p["8"], 255), TriggerNumber(p["9"], 255)]
-			return { startMode: FirstGroup(p["51"]), startSpeed: NearestPulseColour(p), trig: [...Fade, ...Colour, p["52"] === "1" ? 0 : 1, p["65"] === "1" ? 1 : p["66"] === "1" ? 2 : 0, ...ActivationOf(p)] }
+			const ToGroup = p["52"] === "1"
+			const HsvParts = (p["49"] ?? "").split("a").map((Part) => parseFloat(Part))
+			const HsvPart = (Index: number, Fallback: number) => (Number.isFinite(HsvParts[Index]) ? Math.round(HsvParts[Index] * 100) / 100 : Fallback)
+			const Hsv = [p["48"] === "1" ? 1 : 0, HsvPart(0, 0), HsvPart(1, 1), HsvPart(2, 1), (HsvPart(3, 0) === 1 ? 4 : 0) + (HsvPart(4, 0) === 1 ? 8 : 0), clamp(TriggerNumber(p["50"], 0), 0, 9999), 0, p["86"] === "1" ? 1 : 0]
+			// a channel pulse may aim at a special channel (BG = 1000 ...), which is above the highest group id
+			const Target = ToGroup ? FirstGroup(p["51"]) : clamp(Math.round(TriggerNumber(p["51"], 0)), 0, 9999)
+			return { startMode: Target, startSpeed: NearestPulseColour(p), trig: [...Fade, ...Colour, ToGroup ? 0 : 1, p["65"] === "1" ? 1 : p["66"] === "1" ? 2 : 0, ...ActivationOf(p), ...Hsv] }
 		}
 		case 1268:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["63"], 0), 0, p["11"] === "1" ? 8 : 0] }
 		case 1346:
-			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["69"], 0), TriggerNumber(p["71"], 0), p["70"] === "1" ? 1 : 0] }
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["69"], 0), TriggerNumber(p["71"], 0), p["70"] === "1" ? 1 : 0, ...[100, 394, 397, 401, 402, 138, 200, 516, 518, 517, 519, 85].map((Key) => TriggerNumber(p[String(Key)], 0))] }
 		case 2067:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["151"], 1), TriggerNumber(p["71"], 0)] }
 		case 1616:
-			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["580"], 0), ...ActivationOf(p)] }
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["580"], 0), ...ActivationOf(p), p["535"] === "1" ? 1 : 0] }
 		case 1347:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["71"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["72"], 1), TriggerNumber(p["73"], 1), ...ActivationOf(p)] }
 		case 1814:
@@ -277,7 +283,8 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const EnterChannel = clamp(parseInt(p["343"] ?? "0") || 0, 0, 999)
 		const Material = clamp(parseInt(p["446"] ?? "0") || 0, 0, 9999)
 		const Parents = (p["274"] ?? "").split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0 && (Part === GroupId || MoreGroups.includes(Part)))
-		const Extra = MoreGroups.length || Layer2 || EnterChannel || Material || Parents.length ? `0,0,0,${MoreGroups.join(".")},${Layer2},${EnterChannel},${Material}${Parents.length ? "," + Parents.join(".") : ""}` : ""
+		const ControlId = clamp(parseInt(p["534"] ?? "0") || 0, 0, 9999)
+		const Extra = MoreGroups.length || Layer2 || EnterChannel || Material || Parents.length || ControlId ? `0,0,0,${MoreGroups.join(".")},${Layer2},${EnterChannel},${Material}${Parents.length || ControlId ? "," + Parents.join(".") : ""}${ControlId ? "," + ControlId : ""}` : ""
 		if (Extra) {
 			const Fields = Trigger ? [Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(",")] : [0, 0, GroupId, 0, "", ""]
 			Base.push(layer, ...Fields, Extra)

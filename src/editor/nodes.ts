@@ -928,6 +928,7 @@ export class EditorNode extends PIXI.Container {
             })
 
             groundLine.position.x = this.cameraPos.x
+            groundLine.tint = pixiApp.lineColorOverride ?? 0xffffff
 
             // ground is infinite sideways: a sprite wider than the screen follows the camera
             // and the texture is scrolled so the pattern stays fixed in the world

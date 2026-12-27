@@ -126,6 +126,7 @@ export class EditorApp {
     // set by colour triggers during the playtest (null = the default colours)
     public bgColorOverride: number | null = null
     public groundColorOverride: number | null = null
+    public lineColorOverride: number | null = null // the line on top of the ground (Line channel)
     public musicLine: PIXI.Graphics
     public editorParticles: EditorParticles | null = null
     public startLine: PIXI.Graphics

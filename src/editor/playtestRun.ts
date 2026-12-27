@@ -250,6 +250,12 @@ const ApplyHsv = (Hex: number, Shift: { Hue: number; Saturation: number; Brightn
 }
 const ColourChannelTarget = (Channel: number) => (Channel === 1000 ? 0 : Channel === 1001 || Channel === 1009 ? 1 : Channel > 0 && Channel < 1000 ? 10000 + Channel : -1)
 const ColourTargetOf = (o: import("./object").GDObject) => ColourChannelTarget(o.TriggerValue(1, o.startMode ? 1001 : 1000))
+/** where a pulse on a colour channel is kept: background and ground have their own slot, every other channel 10000 + id */
+const PulseSlot = (Channel: number) => {
+	const Slot = ColourChannelTarget(Channel)
+	if (Slot >= 0) return Slot
+	return [1002, 1003, 1004, 1005, 1006, 1013, 1014].includes(Channel) ? 10000 + Channel : -1
+}
 type ColourEntry = { x: number; y: number; hex: number; target: number; dur: number; CopyTarget: number; Hsv: { Hue: number; Saturation: number; Brightness: number; SaturationAdd: boolean; BrightnessAdd: boolean } | null; Touch: boolean; Spawn: boolean; Multi: boolean; group: number; Fired: boolean; Inside: boolean }
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
@@ -267,7 +273,7 @@ const Activation = (o: any, Touch: number, Spawn: number, Multi: number) => {
 type Tag = { owns?: number[]; control?: number; paused?: boolean }
 type HsvShift = Parameters<typeof ApplyHsv>[1]
 type PulseState = Tag & { hex: number; t: number; in: number; hold: number; out: number; part: number; hsv?: HsvShift; copy?: number; fixed?: boolean }
-type AimSetup = { follow: boolean; dynamic: boolean; target: number; offset: number; player: boolean; center: number; bounds: number[] }
+type AimSetup = { follow: boolean; dynamic: boolean; target: number; offset: number; player: boolean; center: number; bounds: number[]; spin?: number }
 type AimState = Tag & AimSetup & { group: number; t: number; dur: number; ease: number; rate: number; from: number; reference: number; goal?: number }
 
 /** how much of the pulse colour shows right now (0 to 1) */
@@ -729,7 +735,7 @@ export class Playtest {
 	StopScrub() {
 		if (!this.ScrubActive) return
 		this.ScrubActive = false
-		pixiApp.bgColorOverride = pixiApp.groundColorOverride = null
+		pixiApp.bgColorOverride = pixiApp.groundColorOverride = pixiApp.lineColorOverride = null
 		this.restoreGroups()
 		this.restoreChannelTints()
 		this.applyHiddenObjects(true)
@@ -803,7 +809,7 @@ export class Playtest {
 		const ed0 = pixiApp.editorNode
 		document.body.classList.remove("playtesting")
 		this.state = "idle"
-		pixiApp.bgColorOverride = pixiApp.groundColorOverride = null
+		pixiApp.bgColorOverride = pixiApp.groundColorOverride = pixiApp.lineColorOverride = null
 		this.restoreGroups()
 		this.restoreChannelTints()
 		this.applyHiddenObjects(true)
@@ -1405,6 +1411,17 @@ export class Playtest {
 			this.gDirty = true
 			return
 		}
+		// move time -1: the group keeps turning, "degrees" every second, until a stop trigger ends it
+		if (e.kind === "rotate" && e.dur < 0) {
+			if ((e.b ?? 0) > 0) this.gPivot.set(e.group, e.b!)
+			else this.gPivot.delete(e.group)
+			if (e.c) this.gLockRot.add(e.group)
+			else this.gLockRot.delete(e.group)
+			this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === "rot"))
+			this.gAims = this.gAims.filter((a) => a.group !== e.group)
+			if (!instant) this.gAims.push({ ...Source, spin: e.dx, follow: false, dynamic: false, target: 0, offset: 0, player: false, center: 0, bounds: [], group: e.group, t: 0, dur: -1, ease: 0, rate: 0, from: this.gRot.get(e.group) ?? 0, reference: 0 })
+			return
+		}
 		if (e.kind === "rotate" || e.kind === "scale") {
 			if (e.kind === "rotate") this.gAims = this.gAims.filter((a) => a.group !== e.group)
 			if ((e.b ?? 0) > 0) this.gPivot.set(e.group, e.b!)
@@ -1434,9 +1451,9 @@ export class Playtest {
 			if (instant) return
 			const Store = e.d ? this.gChannelPulses : this.gPulse
 			// a channel pulse is kept by the slot of its colour (BG, ground or a numbered channel)
-			const Key = e.d ? ColourChannelTarget(e.group) : e.group
+			const Key = e.d ? PulseSlot(e.group) : e.group
 			if (Key < 0) return
-			const State: PulseState = { ...Source, hex: e.hex ?? 0xffffff, t: 0, in: e.b ?? 0, hold: e.c ?? 0, out: Math.max(0.05, e.dur), part: e.e ?? 0, hsv: e.hsv, copy: e.copy ? ColourChannelTarget(e.copy) : -1, fixed: e.fixed }
+			const State: PulseState = { ...Source, hex: e.hex ?? 0xffffff, t: 0, in: e.b ?? 0, hold: e.c ?? 0, out: Math.max(0.05, e.dur), part: e.e ?? 0, hsv: e.hsv, copy: e.copy ? PulseSlot(e.copy) : -1, fixed: e.fixed }
 			Store.set(Key, e.exclusive ? [State] : [...(Store.get(Key) ?? []).slice(-7), State])
 			return
 		}
@@ -1841,13 +1858,16 @@ export class Playtest {
 		const Ground = this.gChannelPulses.get(1)
 		if (Background) pixiApp.bgColorOverride = this.pulsed(this.cols[0] ?? DEFAULT_BG_COLOR, this.cols[0] ?? DEFAULT_BG_COLOR, Background)
 		if (Ground) pixiApp.groundColorOverride = this.pulsed(this.cols[1] ?? 0x0066ff, this.cols[1] ?? 0x0066ff, Ground)
+		const Line = this.gChannelPulses.get(11002)
+		if (Line) pixiApp.lineColorOverride = this.pulsed(this.cols[11002] ?? 0xffffff, 0xffffff, Line)
 		const ed = pixiApp?.editorNode
 		for (const chunk of (ed?.world.children ?? []) as any[]) {
 			if (!chunk.loaded) continue
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o) continue
-				const Main = this.gChannelPulses.get(10000 + o.mainChannel)
+				// objects without a channel of their own are drawn with the Obj colour
+				const Main = this.gChannelPulses.get(10000 + (o.mainChannel || 1004))
 				const Detail = this.gChannelPulses.get(10000 + o.detailChannel)
 				if (!Main && !Detail) continue
 				if (node.__cm === undefined) {
@@ -1872,7 +1892,13 @@ export class Playtest {
 			const a = this.gAims[i]
 			if (a.paused) continue
 			a.t += dt
-			let Goal = a.dynamic ? undefined : a.goal
+			if (a.spin !== undefined) {
+				this.gRot.set(a.group, a.from + a.spin * a.t)
+				this.gDirty = true
+				continue
+			}
+			// dynamic aim and follow mode keep tracking their target, a plain aim picks its angle once
+			let Goal = a.dynamic || a.follow ? undefined : a.goal
 			if (Goal === undefined) {
 				if (a.follow) Goal = a.from + (this.gRot.get(a.target) ?? 0) - a.reference + a.offset
 				else {
@@ -1919,6 +1945,7 @@ export class Playtest {
 		if (this.channelsDirty) this.applyChannelTints()
 		pixiApp.bgColorOverride = this.cols[0]
 		pixiApp.groundColorOverride = this.cols[1]
+		pixiApp.lineColorOverride = null
 	}
 
 	private mix(a: number, b: number, k: number) {

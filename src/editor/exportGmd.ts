@@ -140,6 +140,12 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             const c = PULSE_HEX[sp % 10]
             const Part = o.TriggerValue(7, 0)
             k = `,7,${o.TriggerValue(3, (c >> 16) & 255)},8,${o.TriggerValue(4, (c >> 8) & 255)},9,${o.TriggerValue(5, c & 255)},45,${Num(o.TriggerValue(1, 0))},46,${Num(o.TriggerValue(2, 0))},47,${Num(o.TriggerValue(0, PULSE_TIMES[Math.floor(sp / 10) % 10]))},52,${o.TriggerValue(6, 0) ? 0 : 1},51,${mode}${Part === 1 ? ",65,1" : Part === 2 ? ",66,1" : ""}${ActivationKeys(o, 8, 9, 10)}`
+            if (o.TriggerValue(11, 0)) {
+                const Bits = Math.round(o.TriggerValue(15, 0))
+                k += `,48,1,49,${[Num(o.TriggerValue(12, 0)), Num(o.TriggerValue(13, 1)), Num(o.TriggerValue(14, 1)), Bits & 4 ? 1 : 0, Bits & 8 ? 1 : 0].join("a")}`
+                if (o.TriggerValue(16, 0)) k += `,50,${Math.round(o.TriggerValue(16, 0))}`
+            }
+            if (o.TriggerValue(18, 0)) k += ",86,1"
             break
         }
         case 1268:
@@ -148,12 +154,18 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             break
         case 1346:
             k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},69,${Math.round(o.TriggerValue(6, 0))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${o.TriggerValue(8, 0) ? ",70,1" : ""}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            {
+                // aim / follow mode, player target, limits and easing rate: [slot, GD key]
+                for (const [Slot, Key] of [[9, 100], [10, 394], [11, 397], [12, 401], [13, 402], [14, 138], [15, 200], [16, 516], [18, 517], [17, 518], [19, 519], [20, 85]]) {
+                    if (o.TriggerValue(Slot, 0)) k += `,${Key},${Num(o.TriggerValue(Slot, 0))}`
+                }
+            }
             break
         case 2067:
             k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(6, o.TriggerValue(0, 1.5)))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 1616:
-            k = `,51,${mode},580,${Math.round(o.TriggerValue(0, 0))}${ActivationKeys(o, 1, 2, 3)}`
+            k = `,51,${mode},580,${Math.round(o.TriggerValue(0, 0))}${o.TriggerValue(4, 0) ? ",535,1" : ""}${ActivationKeys(o, 1, 2, 3)}`
             break
         case 1814:
             k = `,51,${mode},90,${Num(o.TriggerValue(1, 1))},91,${Num(o.TriggerValue(2, 0))},92,${Math.round(o.TriggerValue(3, 0))},105,${Num(o.TriggerValue(4, 0))},10,${Num(o.TriggerValue(0, 0))}${ActivationKeys(o, 5, 6, 7)}`
@@ -269,6 +281,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (o.editorLayer2) p += `,61,${o.editorLayer2}`
         if (o.enterChannel) p += `,343,${o.enterChannel}`
         if (o.material) p += `,446,${o.material}`
+        if (o.controlId) p += `,534,${o.controlId}`
         if (o.editorLayer) p += `,20,${o.editorLayer}`
         for (const [Bit, Key] of Object.entries(OPTION_KEYS)) if (o.HasOption(Number(Bit))) p += `,${Key},1`
         if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`

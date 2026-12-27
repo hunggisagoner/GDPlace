@@ -16,7 +16,7 @@
 	import GroupNamesDialog from "./GroupNamesDialog.svelte"
 	import { toast } from "./notify"
 	import { ReadTrig, WriteTrig } from "../editor/trigValues"
-	import { SPECIAL_COLOUR_CHANNELS } from "../editor/triggerNames"
+	import { SPECIAL_COLOUR_CHANNELS, ChannelName } from "../editor/triggerNames"
 	import { PULSE_LEGACY_TIMES, PULSE_LEGACY_COLOURS } from "../editor/triggerForms"
 
 	export let mode = 0
@@ -55,9 +55,9 @@
 		else toast.push("Copy a colour first.")
 	}
 	const SetTime = (Slot: number, Raw: number) => Put({ [Slot]: Math.max(0, Math.min(999, Number.isFinite(Raw) ? Raw : 0)) })
-	const Label = (Id: number) => SPECIAL_COLOUR_CHANNELS.find((Entry) => Entry.id === Id)?.label ?? (Id === 1005 ? "P1" : Id === 1006 ? "P2" : String(Id))
+	const Label = ChannelName
 	const SPECIALS = [...SPECIAL_COLOUR_CHANNELS, { label: "P1", id: 1005 }, { label: "P2", id: 1006 }]
-	const Step = (Id: number, Direction: number) => Math.max(0, Math.min(999, (Id > 999 ? (Direction < 0 ? 1000 : 0) : Id) + Direction))
+	const Step = (Id: number, Direction: number) => (Id > 999 ? 1 : Math.max(0, Math.min(999, Id + Direction)))
 	let Special: "" | "target" | "copy" = ""
 	let NamesOpen = false
 	const TIMES = [{ slot: 1, label: "Fade In:" }, { slot: 2, label: "Hold:" }, { slot: 0, label: "Fade Out:" }]
@@ -130,7 +130,7 @@
 	{#if V[6]}
 		<GDAt x={940} y={560}><button class="img wiggle_button" aria-label="Special channels" on:click={() => (Special = "target")}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" width="36" /></button></GDAt>
 	{/if}
-	<GDAt x={826} y={627}><GDGroupId value={mode} max={9999} freeGroup={V[6] ? freeChannel : freeGroup} showFind={true} on:change={(e) => SetTarget(e.detail)} on:find={() => (NamesOpen = true)} /></GDAt>
+	<GDAt x={826} y={627}><GDGroupId value={mode} max={9999} channel={!!V[6]} freeGroup={V[6] ? freeChannel : freeGroup} showFind={true} on:change={(e) => SetTarget(e.detail)} on:find={() => (NamesOpen = true)} /></GDAt>
 
 	<GDTick x={30} y={640} label={"Touch\nTriggered"} size={19} checked={!!V[8]} on:toggle={(e) => Put({ 8: e.detail ? 1 : 0, 9: e.detail ? 0 : V[9] })} />
 	<GDTick x={231} y={640} label={"Spawn\nTriggered"} size={19} checked={!!V[9]} on:toggle={(e) => Put({ 9: e.detail ? 1 : 0, 8: e.detail ? 0 : V[8] })} />

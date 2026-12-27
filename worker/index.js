@@ -504,7 +504,7 @@ function validateObject(props, st, isAdmin = false) {
     const lim = { 31: [5, 4], 899: [1, 9], 29: [0, 9], 30: [0, 9], 900: [0, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54], 1006: [9999, 99], 1268: [999, 9] }[props[0]] || (OBJ_BY_ID.get(parseInt(props[0]))?.category === "triggers" ? [999, 99] : undefined); // every other trigger: free target group + value
     if (
       props.length < 16 ||
-      !/^\d{1,3}$/.test(props[14]) ||
+      !(props[0] === "1006" ? /^\d{1,4}$/ : /^\d{1,3}$/).test(props[14]) || // a pulse may aim at a special channel (1000+)
       !/^\d{1,2}$/.test(props[15]) ||
       (lim ? +props[14] > lim[0] || +props[15] > lim[1] : props[14] !== "0" || props[15] !== "0") ||
       (props.length >= 17 && !/^\d{1,3}$/.test(props[16]))

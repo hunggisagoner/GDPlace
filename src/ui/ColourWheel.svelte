@@ -123,8 +123,10 @@
 		if (!Ready) return
 		const Colour = FromHex(Value)
 		const Parsed = RgbToHsv(Colour.r, Colour.g, Colour.b)
-		Hue = Parsed.h
-		const Angle = ((Hue - 90) * Math.PI) / 180
+		// a grey or black has no hue of its own: keep the one already picked
+		if (Parsed.s > 0 && Parsed.v > 0) Hue = Parsed.h
+		// the ring picture has red on the left, then yellow and green going down and around
+		const Angle = ((180 - Hue) * Math.PI) / 180
 		HueX = Math.cos(Angle) * ((RingInner + RingOuter) / 2)
 		HueY = Math.sin(Angle) * ((RingInner + RingOuter) / 2)
 		BuildDiscCanvas()
@@ -190,10 +192,14 @@
 		}
 		Loaded.src = Sheet
 	})
-	$: if (Ready && hex !== LastEmitted) {
-		LastEmitted = hex
-		LoadFromHex(hex)
+	// only a colour set from outside moves the handles. This must not re-run when LastEmitted changes:
+	// while dragging, the old colour would be loaded back and pull the handles away from the pointer
+	const Sync = (Value: string, Loaded: boolean) => {
+		if (!Loaded || Value === LastEmitted) return
+		LastEmitted = Value
+		LoadFromHex(Value)
 	}
+	$: Sync(hex, Ready)
 </script>
 
 <canvas bind:this={Display} width={CanvasSize} height={CanvasSize} on:pointerdown={OnDown} on:pointermove={(e) => Dragging && Apply(e)} on:pointerup={() => (Dragging = null)} on:pointercancel={() => (Dragging = null)}></canvas>

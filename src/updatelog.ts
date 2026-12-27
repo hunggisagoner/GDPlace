@@ -21,6 +21,11 @@ export const UPDATE_LOG: UpdateEntry[] = [
             "New setup windows for Scale, Follow, Shake, camera, logic and area triggers, plus a working Touch trigger.",
             "Touch triggered triggers with these windows now need you to touch them.",
             "Rotated and scaled objects now have hitboxes that match.",
+            "Pulse can now colour special channels such as BG, Line, Obj and the player colours.",
+            "Special channels show their names (BG, MG, P1...) on triggers and in their windows.",
+            "Rotate with Move Time -1 now keeps spinning, and Follow mode keeps following.",
+            "The new Pulse, Rotate, Stop and Control ID options are kept in level files.",
+            "Fixed the colour wheel jumping around when picking a colour.",
         ],
     },
     {

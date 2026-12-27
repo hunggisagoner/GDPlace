@@ -6,7 +6,7 @@
 	import GDButton from "./GDButton.svelte"
 	import ColourWheel from "./ColourWheel.svelte"
 	import GDCheckbox from "./GDCheckbox.svelte"
-	import { SPECIAL_COLOUR_CHANNELS, ColourTriggerChannel } from "../editor/triggerNames"
+	import { SPECIAL_COLOUR_CHANNELS, ColourTriggerChannel, ChannelName } from "../editor/triggerNames"
 
 	export let id = 899
 	export let mode = 0
@@ -51,11 +51,10 @@
 	}
 	let CopiedHex = ""
 	const DefaultHex = () => "ffffff"
-	$: CopyLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Flags.CopyId)?.label ?? String(Flags.CopyId)
-	$: ChannelLabel = SPECIAL_CHANNELS.find((Entry) => Entry.id === Channel)?.label ?? String(Channel)
+	$: CopyLabel = ChannelName(Flags.CopyId)
+	$: ChannelLabel = ChannelName(Channel)
 	const SteppedChannel = (Current: number, Direction: number) => {
-		const Base = Current > 999 ? (Direction < 0 ? 1000 : 0) : Current
-		return Math.max(0, Math.min(999, Base + Direction))
+		return Current > 999 ? 1 : Math.max(0, Math.min(999, Current + Direction))
 	}
 	const SetChannel2 = (Raw: number) => {
 		const Next = Math.max(0, Math.min(9999, Number.isFinite(Raw) ? Math.floor(Raw) : 0))

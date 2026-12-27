@@ -1,27 +1,37 @@
 <script lang="ts">
 	import { createEventDispatcher } from "svelte"
+	import { ChannelName } from "../editor/triggerNames"
 	export let value = 0
 	export let max = 999
 	export let freeGroup: (() => number) | null = null
 	export let showFind = false
+	// the number is a colour channel: special channels are written as their names
+	export let channel = false
 	const dispatch = createEventDispatcher<{ change: number; find: void }>()
 	const Clamp = (Raw: number) => Math.max(0, Math.min(max, Math.floor(Raw) || 0))
+	$: Named = channel && ChannelName(value) !== String(value)
+	// stepping away from a named channel starts again at channel 1
+	const Step = (Direction: number) => dispatch("change", Named ? 1 : Clamp(value + Direction))
 </script>
 
 <div class="row">
-	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => dispatch("change", Clamp(value - 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => Step(-1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 	<div class="cluster">
 		{#if freeGroup}
 			<button class:wiggle_button={true} class="side" aria-label="Next free group" on:click={() => dispatch("change", Clamp(freeGroup()))}><img src="/gd/editor/btn/GJ_idNextBtn_001.png" alt="" /></button>
 		{/if}
 		<div class="field" class:joinedleft={!!freeGroup} class:joinedright={showFind}>
-			<input type="number" min="0" {max} {value} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value))} />
+			{#if Named}
+				<input type="text" value={ChannelName(value)} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value || value))} />
+			{:else}
+				<input type="number" min="0" {max} {value} on:change={(e) => dispatch("change", Clamp(+e.currentTarget.value))} />
+			{/if}
 		</div>
 		{#if showFind}
 			<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={() => dispatch("find")}><img src="/gd/editor/btn/GJ_idSearchBtn_001.png" alt="" /></button>
 		{/if}
 	</div>
-	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => dispatch("change", Clamp(value + 1))}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => Step(1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 </div>
 
 <style>
