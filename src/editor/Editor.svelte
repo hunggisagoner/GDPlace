@@ -70,6 +70,11 @@
     import MapScrubber from "../ui/MapScrubber.svelte"
     import UserBadge from "../ui/UserBadge.svelte"
     import TriggerPopup from "../ui/TriggerPopup.svelte"
+    import CommandTriggerPopup from "../ui/CommandTriggerPopup.svelte"
+    import StopTriggerPopup from "../ui/StopTriggerPopup.svelte"
+    import PulseTriggerPopup from "../ui/PulseTriggerPopup.svelte"
+    import RotateTriggerPopup from "../ui/RotateTriggerPopup.svelte"
+    import { TRIGGER_FORMS } from "./triggerForms"
     import MoveTriggerPopup from "../ui/MoveTriggerPopup.svelte"
     import SpawnTriggerPopup from "../ui/SpawnTriggerPopup.svelte"
     import ToggleTriggerPopup from "../ui/ToggleTriggerPopup.svelte"
@@ -375,7 +380,7 @@
             for (const ChunkItem of World.children as any[]) {
                 for (const Child of ChunkItem.children) {
                     for (const Id of Child?.obj?.Groups() ?? []) UsageCounts[Id] = (UsageCounts[Id] ?? 0) + 1
-                    if (Child?.obj?.startMode && [1049, 1268, 901, 1007, 1006].includes(Child.obj.id)) UsageCounts[Child.obj.startMode] = (UsageCounts[Child.obj.startMode] ?? 0) + 1
+                    if (Child?.obj?.startMode && [1049, 1268, 901, 1007, 1006, 1346, 2067, 1347, 1616, 1814, 1595, 1912, 1914, 2062, 3006, 3007, 3008, 3009, 3011, 3012, 3013, 3014, 3024].includes(Child.obj.id)) UsageCounts[Child.obj.startMode] = (UsageCounts[Child.obj.startMode] ?? 0) + 1
                 }
             }
         }
@@ -3280,6 +3285,33 @@
                 on:change={(e) => ChangeTrigger(e.detail)}
                 on:close={() => (triggerOpen = false)}
             />
+        {:else if [1616, 1006, 1346].includes(TriggerTarget.id)}
+            {#key TriggerTarget.id}
+                <svelte:component
+                    this={TriggerTarget.id === 1616 ? StopTriggerPopup : TriggerTarget.id === 1006 ? PulseTriggerPopup : RotateTriggerPopup}
+                    mode={TriggerTarget.startMode}
+                    speed={TriggerTarget.startSpeed}
+                    trig={TriggerTarget.trig}
+                    freeGroup={nextFreeGroup}
+                    freeChannel={nextFreeChannel}
+                    {groupUsage}
+                    on:change={(e) => ChangeTrigger(e.detail)}
+                    on:close={() => (triggerOpen = false)}
+                />
+            {/key}
+        {:else if TRIGGER_FORMS[TriggerTarget.id]}
+            {#key TriggerTarget.id}
+                <CommandTriggerPopup
+                    id={TriggerTarget.id}
+                    mode={TriggerTarget.startMode}
+                    speed={TriggerTarget.startSpeed}
+                    trig={TriggerTarget.trig}
+                    freeGroup={nextFreeGroup}
+                    {groupUsage}
+                    on:change={(e) => ChangeTrigger(e.detail)}
+                    on:close={() => (triggerOpen = false)}
+                />
+            {/key}
         {:else}
             <TriggerPopup
                 id={TriggerTarget.id}

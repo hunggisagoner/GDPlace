@@ -10,6 +10,20 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "2.1.20",
+        date: "Dec 27, 2026",
+        title: "Trigger windows",
+        changes: [
+            "Stop, Pulse and Rotate triggers have new Geometry Dash style windows.",
+            "Stop now stops, pauses or resumes the triggers in a group, and can use a Control ID (Edit Group, Extra2).",
+            "Pulse adds a colour wheel, HSV, fade in and hold, channels, and main or detail only.",
+            "Rotate adds Aim and Follow modes, x360, a Center Group and easing.",
+            "New setup windows for Scale, Follow, Shake, camera, logic and area triggers, plus a working Touch trigger.",
+            "Touch triggered triggers with these windows now need you to touch them.",
+            "Rotated and scaled objects now have hitboxes that match.",
+        ],
+    },
+    {
         version: "2.1.19",
         date: "Dec 25, 2026",
         title: "Hitboxes and Object Info",

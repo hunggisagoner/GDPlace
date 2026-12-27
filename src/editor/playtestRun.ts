@@ -1,5 +1,6 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
+import { TRIGGER_FORMS } from "./triggerForms"
 import { ORB_ORBIT_COLOURS, PORTAL_PARTICLE_COLOURS, ACTIVATION_COLOURS } from "./editorParticles"
 import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
@@ -41,28 +42,31 @@ const BounceTime = (Progress: number) => {
 	const Shifted = Progress - 2.625 / 2.75
 	return 7.5625 * Shifted * Shifted + 0.984375
 }
-const EaseProgress = (Kind: number, Progress: number) => {
+const EaseProgress = (Kind: number, Progress: number, Rate = 0) => {
+	// the easing rate: the power of the plain eases, the period of the elastic ones
+	const Power = Rate > 0 ? Rate : EASE_RATE
+	const Period = Rate > 0 && Rate !== EASE_RATE ? Rate : ELASTIC_PERIOD
 	if (Progress <= 0) return 0
 	if (Progress >= 1) return 1
 	const X = Progress
 	switch (Kind) {
 		case 1: {
 			const Doubled = X * 2
-			return Doubled < 1 ? 0.5 * Math.pow(Doubled, EASE_RATE) : 1 - 0.5 * Math.pow(2 - Doubled, EASE_RATE)
+			return Doubled < 1 ? 0.5 * Math.pow(Doubled, Power) : 1 - 0.5 * Math.pow(2 - Doubled, Power)
 		}
 		case 2:
-			return Math.pow(X, EASE_RATE)
+			return Math.pow(X, Power)
 		case 3:
-			return Math.pow(X, 1 / EASE_RATE)
+			return Math.pow(X, 1 / Power)
 		case 4: {
 			const Shifted = X - 1
-			const Quarter = ELASTIC_PERIOD / 4
-			return Shifted < 0 ? -0.5 * Math.pow(2, 10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / ELASTIC_PERIOD) : Math.pow(2, -10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / ELASTIC_PERIOD) * 0.5 + 1
+			const Quarter = Period / 4
+			return Shifted < 0 ? -0.5 * Math.pow(2, 10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / Period) : Math.pow(2, -10 * Shifted) * Math.sin(((Shifted - Quarter) * 2 * Math.PI) / Period) * 0.5 + 1
 		}
 		case 5:
-			return -Math.pow(2, 10 * (X - 1)) * Math.sin(((X - 1 - ELASTIC_PERIOD / 4) * 2 * Math.PI) / ELASTIC_PERIOD)
+			return -Math.pow(2, 10 * (X - 1)) * Math.sin(((X - 1 - Period / 4) * 2 * Math.PI) / Period)
 		case 6:
-			return Math.pow(2, -10 * X) * Math.sin(((X - ELASTIC_PERIOD / 4) * 2 * Math.PI) / ELASTIC_PERIOD) + 1
+			return Math.pow(2, -10 * X) * Math.sin(((X - Period / 4) * 2 * Math.PI) / Period) + 1
 		case 7:
 			return X < 0.5 ? (1 - BounceTime(1 - X * 2)) * 0.5 : BounceTime(X * 2 - 1) * 0.5 + 0.5
 		case 8:
@@ -250,8 +254,29 @@ type ColourEntry = { x: number; y: number; hex: number; target: number; dur: num
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
 // group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
-type GEvent = { owns?: number[]; own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
+type GEvent = { owns?: number[]; own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn" | "rotate" | "scale" | "stop" | "random" | "shake" | "zoom" | "warp" | "hideplayer" | "showplayer" | "follow" | "followy" | "camoffset" | "gravity" | "viewrotate" | "pickup" | "instantcount" | "count" | "reverse" | "playercontrol" | "areaeffect" | "areastop" | "colourshader" | "camerastatic" | "entereffect" | "cameraedge" | "areaedit" | "touchtrigger"; control?: number; useControl?: boolean; hsv?: PulseState["hsv"]; copy?: number; fixed?: boolean; exclusive?: boolean; aim?: AimSetup; rate?: number; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number; b?: number; c?: number; d?: number; e?: number; lockX?: boolean; lockY?: boolean; spawnOnly?: boolean; touchY?: number; ease?: number; TouchBoxX?: number; TouchBoxY?: number; Multi?: boolean; Once?: boolean; Fired?: boolean; Inside?: boolean }
 const EnterEffectIds = new Set([22, 23, 24, 25, 26, 27, 28, 55, 56, 57, 58, 59])
+/** touch / spawn / multi of the triggers with a GD style window. A spawned trigger saved without "multi" keeps firing every time */
+const Activation = (o: any, Touch: number, Spawn: number, Multi: number) => {
+	const Touched = o.TriggerValue(Touch, 0) > 0
+	const Spawned = o.TriggerValue(Spawn, 0) > 0
+	const Repeat = o.TriggerValue(Multi, 1) > 0
+	return { spawnOnly: Spawned, TouchBoxX: Touched ? (o.x as number) : undefined, TouchBoxY: Touched ? (o.y as number) : undefined, Multi: Repeat, Once: Spawned && !Repeat }
+}
+
+type Tag = { owns?: number[]; control?: number; paused?: boolean }
+type HsvShift = Parameters<typeof ApplyHsv>[1]
+type PulseState = Tag & { hex: number; t: number; in: number; hold: number; out: number; part: number; hsv?: HsvShift; copy?: number; fixed?: boolean }
+type AimSetup = { follow: boolean; dynamic: boolean; target: number; offset: number; player: boolean; center: number; bounds: number[] }
+type AimState = Tag & AimSetup & { group: number; t: number; dur: number; ease: number; rate: number; from: number; reference: number; goal?: number }
+
+/** how much of the pulse colour shows right now (0 to 1) */
+const PulseStrength = (p: PulseState) => {
+	if (p.t < p.in) return p.t / p.in
+	if (p.t <= p.in + p.hold) return 1
+	return p.out > 0 ? Math.max(0, 1 - (p.t - p.in - p.hold) / p.out) : 0
+}
+
 const GROUPLESS = new Set(["random", "shake", "zoom", "warp", "hideplayer", "showplayer", "camoffset", "viewrotate", "pickup", "instantcount", "count", "reverse", "playercontrol", "areaeffect", "areastop", "colourshader", "camerastatic", "entereffect", "cameraedge", "areaedit"])
 const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
@@ -307,7 +332,18 @@ export class Playtest {
 	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
 	private gEvents: GEvent[] = []
 	// pulse trigger (1006): the group is tinted with a colour that fades back out; spawn trigger (1268): fires the triggers that belong to its target group
-	private gPulse = new Map<number, { hex: number; t: number; dur: number }>()
+	private gPulse = new Map<number, PulseState[]>()
+	private gAims: AimState[] = []
+	private gChannelPulses = new Map<number, PulseState[]>()
+	private gSclY = new Map<number, number>()
+	private TouchControls: GEvent[] = []
+	private WasHeld = false
+	private gPivot = new Map<number, number>() // group -> the group it turns / scales around
+	private gLockRot = new Set<number>()
+	private shakeEvery = 0
+	private shakeClock = 0
+	private shakeX = 0
+	private shakeY = 0
 	private gSpawns: { group: number; t: number; dur: number }[] = []
 	private spawnPool = new Map<number, GEvent[]>()
 	private gDirty = false
@@ -316,8 +352,8 @@ export class Playtest {
 	private gHidden = new Set<number>()
 	private gAlpha = new Map<number, number>()
 	private gFades: { group: number; from: number; to: number; t: number; dur: number }[] = []
-	private gTweens: { group: number; kind: "rot" | "scl"; from: number; to: number; t: number; dur: number; ease: number }[] = []
-	private gFollows: { group: number; src: number; t: number; dur: number; xm: number; ym: number; last: { x: number; y: number } }[] = []
+	private gTweens: { group: number; kind: "rot" | "scl" | "sclY"; from: number; to: number; t: number; dur: number; ease: number; rate?: number; owns?: number[]; control?: number; paused?: boolean }[] = []
+	private gFollows: { group: number; src: number; t: number; dur: number; xm: number; ym: number; last: { x: number; y: number }; paused?: boolean }[] = []
 	private gFollowY: { group: number; t: number; dur: number; speed: number; delay: number; max: number; lastY: number }[] = []
 	private camOff = { x: 0, y: 0 }
 	private camFrom = { x: 0, y: 0 }
@@ -559,7 +595,13 @@ export class Playtest {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
-				else if (o.id === 1006) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pulse", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, PULSE_TIMES[Math.floor((o.startSpeed || 0) / 10) % 10]), on: true, hex: PULSE_COLOURS[(o.startSpeed || 0) % 10] })
+				else if (o.id === 1006) {
+					const Legacy = PULSE_COLOURS[(o.startSpeed || 0) % 10]
+					const Hex = (o.TriggerValue(3, (Legacy >> 16) & 255) << 16) | (o.TriggerValue(4, (Legacy >> 8) & 255) << 8) | o.TriggerValue(5, Legacy & 255)
+					const Bits = o.TriggerValue(15, 0)
+					const Hsv = o.TriggerValue(11, 0) ? { Hue: o.TriggerValue(12, 0), Saturation: o.TriggerValue(13, 1), Brightness: o.TriggerValue(14, 1), SaturationAdd: (Bits & 4) !== 0, BrightnessAdd: (Bits & 8) !== 0 } : undefined
+					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pulse", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, PULSE_TIMES[Math.floor((o.startSpeed || 0) / 10) % 10]), b: o.TriggerValue(1, 0), c: o.TriggerValue(2, 0), d: o.TriggerValue(6, 0), e: o.TriggerValue(7, 0), on: true, hex: Hex, hsv: Hsv, copy: o.TriggerValue(16, 0), fixed: o.TriggerValue(17, 0) > 0, exclusive: o.TriggerValue(18, 0) > 0 })
+				}
 				else if (o.id === 1268) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "spawn", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(0, SPAWN_DELAYS[(o.startSpeed || 0) % 10]), on: true , spawnOnly: (o.TriggerValue(2, 0) & 16) !== 0 })
 				else if (o.id === 1007) {
 					const TouchEnabled = !!o.TriggerValue(2, 0)
@@ -567,19 +609,24 @@ export class Playtest {
 					const MultiEnabled = !!o.TriggerValue(4, 0)
 					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: o.TriggerValue(1, [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5]), on: true, a: o.TriggerValue(0, ((o.startSpeed || 0) % 11) / 10), spawnOnly: SpawnEnabled, TouchBoxX: TouchEnabled ? o.x : undefined, TouchBoxY: TouchEnabled ? o.y : undefined, Multi: MultiEnabled, Once: SpawnEnabled && !MultiEnabled })
 				}
-				else if (o.id === 1346) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
-				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
-				else if (o.id === 1616) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "stop", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: true })
-				else if (o.id === 1912) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "random", group: o.startMode || 0, b: o.TriggerValue(0, 0), dx: 0, dy: 0, dur: 0, on: true })
+				else if (o.id === 1346) {
+					const Aim = o.TriggerValue(9, 0) || o.TriggerValue(10, 0) ? { follow: o.TriggerValue(10, 0) > 0, dynamic: o.TriggerValue(11, 0) > 0, target: o.TriggerValue(12, 0), offset: o.TriggerValue(13, 0), player: o.TriggerValue(14, 0) > 0 || o.TriggerValue(15, 0) > 0, center: o.TriggerValue(7, 0), bounds: [16, 17, 18, 19].map((Slot) => o.TriggerValue(Slot, 0)) } : undefined
+					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "rotate", group: o.startMode || 0, dx: o.TriggerValue(0, 90) + 360 * o.TriggerValue(6, 0), dy: 0, dur: o.TriggerValue(1, 0.5), ease: o.TriggerValue(2, 0), rate: o.TriggerValue(20, 0), b: o.TriggerValue(7, 0), c: o.TriggerValue(8, 0), on: true, aim: Aim })
+				}
+				else if (o.id === 2067) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "scale", group: o.startMode || 0, dx: o.TriggerValue(0, 1.5), dy: o.TriggerValue(6, o.TriggerValue(0, 1.5)), dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), b: o.TriggerValue(7, 0), on: true })
+				else if (o.id === 1616) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "stop", group: o.startMode || 0, b: o.TriggerValue(0, 0), useControl: o.TriggerValue(4, 0) > 0, dx: 0, dy: 0, dur: 0, on: true })
+				else if (o.id === 1912) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "random", group: o.startMode || 0, b: o.TriggerValue(0, 0), c: o.TriggerValue(1, 50), dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1347) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "follow", group: o.startMode || 0, b: o.TriggerValue(0, 0), dur: o.TriggerValue(1, 0), dx: o.TriggerValue(2, 1), dy: o.TriggerValue(3, 1), on: true })
-				else if (o.id === 1814) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "followy", group: o.startMode || 0, dur: o.TriggerValue(0, 0), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(4, 0), dy: 0, on: true })
+				else if (o.id === 1814) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "followy", group: o.startMode || 0, dur: o.TriggerValue(0, 0), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(4, 0), dy: o.TriggerValue(3, 0), on: true })
 				else if (o.id === 1916) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), spawnOnly: o.TriggerValue(5, 0) > 0, on: true })
-				else if (o.id === 1520) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "shake", group: 0, dx: o.TriggerValue(0, 3), dy: 0, dur: o.TriggerValue(1, 1), on: true })
+				else if (o.id === 1520) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "shake", group: 0, dx: o.TriggerValue(0, 3), dy: 0, dur: o.TriggerValue(1, 1), b: o.TriggerValue(2, 0), on: true })
 				else if (o.id === 2066) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "gravity", group: 0, dx: o.TriggerValue(0, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 2015 || o.id === 2900) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "viewrotate", group: 0, dx: o.TriggerValue(0, 90), dy: 0, dur: o.TriggerValue(1, 1), ease: o.TriggerValue(2, 0), spawnOnly: o.TriggerValue(4, 0) > 0, on: true })
 				else if (o.id === 1817) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pickup", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1811) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "instantcount", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: o.TriggerValue(2, 0), d: o.TriggerValue(3, 0), e: o.TriggerValue(4, 1), dy: 0, dur: 0, on: true })
 				else if (o.id === 1611) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "count", group: 0, b: o.TriggerValue(0, 1), dx: o.TriggerValue(1, 1), c: 0, d: o.TriggerValue(2, 0), e: o.TriggerValue(3, 1), dy: 0, dur: 0, on: true })
+				else if (o.id === 2901) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "camoffset", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: o.TriggerValue(2, 0), ease: o.TriggerValue(3, 0), on: true })
+				else if (o.id === 1595) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "touchtrigger", group: o.startMode || 0, b: o.TriggerValue(0, 0), c: o.TriggerValue(1, 0), dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1917) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "reverse", group: 0, dx: 0, dy: 0, dur: 0, on: true })
 				else if (o.id === 1932) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "playercontrol", group: 0, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), dur: 0, on: true })
 				else if (o.id >= 3006 && o.id <= 3010) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "areaeffect", group: o.startMode || 0, b: o.id, dx: o.TriggerValue(0, 0), dy: o.TriggerValue(1, 0), c: o.TriggerValue(o.id === 3006 ? 2 : 1, 0), d: o.TriggerValue(o.id === 3006 ? 3 : 2, 1), dur: 0, on: true })
@@ -602,9 +649,11 @@ export class Playtest {
 					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "move", group: o.startMode || 0, dx: o.TriggerValue(0, dir === 2 ? -d : dir === 3 ? d : 0), dy: o.TriggerValue(1, dir === 0 ? d : dir === 1 ? -d : 0), dur: o.TriggerValue(2, [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5]), on: true, lockX: !!o.TriggerValue(5, 0), lockY: !!o.TriggerValue(6, 0), spawnOnly: !!o.TriggerValue(4, 0) })
 				} else if (o.id === 29 || o.id === 30 || o.id === 900 || o.id === 899) this.AddColourEntry(o)
 
-				const GenericTouchIndex = ({1346:3,2067:3,1913:3,2015:3,2900:3,1916:4,2919:3,2920:3,2921:3,2922:3,2914:3,2915:3,2912:3,2910:3,2916:3,2913:3,2909:3,2905:3,2907:3,2911:3,2924:3} as Record<number, number>)[o.id]
+				const GenericTouchIndex = ({2919:3,2920:3,2921:3,2922:3,2914:3,2915:3,2912:3,2910:3,2916:3,2913:3,2909:3,2905:3,2907:3,2911:3,2924:3} as Record<number, number>)[o.id]
 				const TouchBit = GenericTouchIndex !== undefined ? o.TriggerValue(GenericTouchIndex, 0) : o.id === 1268 ? o.TriggerValue(2, 0) & 8 : o.id === 1049 ? o.TriggerValue(0, 0) & 8 : o.id === 901 ? o.TriggerValue(3, 0) : 0
-				for (let Index = EventsBefore; Index < this.gEvents.length; Index++) this.gEvents[Index].owns = o.Groups()
+				const Slots = TRIGGER_FORMS[o.id]?.activation
+				if (Slots) for (let Index = EventsBefore; Index < this.gEvents.length; Index++) Object.assign(this.gEvents[Index], Activation(o, ...Slots))
+				for (let Index = EventsBefore; Index < this.gEvents.length; Index++) Object.assign(this.gEvents[Index], { owns: o.Groups(), control: o.controlId })
 				if (TouchBit) for (let Index = EventsBefore; Index < this.gEvents.length; Index++) this.gEvents[Index].touchY = o.y
 			}
 		}
@@ -673,7 +722,7 @@ export class Playtest {
 		this.x = CurrentX
 		this.updateTriggers(Seconds)
 		this.updateGroups(Seconds)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gAims.length || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
 		this.ApplyEnter()
 	}
 
@@ -914,8 +963,8 @@ export class Playtest {
 				if (!h) continue
 				const s = o.scale || 1
 				out.push({
-					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX, h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY, rot: -((o.rotation || 0) * Math.PI) / 180,
-					r: (h.r ?? 0) * s, id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0),
+					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX * (Pose?.scale ?? 1), h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY * (Pose?.scaleY ?? 1), rot: -(((o.rotation || 0) + (Pose?.rot ?? 0)) * Math.PI) / 180,
+					r: (h.r ?? 0) * s * (Pose?.scale ?? 1), id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0),
 				})
 			}
 		}
@@ -1099,6 +1148,13 @@ export class Playtest {
 		this.timeScale = 1
 		this.playerHidden = false
 		this.gPulse.clear()
+		this.gChannelPulses.clear()
+		this.gAims = []
+		this.gSclY.clear()
+		this.gPivot.clear()
+		this.TouchControls = []
+		this.WasHeld = false
+		this.gLockRot.clear()
 		this.gSpawns = []
 		this.gDirty = false
 	}
@@ -1115,7 +1171,7 @@ export class Playtest {
 		this.fades = this.fades.filter((f) => f.target !== Entry.target)
 		if (Entry.target >= 10000) this.channelsDirty = true
 		if (Entry.dur <= 0) this.cols[Entry.target] = Hex
-		else this.fades.push({ target: Entry.target, from: this.cols[Entry.target] ?? 0xffffff, to: Hex, t: 0, dur: Entry.dur })
+		else this.fades.push({ owns: (Entry as any).groups ?? [], control: (Entry as any).control ?? 0, target: Entry.target, from: this.cols[Entry.target] ?? 0xffffff, to: Hex, t: 0, dur: Entry.dur })
 	}
 
 	private ResetColourFlags() {
@@ -1149,6 +1205,7 @@ export class Playtest {
 			Multi: !!o.TriggerValue(6, 0),
 			group: o.group || 0,
 			groups: o.Groups() as number[],
+			control: o.controlId,
 			Fired: false,
 			Inside: false,
 		}
@@ -1179,15 +1236,19 @@ export class Playtest {
 	}
 
 	private fireGroup(e: GEvent, instant = false, depth = 0) {
-		if (e.group <= 0 && !GROUPLESS.has(e.kind)) return
+		if (e.group <= 0 && !GROUPLESS.has(e.kind) && !(e.kind === "pulse" && e.d)) return
+		// what a stop trigger recognises this action by
+		const Source: Tag = { owns: e.owns ?? [], control: e.control ?? 0 }
 		if (e.kind === "random") {
-			this.fireSpawn(Math.random() < 0.5 ? e.group : e.b ?? 0, instant, depth)
+			this.fireSpawn(Math.random() * 100 < (e.c ?? 50) ? e.group : e.b ?? 0, instant, depth)
 			return
 		}
 		if (e.kind === "shake") {
 			if (!instant) {
 				this.shakeAmp = e.dx
 				this.shakeLeft = e.dur
+				this.shakeEvery = e.b ?? 0
+				this.shakeClock = 0
 			}
 			return
 		}
@@ -1215,12 +1276,14 @@ export class Playtest {
 		if (e.kind === "follow") {
 			const Start = this.gOff.get(e.b ?? 0) ?? { x: 0, y: 0 }
 			this.gFollows = this.gFollows.filter((f) => f.group !== e.group)
-			if (!instant && (e.b ?? 0) > 0) this.gFollows.push({ group: e.group, src: e.b ?? 0, t: 0, dur: e.dur, xm: e.dx, ym: e.dy, last: { x: Start.x, y: Start.y } })
+			if (!instant && (e.b ?? 0) > 0) this.gFollows.push({ ...Source, group: e.group, src: e.b ?? 0, t: 0, dur: e.dur, xm: e.dx, ym: e.dy, last: { x: Start.x, y: Start.y } })
 			return
 		}
 		if (e.kind === "followy") {
 			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
-			if (!instant) this.gFollowY.push({ group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
+			const Raised = this.gOff.get(e.group) ?? { x: 0, y: 0 }
+			if (!instant && e.dy) this.gOff.set(e.group, { x: Raised.x, y: Raised.y + e.dy })
+			if (!instant) this.gFollowY.push({ ...Source, group: e.group, t: 0, dur: e.dur, speed: e.dx, delay: e.c ?? 0, max: e.d ?? 0, lastY: this.y })
 			return
 		}
 		if (e.kind === "areaedit") {
@@ -1312,38 +1375,76 @@ export class Playtest {
 			if (!this.camDur) this.camOff = { x: this.camTo.x, y: this.camTo.y }
 			return
 		}
+		if (e.kind === "touchtrigger") {
+			if (!instant && !this.TouchControls.includes(e)) this.TouchControls.push(e)
+			return
+		}
 		if (e.kind === "stop") {
-			this.gFollows = this.gFollows.filter((f) => f.group !== e.group)
-			this.gFollowY = this.gFollowY.filter((f) => f.group !== e.group)
-			this.gMoves = this.gMoves.filter((m) => m.group !== e.group)
-			this.gTweens = this.gTweens.filter((m) => m.group !== e.group)
+			const Command = e.b ?? 0
+			const Hit = (Action: Tag) => (e.useControl ? Action.control === e.group : !!Action.owns?.includes(e.group))
+			const Lists = [this.gMoves, this.gTweens, this.gFollows, this.gFollowY, this.gAims, this.gSpawns, this.gFades, this.fades, ...this.gPulse.values(), ...this.gChannelPulses.values()] as Tag[][]
+			for (const List of Lists) {
+				for (let i = List.length - 1; i >= 0; i--) {
+					if (!Hit(List[i])) continue
+					if (Command === 0) List.splice(i, 1)
+					else List[i].paused = Command === 1
+				}
+			}
+			this.gDirty = true
+			return
+		}
+		if (e.kind === "rotate" && e.aim) {
+			if (e.aim.center > 0) this.gPivot.set(e.group, e.aim.center)
+			else this.gPivot.delete(e.group)
+			if (e.c) this.gLockRot.add(e.group)
+			else this.gLockRot.delete(e.group)
+			this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === "rot"))
+			this.gAims = this.gAims.filter((a) => a.group !== e.group)
+			const State: AimState = { ...Source, ...e.aim, group: e.group, t: 0, dur: instant && e.dur > 0 ? 0 : e.dur, ease: e.ease ?? 0, rate: e.rate ?? 0, from: this.gRot.get(e.group) ?? 0, reference: this.gRot.get(e.aim.target) ?? 0 }
+			this.gAims.push(State)
+			this.gDirty = true
 			return
 		}
 		if (e.kind === "rotate" || e.kind === "scale") {
-			const isRot = e.kind === "rotate"
-			const store = isRot ? this.gRot : this.gScl
-			const from = store.get(e.group) ?? (isRot ? 0 : 1)
-			const to = isRot ? from + e.dx : e.dx
-			this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === (isRot ? "rot" : "scl")))
-			if (instant || e.dur <= 0) store.set(e.group, to)
-			else this.gTweens.push({ group: e.group, kind: isRot ? "rot" : "scl", from, to, t: 0, dur: e.dur, ease: e.ease ?? 0 })
+			if (e.kind === "rotate") this.gAims = this.gAims.filter((a) => a.group !== e.group)
+			if ((e.b ?? 0) > 0) this.gPivot.set(e.group, e.b!)
+			else this.gPivot.delete(e.group)
+			const Parts: ["rot" | "scl" | "sclY", Map<number, number>, number, number][] =
+				e.kind === "rotate"
+					? [["rot", this.gRot, this.gRot.get(e.group) ?? 0, (this.gRot.get(e.group) ?? 0) + e.dx]]
+					: [["scl", this.gScl, this.gScl.get(e.group) ?? 1, e.dx], ["sclY", this.gSclY, this.gSclY.get(e.group) ?? 1, e.dy]]
+			if (e.kind === "rotate") {
+				if (e.c) this.gLockRot.add(e.group)
+				else this.gLockRot.delete(e.group)
+			}
+			for (const [kind, store, from, to] of Parts) {
+				this.gTweens = this.gTweens.filter((m) => !(m.group === e.group && m.kind === kind))
+				if (instant || e.dur <= 0) store.set(e.group, to)
+				else this.gTweens.push({ ...Source, group: e.group, kind, from, to, rate: e.rate ?? 0, t: 0, dur: e.dur, ease: e.ease ?? 0 })
+			}
 			this.gDirty = true
 			return
 		}
 		if (e.kind === "spawn") {
 			if (instant || e.dur <= 0) this.fireSpawn(e.group, instant, depth)
-			else this.gSpawns.push({ group: e.group, t: 0, dur: e.dur })
+			else this.gSpawns.push({ ...Source, group: e.group, t: 0, dur: e.dur })
 			return
 		}
 		if (e.kind === "pulse") {
-			if (!instant) this.gPulse.set(e.group, { hex: e.hex ?? 0xffffff, t: 0, dur: Math.max(0.05, e.dur) })
+			if (instant) return
+			const Store = e.d ? this.gChannelPulses : this.gPulse
+			// a channel pulse is kept by the slot of its colour (BG, ground or a numbered channel)
+			const Key = e.d ? ColourChannelTarget(e.group) : e.group
+			if (Key < 0) return
+			const State: PulseState = { ...Source, hex: e.hex ?? 0xffffff, t: 0, in: e.b ?? 0, hold: e.c ?? 0, out: Math.max(0.05, e.dur), part: e.e ?? 0, hsv: e.hsv, copy: e.copy ? ColourChannelTarget(e.copy) : -1, fixed: e.fixed }
+			Store.set(Key, e.exclusive ? [State] : [...(Store.get(Key) ?? []).slice(-7), State])
 			return
 		}
 		if (e.kind === "alpha") {
 			const from = this.gAlpha.get(e.group) ?? 1
 			this.gFades = this.gFades.filter((f) => f.group !== e.group)
 			if (instant || e.dur <= 0) this.gAlpha.set(e.group, e.a ?? 1)
-			else this.gFades.push({ group: e.group, from, to: e.a ?? 1, t: 0, dur: e.dur })
+			else this.gFades.push({ ...Source, group: e.group, from, to: e.a ?? 1, t: 0, dur: e.dur })
 			return
 		}
 		if (e.kind === "toggle") {
@@ -1353,7 +1454,7 @@ export class Playtest {
 		}
 		const cur = this.gOff.get(e.group) ?? { x: 0, y: 0 }
 		if (instant || e.dur <= 0) this.gOff.set(e.group, { x: cur.x + e.dx, y: cur.y + e.dy })
-		else this.gMoves.push({ group: e.group, fx: cur.x, fy: cur.y, tx: cur.x + e.dx, ty: cur.y + e.dy, t: 0, dur: e.dur, lx: !!e.lockX, ly: !!e.lockY, px: this.x, py: this.y })
+		else this.gMoves.push({ ...Source, group: e.group, fx: cur.x, fy: cur.y, tx: cur.x + e.dx, ty: cur.y + e.dy, t: 0, dur: e.dur, lx: !!e.lockX, ly: !!e.lockY, px: this.x, py: this.y })
 	}
 
 	private updateGroups(dt: number) {
@@ -1363,6 +1464,7 @@ export class Playtest {
 		}
 		for (let i = this.gFades.length - 1; i >= 0; i--) {
 			const f = this.gFades[i]
+			if ((f as Tag).paused) continue
 			f.t += dt
 			const k = Math.min(1, f.t / f.dur)
 			this.gAlpha.set(f.group, f.from + (f.to - f.from) * k)
@@ -1370,28 +1472,44 @@ export class Playtest {
 		}
 		for (let i = this.gSpawns.length - 1; i >= 0; i--) {
 			const sp = this.gSpawns[i]
+			if ((sp as Tag).paused) continue
 			sp.t += dt
 			if (sp.t >= sp.dur) {
 				this.gSpawns.splice(i, 1)
 				this.fireSpawn(sp.group, false, 0)
 			}
 		}
-		for (const [g, pu] of this.gPulse) {
-			pu.t += dt
-			if (pu.t >= pu.dur) {
-				this.gPulse.delete(g)
-				this.gDirty = true // one more applyGroups to put the original colours back
+		for (const Store of [this.gPulse, this.gChannelPulses]) {
+			for (const [Key, List] of Store) {
+				for (let i = List.length - 1; i >= 0; i--) {
+					if (!List[i].paused) List[i].t += dt
+					if (List[i].t >= List[i].in + List[i].hold + List[i].out) List.splice(i, 1)
+				}
+				if (!List.length) {
+					if (Store === this.gPulse) this.gDirty = true // one more applyGroups to put the original colours back
+					else this.channelsDirty = true
+				}
 			}
 		}
+		for (const [Key, List] of this.gPulse) if (!List.length) this.gPulse.delete(Key)
+		this.runAims(dt)
+		this.pulseChannels()
 		for (let i = this.gTweens.length - 1; i >= 0; i--) {
 			const tw = this.gTweens[i]
+			if (tw.paused) continue
 			tw.t += dt
 			const k = Math.min(1, tw.t / tw.dur)
-			;(tw.kind === "rot" ? this.gRot : this.gScl).set(tw.group, tw.from + (tw.to - tw.from) * EaseProgress(tw.ease, k))
+			;(tw.kind === "rot" ? this.gRot : tw.kind === "scl" ? this.gScl : this.gSclY).set(tw.group, tw.from + (tw.to - tw.from) * EaseProgress(tw.ease, k, tw.rate))
 			if (k >= 1) this.gTweens.splice(i, 1)
 		}
 		for (let i = this.gFollows.length - 1; i >= 0; i--) {
 			const f = this.gFollows[i]
+			if (f.paused) {
+				// what the followed group does while paused is not copied later
+				const Held = this.gOff.get(f.src) ?? { x: 0, y: 0 }
+				f.last = { x: Held.x, y: Held.y }
+				continue
+			}
 			const Now = this.gOff.get(f.src) ?? { x: 0, y: 0 }
 			const Cur = this.gOff.get(f.group) ?? { x: 0, y: 0 }
 			this.gOff.set(f.group, { x: Cur.x + (Now.x - f.last.x) * f.xm, y: Cur.y + (Now.y - f.last.y) * f.ym })
@@ -1401,6 +1519,10 @@ export class Playtest {
 		}
 		for (let i = this.gFollowY.length - 1; i >= 0; i--) {
 			const f = this.gFollowY[i]
+			if (f.paused) {
+				f.lastY = this.y
+				continue
+			}
 			f.t += dt
 			if (f.t > f.delay) {
 				const Factor = f.max > 0 ? f.max / (f.max + 1) : 1
@@ -1430,9 +1552,18 @@ export class Playtest {
 			this.applyZoom(this.zoomFrom + (this.zoomTo - this.zoomFrom) * EaseProgress(this.zoomEase, k))
 			if (k >= 1) this.zoomDur = 0
 		}
-		if (this.shakeLeft > 0) this.shakeLeft -= dt
+		if (this.shakeLeft > 0) {
+			this.shakeLeft -= dt
+			this.shakeClock -= dt
+			if (this.shakeClock <= 0) {
+				this.shakeClock = this.shakeEvery
+				this.shakeX = (Math.random() - 0.5) * 2 * this.shakeAmp
+				this.shakeY = (Math.random() - 0.5) * 2 * this.shakeAmp
+			}
+		}
 		for (let i = this.gMoves.length - 1; i >= 0; i--) {
 			const m = this.gMoves[i]
+			if (m.paused) continue
 			m.t += dt
 			const k = Math.min(1, m.t / m.dur)
 			this.gOff.set(m.group, { x: m.fx + (m.tx - m.fx) * k + (m.lx ? this.x - m.px : 0), y: m.fy + (m.ty - m.fy) * k + (m.ly ? this.y - m.py : 0) })
@@ -1505,30 +1636,34 @@ export class Playtest {
 
 	/** what the triggers did to all the groups of one object, added together */
 	private GroupPose(o: any) {
-		const Pose = { x: 0, y: 0, rot: 0, scale: 1, alpha: 1, hidden: false, turned: false, pulse: undefined as { hex: number; t: number; dur: number } | undefined }
+		const Pose = { x: 0, y: 0, rot: 0, scale: 1, scaleY: 1, alpha: 1, hidden: false, turned: false, pulse: undefined as PulseState[] | undefined }
 		for (const Id of o.Groups() as number[]) {
 			const Offset = this.gOff.get(Id)
 			Pose.x += Offset?.x ?? 0
 			Pose.y += Offset?.y ?? 0
 			const Turn = this.gRot.get(Id)
 			const Size = this.gScl.get(Id)
+			const SizeY = this.gSclY.get(Id) ?? Size
 			if (Turn !== undefined || Size !== undefined) {
 				Pose.turned = true
-				Pose.rot += Turn ?? 0
+				if (!this.gLockRot.has(Id)) Pose.rot += Turn ?? 0
 				Pose.scale *= Size ?? 1
+				Pose.scaleY *= SizeY ?? 1
 				// with a group parent the whole group rotates and scales around it, not each object on its own
-				const Parent = this.GroupParents.get(Id)
+				const Pivot = this.gPivot.get(Id)
+				const Parent: { x: number; y: number; obj?: any } | undefined = Pivot ? this.GroupAnchors.get(Pivot) : this.GroupParents.get(Id)
 				if (Parent && Parent.obj !== o) {
 					const Angle = ((Turn ?? 0) * Math.PI) / 180
 					const Dx = o.x - Parent.x
 					const Dy = o.y - Parent.y
 					Pose.x += (Dx * Math.cos(Angle) + Dy * Math.sin(Angle)) * (Size ?? 1) - Dx
-					Pose.y += (Dy * Math.cos(Angle) - Dx * Math.sin(Angle)) * (Size ?? 1) - Dy
+					Pose.y += (Dy * Math.cos(Angle) - Dx * Math.sin(Angle)) * (SizeY ?? 1) - Dy
 				}
 			}
 			Pose.alpha *= this.gAlpha.get(Id) ?? 1
 			if (this.gHidden.has(Id)) Pose.hidden = true
-			Pose.pulse ??= this.gPulse.get(Id)
+			const Flashing = this.gPulse.get(Id)
+			if (Flashing) Pose.pulse = [...(Pose.pulse ?? []), ...Flashing]
 		}
 		return Pose
 	}
@@ -1552,9 +1687,10 @@ export class Playtest {
 						node.__pm = node.mainSprite().tint
 						node.__pd = node.detailSprite().tint
 					}
-					const k = 1 - pulse.t / pulse.dur
-					node.mainSprite().tint = mixTint(node.__pm, pulse.hex, k)
-					node.detailSprite().tint = mixTint(node.__pd, pulse.hex, k)
+					const Main = pulse.filter((p) => p.part !== 2)
+					const Detail = pulse.filter((p) => p.part !== 1)
+					node.mainSprite().tint = this.pulsed(node.__pm, node.__pm, Main)
+					node.detailSprite().tint = this.pulsed(node.__pd, node.__pd, Detail)
 				} else if (node.__pm !== undefined) {
 					node.mainSprite().tint = node.__pm
 					node.detailSprite().tint = node.__pd
@@ -1587,8 +1723,7 @@ export class Playtest {
 						node.__psy = node.scale.y
 					}
 					node.rotation = node.__pr - ((Pose.rot + AreaRotate) * Math.PI) / 180
-					const sk = Pose.scale * AreaScale
-					node.scale.set(node.__psx * sk, node.__psy * sk)
+					node.scale.set(node.__psx * Pose.scale * AreaScale, node.__psy * Pose.scaleY * AreaScale)
 				}
 				if (node.__pt === undefined) node.__pt = node.visible
 				node.visible = node.__pt && !Pose.hidden
@@ -1630,6 +1765,23 @@ export class Playtest {
 	private channelsDirty = false
 	private hideClock = 0
 
+	/** touch triggers that were passed: the jump button switches their group */
+	private runTouchControls() {
+		const Held = this.jump
+		if (Held === this.WasHeld) return
+		this.WasHeld = Held
+		for (const e of this.TouchControls) {
+			if (!Held && !e.c) continue
+			const Mode = e.b ?? 0
+			const Show = Mode === 0 ? this.gHidden.has(e.group) : Held ? Mode === 1 : Mode !== 1
+			if (Show) {
+				this.gHidden.delete(e.group)
+				this.fireSpawn(e.group, false, 0)
+			} else this.gHidden.add(e.group)
+			this.gDirty = true
+		}
+	}
+
 	private applyHiddenObjects(Restore: boolean) {
 		const ed = pixiApp?.editorNode
 		if (!ed) return
@@ -1669,6 +1821,83 @@ export class Playtest {
 				if (MainColour !== undefined) node.mainSprite().tint = MainColour
 				if (DetailColour !== undefined) node.detailSprite().tint = DetailColour
 			}
+		}
+	}
+
+	/** the colour of something after the running pulses; "own" is the colour it was built with */
+	private pulsed(Base: number, Own: number, List: PulseState[]) {
+		let Colour = Base
+		for (const p of List) {
+			const From = p.copy !== undefined && p.copy >= 0 ? this.cols[p.copy] ?? 0xffffff : p.fixed ? Own : Base
+			Colour = this.mix(Colour, p.hsv ? ApplyHsv(From, p.hsv) : p.hex, PulseStrength(p))
+		}
+		return Colour
+	}
+
+	/** pulses aimed at a colour channel: background, ground, and the objects of a numbered channel */
+	private pulseChannels() {
+		if (!this.gChannelPulses.size) return
+		const Background = this.gChannelPulses.get(0)
+		const Ground = this.gChannelPulses.get(1)
+		if (Background) pixiApp.bgColorOverride = this.pulsed(this.cols[0] ?? DEFAULT_BG_COLOR, this.cols[0] ?? DEFAULT_BG_COLOR, Background)
+		if (Ground) pixiApp.groundColorOverride = this.pulsed(this.cols[1] ?? 0x0066ff, this.cols[1] ?? 0x0066ff, Ground)
+		const ed = pixiApp?.editorNode
+		for (const chunk of (ed?.world.children ?? []) as any[]) {
+			if (!chunk.loaded) continue
+			for (const node of chunk.children as any[]) {
+				const o = node.obj
+				if (!o) continue
+				const Main = this.gChannelPulses.get(10000 + o.mainChannel)
+				const Detail = this.gChannelPulses.get(10000 + o.detailChannel)
+				if (!Main && !Detail) continue
+				if (node.__cm === undefined) {
+					node.__cm = node.mainSprite().tint
+					node.__cd = node.detailSprite().tint
+				}
+				if (Main) node.mainSprite().tint = this.pulsed(this.cols[10000 + o.mainChannel] ?? node.__cm, node.__cm, Main)
+				if (Detail) node.detailSprite().tint = this.pulsed(this.cols[10000 + o.detailChannel] ?? node.__cd, node.__cd, Detail)
+			}
+		}
+		for (const [Key, List] of this.gChannelPulses) if (!List.length) this.gChannelPulses.delete(Key)
+	}
+
+	/** rotate triggers in aim / follow mode */
+	private runAims(dt: number) {
+		const Where = (Id: number) => {
+			const Anchor = this.GroupAnchors.get(Id)
+			const Moved = this.gOff.get(Id)
+			return Anchor ? { x: Anchor.x + (Moved?.x ?? 0), y: Anchor.y + (Moved?.y ?? 0) } : null
+		}
+		for (let i = this.gAims.length - 1; i >= 0; i--) {
+			const a = this.gAims[i]
+			if (a.paused) continue
+			a.t += dt
+			let Goal = a.dynamic ? undefined : a.goal
+			if (Goal === undefined) {
+				if (a.follow) Goal = a.from + (this.gRot.get(a.target) ?? 0) - a.reference + a.offset
+				else {
+					const Target = a.player ? { x: this.x, y: this.y } : Where(a.target)
+					const Center = Where(a.center > 0 ? a.center : a.group)
+					if (Target && Center) {
+						let { x, y } = Target
+						const [MinX, MaxX, MinY, MaxY] = a.bounds.map((Id) => (Id > 0 ? Where(Id) : null))
+						if (MinX) x = Math.max(MinX.x, x)
+						if (MaxX) x = Math.min(MaxX.x, x)
+						if (MinY) y = Math.max(MinY.y, y)
+						if (MaxY) y = Math.min(MaxY.y, y)
+						// degrees turn clockwise; take the shorter way round
+						const Angle = (-Math.atan2(y - Center.y, x - Center.x) * 180) / Math.PI + a.offset
+						const Now = this.gRot.get(a.group) ?? a.from
+						const Near = Now + ((((Angle - Now) % 360) + 540) % 360) - 180
+						Goal = a.dynamic ? Near : a.from + ((((Angle - a.from) % 360) + 540) % 360) - 180
+					} else Goal = a.from
+				}
+				a.goal = Goal
+			}
+			const k = a.dur > 0 ? Math.min(1, a.t / a.dur) : 1
+			this.gRot.set(a.group, a.from + (Goal - a.from) * EaseProgress(a.ease, k, a.rate))
+			this.gDirty = true
+			if (k >= 1 && a.dur >= 0) this.gAims.splice(i, 1)
 		}
 	}
 
@@ -1722,6 +1951,7 @@ export class Playtest {
 		}
 		for (let i = this.fades.length - 1; i >= 0; i--) {
 			const f = this.fades[i]
+			if ((f as Tag).paused) continue
 			f.t += dt
 			const k = Math.min(1, f.t / f.dur)
 			this.cols[f.target] = this.mix(f.from, f.to, k)
@@ -1734,7 +1964,7 @@ export class Playtest {
 	private sim(dt: number) {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gAims.length || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
 		this.ApplyEnter()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		if (this.ControlsReversed) dirIn = -dirIn
@@ -1751,6 +1981,7 @@ export class Playtest {
 			this.dash -= dt
 			this.vx = this.facing * this.speed * 1.9
 		}
+		this.runTouchControls()
 		const things = this.near()
 		const s = this.gdir
 		const mode = this.mode
@@ -2194,8 +2425,8 @@ export class Playtest {
 			if (this.CameraEdges.Up) ty = Math.min(ty, EdgeY - EdgeHalfHeight)
 		}
 		const k = snap ? 1 : 0.12
-		const Shake = this.shakeLeft > 0 ? this.shakeAmp : 0
-		ed.cameraPos = vec(ed.cameraPos.x + (tx - ed.cameraPos.x) * k + (Math.random() - 0.5) * 2 * Shake, ed.cameraPos.y + (ty - ed.cameraPos.y) * k + (Math.random() - 0.5) * 2 * Shake)
+		const Shaking = this.shakeLeft > 0 ? 1 : 0
+		ed.cameraPos = vec(ed.cameraPos.x + (tx - ed.cameraPos.x) * k + this.shakeX * Shaking, ed.cameraPos.y + (ty - ed.cameraPos.y) * k + this.shakeY * Shaking)
 		if (snap) this.draw(0)
 	}
 }

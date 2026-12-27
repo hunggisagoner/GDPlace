@@ -57,7 +57,8 @@ export class GDObject {
         public editorLayer2: number = 0, // second editor layer (0 = none)
         public enterChannel: number = 0, // Config 2
         public material: number = 0, // Config 2
-        public parentGroups: number[] = [] // groups this object is the parent of (the P button)
+        public parentGroups: number[] = [], // groups this object is the parent of (the P button)
+        public controlId: number = 0 // Config 2: lets a stop trigger pick single triggers
     ) {}
 
     // the older "Group Parent" checkbox in Object Options still means: parent of all its groups
@@ -81,12 +82,12 @@ export class GDObject {
     }
 
     HasExtraFields() {
-        return this.moreGroups.length > 0 || this.editorLayer2 > 0 || this.enterChannel > 0 || this.material > 0 || this.parentGroups.length > 0
+        return this.moreGroups.length > 0 || this.editorLayer2 > 0 || this.enterChannel > 0 || this.material > 0 || this.parentGroups.length > 0 || this.controlId > 0
     }
 
     ExtendedString() {
         const Base = `${this.mainChannel},${this.detailChannel},${this.optionFlags}`
-        return this.HasExtraFields() ? `${Base},${this.moreGroups.join(".")},${this.editorLayer2},${this.enterChannel},${this.material}${this.parentGroups.length ? "," + this.parentGroups.join(".") : ""}` : Base
+        return this.HasExtraFields() ? `${Base},${this.moreGroups.join(".")},${this.editorLayer2},${this.enterChannel},${this.material}${this.parentGroups.length || this.controlId ? "," + this.parentGroups.join(".") : ""}${this.controlId ? "," + this.controlId : ""}` : Base
     }
 
     HasShape() {
@@ -184,7 +185,8 @@ export class GDObject {
             this.editorLayer2,
             this.enterChannel,
             this.material,
-            [...this.parentGroups]
+            [...this.parentGroups],
+            this.controlId
         )
     }
 
@@ -253,7 +255,8 @@ export class GDObject {
             parseInt((extended || "").split(",")[4]) || 0,
             parseInt((extended || "").split(",")[5]) || 0,
             parseInt((extended || "").split(",")[6]) || 0,
-            (extended || "").split(",")[7]?.split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0) ?? []
+            (extended || "").split(",")[7]?.split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0) ?? [],
+            parseInt((extended || "").split(",")[8]) || 0
         )
     }
 

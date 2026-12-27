@@ -65,6 +65,16 @@ const TimedExtras = (o: GDObject, EaseIndex: number) => {
     return Extras
 }
 
+const ActivationKeys = (o: GDObject, Touch: number, Spawn: number, Multi: number) => {
+    let Keys = ""
+    if (o.TriggerValue(Touch, 0)) Keys += ",11,1"
+    if (o.TriggerValue(Spawn, 0)) Keys += ",62,1"
+    if ((o.TriggerValue(Touch, 0) || o.TriggerValue(Spawn, 0)) && o.TriggerValue(Multi, 1)) Keys += ",87,1"
+    return Keys
+}
+
+const EaseKey = (o: GDObject, Index: number) => (o.TriggerValue(Index, 0) ? `,30,${Math.round(o.TriggerValue(Index, 0))}` : "")
+
 function ColourTriggerKeys(o: GDObject): string {
     let Keys = ""
     const PlayerColour = Math.round(o.TriggerValue(3, 0))
@@ -128,7 +138,8 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             break
         case 1006: {
             const c = PULSE_HEX[sp % 10]
-            k = `,7,${(c >> 16) & 255},8,${(c >> 8) & 255},9,${c & 255},45,0,46,0,47,${Num(o.TriggerValue(0, PULSE_TIMES[Math.floor(sp / 10) % 10]))},52,1,51,${mode}`
+            const Part = o.TriggerValue(7, 0)
+            k = `,7,${o.TriggerValue(3, (c >> 16) & 255)},8,${o.TriggerValue(4, (c >> 8) & 255)},9,${o.TriggerValue(5, c & 255)},45,${Num(o.TriggerValue(1, 0))},46,${Num(o.TriggerValue(2, 0))},47,${Num(o.TriggerValue(0, PULSE_TIMES[Math.floor(sp / 10) % 10]))},52,${o.TriggerValue(6, 0) ? 0 : 1},51,${mode}${Part === 1 ? ",65,1" : Part === 2 ? ",66,1" : ""}${ActivationKeys(o, 8, 9, 10)}`
             break
         }
         case 1268:
@@ -136,41 +147,48 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             if (o.TriggerValue(2, 0) & 8) k += ",11,1"
             break
         case 1346:
-            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            k = `,51,${mode},68,${Num(o.TriggerValue(0, 90))},69,${Math.round(o.TriggerValue(6, 0))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${o.TriggerValue(8, 0) ? ",70,1" : ""}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 2067:
-            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            k = `,51,${mode},150,${Num(o.TriggerValue(0, 1.5))},151,${Num(o.TriggerValue(6, o.TriggerValue(0, 1.5)))},71,${Math.round(o.TriggerValue(7, 0))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
+            break
+        case 1616:
+            k = `,51,${mode},580,${Math.round(o.TriggerValue(0, 0))}${ActivationKeys(o, 1, 2, 3)}`
+            break
+        case 1814:
+            k = `,51,${mode},90,${Num(o.TriggerValue(1, 1))},91,${Num(o.TriggerValue(2, 0))},92,${Math.round(o.TriggerValue(3, 0))},105,${Num(o.TriggerValue(4, 0))},10,${Num(o.TriggerValue(0, 0))}${ActivationKeys(o, 5, 6, 7)}`
             break
         case 2015:
         case 2900:
-            k = `,68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            k = `,68,${Num(o.TriggerValue(0, 90))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 1611:
-            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},51,${Math.round(o.TriggerValue(2, 0))},56,${o.TriggerValue(3, 1) ? 1 : 0}`
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},51,${Math.round(o.TriggerValue(2, 0))},56,${o.TriggerValue(3, 1) ? 1 : 0}${ActivationKeys(o, 4, 5, 6)}`
             break
         case 1811:
-            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},88,${Math.round(o.TriggerValue(2, 0))},51,${Math.round(o.TriggerValue(3, 0))},56,${o.TriggerValue(4, 1) ? 1 : 0}`
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))},88,${Math.round(o.TriggerValue(2, 0))},51,${Math.round(o.TriggerValue(3, 0))},56,${o.TriggerValue(4, 1) ? 1 : 0}${ActivationKeys(o, 5, 6, 7)}`
             break
         case 1817:
-            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))}`
+            k = `,80,${Math.round(o.TriggerValue(0, 1))},77,${Math.round(o.TriggerValue(1, 1))}${ActivationKeys(o, 2, 3, 4)}`
             break
         case 1912:
-            k = `,51,${mode},10,${Num(o.TriggerValue(0, 0))}`
+            k = `,51,${mode},10,${Num(o.TriggerValue(0, 0))}${ActivationKeys(o, 2, 3, 4)}`
             break
         case 1347:
-            k = `,51,${mode},71,${Math.round(o.TriggerValue(0, 0))},10,${Num(o.TriggerValue(1, 0))},72,${Num(o.TriggerValue(2, 1))},73,${Num(o.TriggerValue(3, 1))}`
+            k = `,51,${mode},71,${Math.round(o.TriggerValue(0, 0))},10,${Num(o.TriggerValue(1, 0))},72,${Num(o.TriggerValue(2, 1))},73,${Num(o.TriggerValue(3, 1))}${ActivationKeys(o, 4, 5, 6)}`
             break
+        case 2901:
         case 1916:
-            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}${TimedExtras(o, 3)}`
+            k = `,28,${Num(o.TriggerValue(0, 0))},29,${Num(o.TriggerValue(1, 0))},10,${Num(o.TriggerValue(2, 0))}${EaseKey(o, 3)}${ActivationKeys(o, 4, 5, 6)}`
             break
         case 1520:
-            k = `,75,${Num(o.TriggerValue(0, 3))},10,${Num(o.TriggerValue(1, 1))}`
+            k = `,75,${Num(o.TriggerValue(0, 3))},84,${Num(o.TriggerValue(2, 0))},10,${Num(o.TriggerValue(1, 1))}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 2066:
             k = `,148,${Num(o.TriggerValue(0, 1))}`
             break
         case 1913:
-            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${TimedExtras(o, 2)}`
+            k = `,371,${Num(o.TriggerValue(0, 1.5))},10,${Num(o.TriggerValue(1, 1))}${EaseKey(o, 2)}${ActivationKeys(o, 3, 4, 5)}`
             break
         case 1935:
             k = `,120,${Num(o.TriggerValue(0, 0.5))}`

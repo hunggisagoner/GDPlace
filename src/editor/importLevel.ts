@@ -140,7 +140,10 @@ const ColourTriggerValues = (p: Record<string, string>, Fade: number, Channel: n
 	return [Fade, Channel, CopyId > 0 ? 1 : 0, PlayerColour, p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0, Math.max(1, CopyId), HsvPart(0, 0), HsvPart(1, 1), HsvPart(2, 1), Bits]
 }
 
-const TimedTail = (p: Record<string, string>) => [TriggerNumber(p["30"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0]
+const TimedTail = (p: Record<string, string>) => [TriggerNumber(p["30"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0]
+
+// touch, spawn, multi
+const ActivationOf = (p: Record<string, string>) => [p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0]
 
 const PulsePalette = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
 
@@ -177,16 +180,28 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 			return { startMode: FirstGroup(p["51"]), startSpeed: p["56"] === "1" ? 1 : 0, trig: [(p["11"] === "1" ? 8 : 0) + (p["62"] === "1" ? 16 : 0)] }
 		case 1007:
 			return { startMode: FirstGroup(p["51"]), trig: [clamp(TriggerNumber(p["35"], 1), 0, 1), TriggerNumber(p["10"], 0), p["11"] === "1" ? 1 : 0, p["62"] === "1" ? 1 : 0, p["87"] === "1" ? 1 : 0] }
-		case 1006:
-			return { startMode: FirstGroup(p["51"]), startSpeed: NearestPulseColour(p), trig: [TriggerNumber(p["47"], 0.5)] }
+		case 1006: {
+			const Fade = [TriggerNumber(p["47"], 0.5), TriggerNumber(p["45"], 0), TriggerNumber(p["46"], 0)]
+			const Colour = [TriggerNumber(p["7"], 255), TriggerNumber(p["8"], 255), TriggerNumber(p["9"], 255)]
+			return { startMode: FirstGroup(p["51"]), startSpeed: NearestPulseColour(p), trig: [...Fade, ...Colour, p["52"] === "1" ? 0 : 1, p["65"] === "1" ? 1 : p["66"] === "1" ? 2 : 0, ...ActivationOf(p)] }
+		}
 		case 1268:
 			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["63"], 0), 0, p["11"] === "1" ? 8 : 0] }
 		case 1346:
-			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0) + 360 * TriggerNumber(p["69"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["68"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["69"], 0), TriggerNumber(p["71"], 0), p["70"] === "1" ? 1 : 0] }
 		case 2067:
-			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["150"], 1), TriggerNumber(p["10"], 0), TriggerNumber(p["30"], 0), ...ActivationOf(p), TriggerNumber(p["151"], 1), TriggerNumber(p["71"], 0)] }
+		case 1616:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["580"], 0), ...ActivationOf(p)] }
+		case 1347:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["71"], 0), TriggerNumber(p["10"], 0), TriggerNumber(p["72"], 1), TriggerNumber(p["73"], 1), ...ActivationOf(p)] }
+		case 1814:
+			return { startMode: FirstGroup(p["51"]), trig: [TriggerNumber(p["10"], 0), TriggerNumber(p["90"], 1), TriggerNumber(p["91"], 0), TriggerNumber(p["92"], 0), TriggerNumber(p["105"], 0), ...ActivationOf(p)] }
+		case 1520:
+			return { startMode: 0, trig: [TriggerNumber(p["75"], 3), TriggerNumber(p["10"], 1), TriggerNumber(p["84"], 0), ...ActivationOf(p)] }
 		case 1913:
 			return { startMode: 0, trig: [TriggerNumber(p["371"], 1), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
+		case 2901:
 		case 1916:
 			return { startMode: 0, trig: [TriggerNumber(p["28"], 0), TriggerNumber(p["29"], 0), TriggerNumber(p["10"], 0), ...TimedTail(p)] }
 		case 2015:

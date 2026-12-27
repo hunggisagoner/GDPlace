@@ -158,11 +158,13 @@
 </GDDialog>
 
 {#if Open === "config" || Open === "channel"}
-	<GDDialog title="Config 2" titleFont="white" titleTop={32} width={716} height={446} helpLines={CONFIG_HELP} on:close={() => Open === "config" && (Open = "")}>
+	<GDDialog title="Config 2" titleFont="white" titleTop={32} width={716} height={520} helpLines={CONFIG_HELP} on:close={() => Open === "config" && (Open = "")}>
 		<div class="at" style="left: 175px; top: 104px"><GDText font="gold" text="Enter Channel:" size={30} /></div>
 		<div class="at" style="left: 176px; top: 156px"><GDStepper value={Shown.enterChannel} span={232} arrowHeight={36} boxWidth={160} boxHeight={47} onNext={() => { const C = freeChannel(); Edit((o) => (o.enterChannel = C)) }} onFind={() => (Open = "channel")} on:change={(e) => Edit((o) => (o.enterChannel = e.detail))} /></div>
 		<div class="at" style="left: 535px; top: 104px"><GDText font="gold" text="Material:" size={30} /></div>
 		<div class="at" style="left: 536px; top: 156px"><GDStepper value={Shown.material} max={9999} span={188} arrowHeight={38} boxWidth={110} boxHeight={47} on:change={(e) => Edit((o) => (o.material = e.detail))} /></div>
+		<div class="at" style="left: 358px; top: 268px"><GDText font="gold" text="Control ID:" size={30} /></div>
+		<div class="at" style="left: 358px; top: 320px"><GDStepper value={Shown.controlId} max={9999} span={188} arrowHeight={38} boxWidth={110} boxHeight={47} on:change={(e) => Edit((o) => (o.controlId = e.detail))} /></div>
 	</GDDialog>
 {/if}
 {#if Open === "channel"}

@@ -491,7 +491,7 @@ async function userColor(url, env) {
 
 const FieldForCompare = (field) => (!field || field === "0,0,0" ? "0" : field);
 
-const MAX_OBJECT_TEXT = 260; // 10 groups and every optional field still fit
+const MAX_OBJECT_TEXT = 360; // 10 groups and every optional field still fit
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
@@ -501,7 +501,7 @@ function validateObject(props, st, isAdmin = false) {
     // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
     // the toggle trigger (1049: target group 0-999, on 0-1) and the move trigger (901: target group 0-999, move 0-99), the alpha trigger (1007: target group, opacity 0-10 + 11 * fade 0-4), the pulse trigger (1006: target group, colour 0-9 + 10 * fade-out time 0-9) and the spawn trigger (1268: target group, delay 0-9);
     // field 16 is the object's group id (0-999) for every object
-    const lim = { 31: [5, 4], 899: [1, 9], 29: [0, 9], 30: [0, 9], 900: [0, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54], 1006: [999, 99], 1268: [999, 9] }[props[0]] || (OBJ_BY_ID.get(parseInt(props[0]))?.category === "triggers" ? [999, 99] : undefined); // every other trigger: free target group + value
+    const lim = { 31: [5, 4], 899: [1, 9], 29: [0, 9], 30: [0, 9], 900: [0, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54], 1006: [9999, 99], 1268: [999, 9] }[props[0]] || (OBJ_BY_ID.get(parseInt(props[0]))?.category === "triggers" ? [999, 99] : undefined); // every other trigger: free target group + value
     if (
       props.length < 16 ||
       !/^\d{1,3}$/.test(props[14]) ||
@@ -512,7 +512,7 @@ function validateObject(props, st, isAdmin = false) {
       return "Invalid object options";
     // field 17 is the editor layer (0-9999), field 18 the text of a text object (914): URI-encoded, 1-40 characters
     if (props.length >= 18 && !/^\d{1,4}$/.test(props[17])) return "Invalid object editor layer";
-    if (props.length >= 21 && !/^\d{1,4},\d{1,4},\d{1,7}(,(\d{1,3}(\.\d{1,3}){0,8})?,\d{1,4},\d{1,3},\d{1,4}(,\d{1,3}(\.\d{1,3}){0,9})?)?$/.test(props[20])) return "Invalid object options";
+    if (props.length >= 21 && !/^\d{1,4},\d{1,4},\d{1,7}(,(\d{1,3}(\.\d{1,3}){0,8})?,\d{1,4},\d{1,3},\d{1,4}(,(\d{1,3}(\.\d{1,3}){0,9})?(,\d{1,4})?)?)?$/.test(props[20])) return "Invalid object options";
     if (props.length === 22) {
       const shapeParts = props[21].split(",");
       const shapeNumber = /^-?\d{1,3}(\.\d{1,2})?$/;
@@ -522,7 +522,7 @@ function validateObject(props, st, isAdmin = false) {
     }
     if (props.length >= 20 && props[19] !== "") {
       if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594].includes(parseInt(props[0]))) return "Invalid object trigger values";
-      if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,11}$/.test(props[19])) return "Invalid object trigger values";
+      if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,31}$/.test(props[19])) return "Invalid object trigger values";
       if (props[18] !== "") return "Invalid object text";
     }
     if (props.length >= 19 && props[18] !== "") {
