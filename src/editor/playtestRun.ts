@@ -252,6 +252,12 @@ export class Playtest {
 	private floorY = 0
 	private ceilY = CEIL
 	private lastPortalKey = ""
+	// free mode with "Edit Camera Settings": how the camera follows the player
+	private cam: { easing: number; padding: number; snap: boolean } | null = null
+	private camY = 0
+	private checkpoint: Mode | null = null // game mode saved by the last checkpoint (2063)
+	private grounds: { floor: PIXI.TilingSprite; ceil: PIXI.TilingSprite; floorLine: PIXI.Sprite; ceilLine: PIXI.Sprite } | null = null
+	private jumpBlocked = false // inside a J block: holding the button does not jump again
 	private exits: { x: number; y: number }[] = [] // teleport exits (749)
 	private startY = 0 // 0 = on the ground
 	private ends: number[] = []
@@ -497,6 +503,8 @@ export class Playtest {
 		this.floorY = 0
 		this.ceilY = CEIL
 		this.lastPortalKey = ""
+		this.cam = null
+		this.checkpoint = null
 		this.endX = Infinity
 		this.ends = []
 		this.triggers = []
@@ -747,6 +755,8 @@ export class Playtest {
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true
 		ed0.selectableWorld.interactiveChildren = true
+		if (this.grounds) for (const Sprite of Object.values(this.grounds)) Sprite.destroy()
+		this.grounds = null
 		this.cube?.destroy()
 		this.cube = null
 		this.fx?.destroy({ children: true })
@@ -813,7 +823,10 @@ export class Playtest {
 			for (const Group of this.deathGroups) this.fireSpawn(Group, true, 0)
 		}
 		this.speed = [SPEED, 251.16, 387.42, 468, 576][this.startSpeedIdx] ?? SPEED
-		this.setMode((['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube')
+		this.cam = null
+		this.jumpBlocked = false
+		// ship, ball, UFO and spider start between the ground and a ceiling, like after their portal
+		this.enterMode(this.checkpoint ?? (['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube', this.y, false)
 		// climb out of anything solid the spawn point lies in
 		for (let i = 0; i < 80 && this.solids(this.x, this.y).length; i++) this.y += 30
 		this.focus(true)
@@ -901,7 +914,7 @@ export class Playtest {
 				const s = o.scale || 1
 				out.push({
 					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX * (Pose?.scale ?? 1), h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY * (Pose?.scaleY ?? 1), rot: -(((o.rotation || 0) + (Pose?.rot ?? 0)) * Math.PI) / 180,
-					r: (h.r ?? 0) * s * (Pose?.scale ?? 1), id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0),
+					r: (h.r ?? 0) * s * (Pose?.scale ?? 1), id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0), obj: o,
 				})
 			}
 		}
@@ -1975,7 +1988,7 @@ export class Playtest {
 		if (this.dash > 0) {
 			this.vy = 0
 		} else if (mode === "cube") {
-			if (this.jump && this.onGround) {
+			if (this.jump && this.onGround && (edge || !this.jumpBlocked)) {
 				this.vy = this.trunc(s * c.yStart * mf * V)
 				this.onGround = false
 				this.puff(5)
@@ -2090,6 +2103,7 @@ export class Playtest {
 		}
 
 		// ---- hazards, portals, pads and rings ----
+		this.jumpBlocked = false
 		for (const b of things) {
 			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, this.half)) return this.die()
 			const key = Math.round(b.cx * 7 + b.cy * 13)
@@ -2103,8 +2117,23 @@ export class Playtest {
 						this.y = exit.y
 						this.onGround = false
 					}
-				} else if (PORTALS[b.id] && (PORTALS[b.id] !== this.mode || this.lastPortalKey !== b.cx + "," + b.cy)) { this.lastPortalKey = b.cx + "," + b.cy; this.enterMode(PORTALS[b.id], b.cy, !!(b as any).free) }
+				} else if (PORTALS[b.id] && (PORTALS[b.id] !== this.mode || this.lastPortalKey !== b.cx + "," + b.cy)) { this.lastPortalKey = b.cx + "," + b.cy; this.enterMode(PORTALS[b.id], b.cy, !!(b as any).free); this.setCamera((b as any).obj) }
 				else if (GRAVITY_PORTALS[b.id] !== undefined) this.gdir = GRAVITY_PORTALS[b.id]
+				else if (b.id === 2926) {
+					// green gravity portal: flips once per entry
+					if (this.lastPortalKey !== "g" + key) {
+						this.lastPortalKey = "g" + key
+						this.gdir = -this.gdir
+					}
+				} else if (b.id === 2902) this.teleport((b as any).obj, 2064)
+				else if (b.id === 2063) {
+					if (this.startX !== b.cx || this.startY !== b.cy) this.ActivationBurst(b)
+					this.startX = b.cx
+					this.startY = b.cy
+					this.startFlags = (this.gdir < 0 ? 1 : 0) | (this.mini ? 2 : 0)
+					this.startSpeedIdx = Math.max(0, [SPEED, 251.16, 387.42, 468, 576].indexOf(this.speed))
+					this.checkpoint = this.mode
+				}
 				else if (SIZE_PORTALS[b.id] !== undefined) this.mini = SIZE_PORTALS[b.id]
 				else if (SPEEDS[b.id]) this.speed = SPEEDS[b.id]
 				// mirror portals (45 / 46), wave (660) and swing: nothing to do in this platformer
@@ -2114,6 +2143,8 @@ export class Playtest {
 					this.used.delete(key)
 					continue
 				}
+				if (b.id === 1813) this.jumpBlocked = true // J block
+				else if (b.id === 1829) this.dash = 0 // S block: ends a dash
 				if (this.used.has(key) || this.mode === "wave") continue // the wave ignores pads and rings
 				const ship = this.mode === "ship"
 				const ufo = this.mode === "ufo"
@@ -2122,7 +2153,19 @@ export class Playtest {
 				const robot = this.mode === "robot"
 				const mf = this.mini ? 0.8 : 1
 				const yS = speedConsts(this.speed).yStart
-				if (PAD_IDS.has(b.id) || FLIP_PADS.has(b.id)) {
+				if (b.id === 3005) {
+					// spider pad
+					this.used.add(key)
+					this.ActivationBurst(b)
+					this.spiderJump()
+				} else if (edge && (b.id === 3004 || b.id === 3027 || b.id === 1594)) {
+					const Orb: GDObject = (b as any).obj
+					if (!(b as any).multi) this.used.add(key)
+					this.ActivationBurst(b)
+					if (b.id === 3004) this.spiderJump()
+					else if (b.id === 3027) this.teleport(Orb, 0)
+					else if (Orb.TriggerValue(1, 0)) this.fireGroup({ own: 0, x: this.x, kind: "toggle", group: Orb.TriggerValue(1, 0), dx: 0, dy: 0, dur: 0, on: !!Orb.TriggerValue(2, 1) })
+				} else if (PAD_IDS.has(b.id) || FLIP_PADS.has(b.id)) {
 					this.used.add(key)
 					this.ActivationBurst(b)
 					let bump = 1
@@ -2173,6 +2216,65 @@ export class Playtest {
 		return 2 * (i + Math.trunc((h - i) * 1000) / 1000) * V
 	}
 
+	private setCamera(Portal: GDObject) {
+		const On = !!Portal.TriggerValue(0, 0) && !!Portal.TriggerValue(1, 0)
+		this.cam = On ? { easing: Math.max(1, Portal.TriggerValue(2, 10)), padding: Portal.TriggerValue(3, 0.5), snap: !Portal.TriggerValue(4, 0) } : null
+		if (On) this.camY = pixiApp.editorNode.cameraPos.y
+	}
+
+	// teleport orb / blue teleport portal: go to the object of the target group (or else to the nearest exit ahead)
+	private teleport(Source: GDObject, ExitId: number) {
+		const Group = Source.TriggerValue(1, 0)
+		const Target = Group ? this.GroupAnchors.get(Group) : undefined
+		if (Target) {
+			const Offset = this.gOff.get(Group)
+			this.x = Target.x + (Offset?.x ?? 0)
+			this.y = Target.y + (Offset?.y ?? 0)
+		} else if (ExitId) {
+			let Best: { x: number; y: number } | null = null
+			for (const Exit of this.exits) if (Exit.x > Source.x && (!Best || Exit.x < Best.x)) Best = Exit
+			if (!Best) return
+			this.y = Best.y
+		} else return
+		this.onGround = false
+	}
+
+	// the ground and ceiling a gamemode portal creates, drawn with the game's ground sprites
+	private drawGrounds() {
+		const ed: any = pixiApp.editorNode
+		const Base: PIXI.TilingSprite = ed.groundTiling
+		if (!this.grounds) {
+			const Tile = (Top: boolean) => {
+				const Sprite = new PIXI.TilingSprite(Base.texture, 100, Base.height)
+				Sprite.tileScale.set(Base.tileScale.x, Top ? Math.abs(Base.tileScale.y) : Base.tileScale.y)
+				Sprite.anchor.y = Top ? 0 : 1
+				return Sprite
+			}
+			const Line = (Top: boolean) => {
+				const Sprite = PIXI.Sprite.from("/gd/world/ground_line.png")
+				Sprite.anchor.set(0.5, 1)
+				Sprite.scale.y = Top ? -1 : 1
+				return Sprite
+			}
+			this.grounds = { floor: Tile(false), ceil: Tile(true), floorLine: Line(false), ceilLine: Line(true) }
+			for (const Sprite of Object.values(this.grounds) as any[]) {
+				Sprite.parentGroup = ed.layerGroup
+				Sprite.zOrder = 150
+				ed.addChild(Sprite)
+			}
+		}
+		const { floor, ceil, floorLine, ceilLine } = this.grounds
+		for (const [Sprite, Line, Y, Show] of [[floor, floorLine, this.floorY, this.floorY > 0], [ceil, ceilLine, this.ceilY, this.ceilY < CEIL]] as const) {
+			Sprite.visible = Line.visible = Show
+			if (!Show) continue
+			Sprite.width = Base.width
+			Sprite.position.set(Base.x, Y)
+			Sprite.tilePosition.x = Base.tilePosition.x
+			Sprite.tint = Base.tint
+			Line.position.set(ed.cameraPos.x, Y)
+		}
+	}
+
 	private enterMode(m: Mode, portalY = 0, free = true) {
 		this.setMode(m)
 		if (free || m === "cube" || m === "robot") {
@@ -2193,7 +2295,7 @@ export class Playtest {
 		let y = this.y
 		for (let d = 4; d <= 400; d += 4) {
 			const ny = this.y + dir * d
-			if (ny - this.half < 0 || ny + this.half > CEIL || this.solids(this.x, ny).length) break
+			if (ny - this.half < this.floorY || ny + this.half > this.ceilY || this.solids(this.x, ny).length) break
 			y = ny
 		}
 		this.y = y
@@ -2393,6 +2495,15 @@ export class Playtest {
 		const StaticOffset = StaticAnchor ? this.gOff.get(this.StaticGroup) : undefined
 		let ty = StaticAnchor ? StaticAnchor.y + (StaticOffset?.y ?? 0) + this.camOff.y : Math.max(half - 60, this.y - 10) + this.camOff.y
 		let tx = StaticAnchor ? StaticAnchor.x + (StaticOffset?.x ?? 0) + this.camOff.x : this.x + 90 + this.camOff.x
+		if (!StaticAnchor) {
+			if (this.floorY > 0 || this.ceilY < CEIL) ty = (this.floorY + this.ceilY) / 2 + this.camOff.y // between the borders
+			else if (this.cam) {
+				const Reach = (half / this.zoomNow()) * (1 - this.cam.padding)
+				if (snap) this.camY = ty
+				this.camY = Math.max(half - 60, Math.min(this.y + Reach, Math.max(this.y - Reach, this.camY)))
+				ty = (this.cam.snap ? Math.round(this.camY / 30) * 30 : this.camY) + this.camOff.y
+			}
+		}
 		const EdgeAnchor = this.CameraEdges.Group ? this.GroupAnchors.get(this.CameraEdges.Group) : undefined
 		if (EdgeAnchor) {
 			const EdgeOffset = this.gOff.get(this.CameraEdges.Group)
@@ -2407,7 +2518,9 @@ export class Playtest {
 		}
 		const k = snap ? 1 : 0.12
 		const Shaking = this.shakeLeft > 0 ? 1 : 0
-		ed.cameraPos = vec(ed.cameraPos.x + (tx - ed.cameraPos.x) * k + this.shakeX * Shaking, ed.cameraPos.y + (ty - ed.cameraPos.y) * k + this.shakeY * Shaking)
+		const kY = snap ? 1 : this.cam ? 1 / this.cam.easing : k
+		ed.cameraPos = vec(ed.cameraPos.x + (tx - ed.cameraPos.x) * k + this.shakeX * Shaking, ed.cameraPos.y + (ty - ed.cameraPos.y) * kY + this.shakeY * Shaking)
+		this.drawGrounds()
 		if (snap) this.draw(0)
 	}
 }

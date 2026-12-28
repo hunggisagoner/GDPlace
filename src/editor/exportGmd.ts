@@ -106,6 +106,14 @@ function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
             k = `,7,${r},8,${g},9,${b},10,${Num(o.TriggerValue(0, COLOUR_FADES[sp] ?? 0))},35,${Num(o.mainColor.opacity)}${o.mainColor.blending ? ",17,1" : ""}${ColourTriggerKeys(o)}`
             break
         }
+        case 12: case 13: case 47: case 111: case 660: case 745: case 1331: case 1933: // Camera Mode
+            if (!o.trig) return ""
+            return `${o.TriggerValue(0, 0) ? ",111,1" : ""}${o.TriggerValue(1, 0) ? `,112,1,113,${Num(o.TriggerValue(2, 10))},114,${Num(o.TriggerValue(3, 0.5))}` : ""}${o.TriggerValue(4, 0) ? ",370,1" : ""}`
+        case 36: case 84: case 141: case 1022: case 1330: case 1333: case 1704: case 1751: case 3004: // orbs: multi activate
+            return o.TriggerValue(0, 0) ? ",99,1" : ""
+        case 3027: case 1594: case 2902: // teleport orb, toggle orb, blue teleport portal
+            if (!o.trig) return ""
+            return `${o.TriggerValue(0, 0) ? ",99,1" : ""}${o.TriggerValue(1, 0) ? `,51,${o.TriggerValue(1, 0)}` : ""}${o.id === 1594 && o.TriggerValue(2, 1) ? ",56,1" : ""}`
         case 899: {
             const [r, g, b] = rgb(o.mainColor.hex)
             const Channel = o.TriggerValue(1, mode ? 1001 : 1000)

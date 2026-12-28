@@ -169,6 +169,14 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 		case 30:
 		case 900:
 			return { startMode: 0, trig: ColourTriggerValues(p, TriggerNumber(p["10"], 0), id === 29 ? 1000 : id === 30 ? 1001 : 1009) }
+		case 12: case 13: case 47: case 111: case 660: case 745: case 1331: case 1933:
+			return p["111"] === "1" || p["112"] === "1" || p["370"] === "1"
+				? { startMode: 0, trig: [p["111"] === "1" ? 1 : 0, p["112"] === "1" ? 1 : 0, TriggerNumber(p["113"], 10), TriggerNumber(p["114"], 0.5), p["370"] === "1" ? 1 : 0] }
+				: null
+		case 36: case 84: case 141: case 1022: case 1330: case 1333: case 1704: case 1751: case 3004:
+			return p["99"] === "1" ? { startMode: 0, trig: [1] } : null
+		case 3027: case 1594: case 2902:
+			return { startMode: 0, trig: [p["99"] === "1" ? 1 : 0, clamp(Math.round(TriggerNumber(p["51"], 0)), 0, 999), p["56"] === "1" ? 1 : 0] }
 		case 899:
 			return { startMode: 0, trig: ColourTriggerValues(p, TriggerNumber(p["10"], 0), clamp(Math.round(TriggerNumber(p["23"], 1000)), 0, 9999)) }
 		case 901:

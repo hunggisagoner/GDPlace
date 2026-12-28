@@ -1,4 +1,4 @@
-import { isBadName } from "./badwords.js";
+import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
 import OBJECTS from "../src/objects.json";
@@ -521,7 +521,7 @@ function validateObject(props, st, isAdmin = false) {
       if (scaleX < 0.1 || scaleX > 10 || scaleY < 0.1 || scaleY > 10 || cornerOffsets.some((offset) => Math.abs(offset) > 120)) return "Invalid object shape";
     }
     if (props.length >= 20 && props[19] !== "") {
-      if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594].includes(parseInt(props[0]))) return "Invalid object trigger values";
+      if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 3027, 1594, 2902].includes(parseInt(props[0]))) return "Invalid object trigger values";
       if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,31}$/.test(props[19])) return "Invalid object trigger values";
       if (props[18] !== "") return "Invalid object text";
     }
@@ -657,7 +657,7 @@ async function groupName(req, env) {
   if (clean.length > 20) return err(400, "Name is too long");
   // only plain ASCII: the game font has no Vietnamese letters, emoji and the like
   if (!/^[\x20-\x7e]+$/.test(clean)) return err(400, "Use letters without accents, numbers and symbols only");
-  if (isBadName(clean)) return err(400, "That name is not allowed");
+  if (await anyProfane(env, [clean])) return err(400, "That name is not allowed");
   const { results } = await env.DB.prepare("SELECT group_id, name FROM group_names WHERE group_id <> ?").bind(id).all();
   const taken = results.find((r) => r.name.toLowerCase() === clean.toLowerCase());
   if (taken) return err(400, `Name used by ID ${taken.group_id}`);
@@ -678,6 +678,7 @@ async function place(req, env, ctx) {
   const st = await getSettings(env);
   const bad = validateObject(props, st, !!u.admin);
   if (bad) return err(400, bad);
+  if (await anyProfane(env, [objectWords(text)])) return err(400, "That text is not allowed");
 
   const now = Date.now();
   const g = gate(u, st, now);
@@ -760,6 +761,8 @@ async function placeBatch(req, env, ctx) {
     prepared.push({ text, chunk });
     countsByChunk.set(chunk, (countsByChunk.get(chunk) || 0) + 1);
   }
+
+  if (await anyProfane(env, texts.map(objectWords))) return err(400, "That text is not allowed");
 
   if (!u.admin) {
     for (const [chunk, addCount] of countsByChunk) {
@@ -1000,6 +1003,8 @@ async function updateBatch(req, env, ctx) {
     if (bad) return err(400, bad);
     wanted.set(id, { chunk: it.chunkId, text: it.text, transform: it.transform === true, props: it.props === true });
   }
+
+  if (await anyProfane(env, [...wanted.values()].map((w) => objectWords(w.text)))) return err(400, "That text is not allowed");
 
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;

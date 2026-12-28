@@ -82,6 +82,7 @@
     import ColourTriggerPopup from "../ui/ColourTriggerPopup.svelte"
     import AlphaTriggerPopup from "../ui/AlphaTriggerPopup.svelte"
     import { NewObjectTrigValues } from "./triggerNames"
+    import CameraModePopup from "../ui/CameraModePopup.svelte"
     import ObjectFlagPopup from "../ui/ObjectFlagPopup.svelte"
     import GroupPopup from "../ui/GroupPopup.svelte"
     import { GetGroupOffset } from "./groupOffset"
@@ -898,6 +899,8 @@
         { key: "legacy", name: "Legacy and hidden", icon: 9 },
         { key: "admin", name: "Admin objects", icon: 31 },
     ]
+    // categories that web-dashers has too use its tab art (icon and button in one picture)
+    const TAB_ART: Record<string, number> = { blocks: 1, spikes: 2, gameplay: 3, deco: 4, triggers: 5, slopes: 6, pixel: 7 }
     categoryList = TABS.map((t) => t.key)
     const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]))
 
@@ -1573,7 +1576,7 @@
     // everything the Colors tab shows is computed here (re-run when rev / selection / menu change)
     let colorObj: GDObject | null = null
     let colorTintable = false
-    const ORB_OBJECT_IDS = [36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 1594]
+    const ORB_OBJECT_IDS = [36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 3027, 1594, 2902]
     const PORTAL_OBJECT_IDS = [12, 13, 47, 111, 745, 1331, 660, 1933]
     let flagPopup: "" | "portal" | "orb" = ""
     let groupPopupOpen = false
@@ -2598,7 +2601,7 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
                     <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !ToolActive} aria-label="Edit special" title="Edit special: orbs (multi activate)" on:click={() => { if (ActiveIsOrb && ToolActive) flagPopup = "orb" }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !ToolActive} aria-label="Edit special" title="Edit special: orbs and teleport portals" on:click={() => { if (ActiveIsOrb && ToolActive) flagPopup = "orb" }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (ToolActive) groupPopupOpen = true }}>
@@ -3041,6 +3044,8 @@
                                 {#if objectTab === "admin"}
                                     <!-- the objects only admins can place: the moderator badge -->
                                     <img draggable="false" alt="" class="obj_tab_icon" src="/ui/badge/mod.png" />
+                                {:else if TAB_ART[objectTab]}
+                                    <img draggable="false" alt="" class="obj_tab_art" class:selected={currentObjectTab === objectTab} src={`/gd/ui-graphics/sprites/tab${TAB_ART[objectTab]}.png`} />
                                 {:else}
                                 <img
                                     draggable="false"
@@ -3324,17 +3329,11 @@
             />
         {/if}
     {/if}
-    {#if flagPopup && colorObj}
-        <ObjectFlagPopup
-            title={flagPopup === "orb" ? "Edit Special" : "Edit Object"}
-            label={flagPopup === "orb" ? "Multi\nActivate" : "Free\nMode"}
-            enabled={!!colorObj.TriggerValue(0, 0)}
-            helpLines={flagPopup === "orb"
-                ? [[{ text: "Multi Activate", color: "#40ff40" }, { text: " lets the orb be used again on every click while you stay inside it." }]]
-                : [[{ text: "Free Mode", color: "#40ff40" }, { text: " removes the ground and the ceiling that this gamemode portal creates." }]]}
-            on:change={(e) => applyEdit((o) => (o.trig = e.detail ? "1" : ""), true)}
-            on:close={() => (flagPopup = "")}
-        />
+    {#if flagPopup === "portal" && colorObj}
+        <CameraModePopup trig={colorObj.trig} on:change={(e) => applyEdit((o) => (o.trig = e.detail), true)} on:close={() => (flagPopup = "")} />
+    {/if}
+    {#if flagPopup === "orb" && colorObj}
+        <ObjectFlagPopup id={colorObj.id} trig={colorObj.trig} freeGroup={nextFreeGroup} on:change={(e) => applyEdit((o) => (o.trig = e.detail), true)} on:close={() => (flagPopup = "")} />
     {/if}
     {#if objectOptionsOpen && colorObj}
         <ObjectOptionsPopup
@@ -4043,6 +4042,22 @@
         display: block;
         object-fit: contain;
         pointer-events: none;
+    }
+    .tabs .obj_tab_button .obj_tab_art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.8;
+        pointer-events: none;
+    }
+    .tabs .obj_tab_button .obj_tab_art.selected {
+        opacity: 1;
+        filter: brightness(0.55);
+    }
+    .tabs .obj_tab_button:has(.obj_tab_art) {
+        position: relative;
+        background-image: none;
     }
     /* the edit tabs (Transform / Layers / Colors) keep their own layout */
     .tabs .edit_tab_button {

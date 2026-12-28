@@ -9,6 +9,19 @@ export type UpdateEntry = {
 }
 
 export const UPDATE_LOG: UpdateEntry[] = [
+	{
+		version: "2.1.21",
+		date: "Dec 28, 2026",
+		title: "Gameplay objects",
+		changes: [
+			"Gamemode portals have a Camera Mode window: Free Mode, camera easing, padding and Disable GridSnap.",
+			"Ships, waves and other flying modes now have a ground and a ceiling you can see.",
+			"Edit Special opens Setup Object for orbs and teleport portals.",
+			"Spider pad and orb, teleport orb, toggle orb, green gravity portal, blue and orange teleport portals, checkpoints, J and S blocks now work when playtesting.",
+			"Category tabs have new icons.",
+			"Group ID names and text objects are now checked by a new word filter.",
+		],
+	},
     {
         version: "2.1.20",
         date: "Dec 27, 2026",
