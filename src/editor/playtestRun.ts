@@ -1,5 +1,6 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
+import { Ribbon, SpiderDash } from "./playtestFx"
 import { TRIGGER_FORMS } from "./triggerForms"
 import { EaseProgress } from "./easing"
 import { ORB_ORBIT_COLOURS, PORTAL_PARTICLE_COLOURS, ACTIVATION_COLOURS } from "./editorParticles"
@@ -257,6 +258,7 @@ export class Playtest {
 	private camY = 0
 	private checkpoint: Mode | null = null // game mode saved by the last checkpoint (2063)
 	private grounds: { floor: PIXI.TilingSprite; ceil: PIXI.TilingSprite; floorLine: PIXI.Sprite; ceilLine: PIXI.Sprite } | null = null
+	private jumpedNow = false // this frame started with a new press
 	private jumpBlocked = false // inside a J block: holding the button does not jump again
 	private exits: { x: number; y: number }[] = [] // teleport exits (749)
 	private startY = 0 // 0 = on the ground
@@ -476,6 +478,9 @@ export class Playtest {
 	}
 	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
 	private fx: PIXI.Container | null = null
+	private waveTrail = new Ribbon(0.6, 7, 1, 14)
+	private streak = new Ribbon(0.25, 7, 0.7)
+	private spiderDash = new SpiderDash()
 	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
 	private booms: { s: PIXI.Sprite; t: number }[] = []
 	private trailAcc = 0
@@ -718,6 +723,11 @@ export class Playtest {
 		fx.zOrder = 350
 		ed.addChild(fx)
 		this.fx = fx
+		// the ribbons live as long as the playtest does
+		this.waveTrail = new Ribbon(0.6, 7, 1, 14)
+		this.streak = new Ribbon(0.25, 7, 0.7)
+		this.waveTrail.attach(fx)
+		this.streak.attach(fx)
 		this.ObjectHitboxes = null
 		this.OrbitGraphics = null
 		const zoom = window.innerHeight / VIEW_HEIGHT
@@ -759,6 +769,9 @@ export class Playtest {
 		this.grounds = null
 		this.cube?.destroy()
 		this.cube = null
+		this.waveTrail.clear()
+		this.streak.clear()
+		this.spiderDash.clear()
 		this.fx?.destroy({ children: true })
 		this.fx = null
 		this.ObjectHitboxes = null
@@ -795,6 +808,9 @@ export class Playtest {
 		this.vx = this.vy = 0
 		this.onGround = true
 		this.spin = 0
+		this.waveTrail.clear()
+		this.streak.clear()
+		this.spiderDash.clear()
 		this.used.clear()
 		this.gdir = (this.startFlags & 1) !== 0 ? -1 : 1
 		this.robotJump = false
@@ -872,7 +888,7 @@ export class Playtest {
 			this.poseRig(0)
 		}
 		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
-		else if (mode === "ship") (part("cube_1", G, 2, 6, 0.25), part("cube_2", C, 2, 6, 0.25), part("jet_1", G, 0, -1, 0.2), part("jet_2", C, 0, -1, 0.2))
+		else if (mode === "ship") (part("cube_1", G, 3.5, 2.7, 0.232), part("cube_2", C, 3.5, 2.7, 0.232), part("jet_1", G, 0, -1, 0.2), part("jet_2", C, 0, 0, 0.2)) // lined up like the game's jetpack
 		else if (mode === "ball") (part("ball_1", G, 0, 0, 0.43), part("ball_2", C, 0, 0, 0.43)) // 71px art -> 30 units, like the hitbox
 		else if (mode === "ufo") {
 			// the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
@@ -1061,8 +1077,10 @@ export class Playtest {
 		const n = Math.ceil(dt / (1 / 240))
 		for (let i = 0; i < n && this.dead <= 0; i++) this.sim(dt / n)
 		if (this.dead <= 0 && this.x >= this.endX) return this.stop() // level complete
+		this.jumpedNow = this.jumpEdge
 		this.jumpEdge = false
 		this.trail(dt)
+		this.effects(dt)
 		this.poseRig(dt)
 		this.draw(dt)
 		this.focus(false)
@@ -2114,6 +2132,8 @@ export class Playtest {
 					let exit: { x: number; y: number } | null = null
 					for (const e of this.exits) if (e.x > b.cx && (!exit || e.x < exit.x)) exit = e
 					if (exit) {
+						this.waveTrail.cut()
+						this.streak.cut()
 						this.y = exit.y
 						this.onGround = false
 					}
@@ -2224,6 +2244,8 @@ export class Playtest {
 
 	// teleport orb / blue teleport portal: go to the object of the target group (or else to the nearest exit ahead)
 	private teleport(Source: GDObject, ExitId: number) {
+		this.waveTrail.cut()
+		this.streak.cut()
 		const Group = Source.TriggerValue(1, 0)
 		const Target = Group ? this.GroupAnchors.get(Group) : undefined
 		if (Target) {
@@ -2298,6 +2320,11 @@ export class Playtest {
 			if (ny - this.half < this.floorY || ny + this.half > this.ceilY || this.solids(this.x, ny).length) break
 			y = ny
 		}
+		if (this.fx && y !== this.y) {
+			this.waveTrail.cut()
+			this.streak.cut()
+			this.spiderDash.start(this.fx, this.x, this.y, y, this.facing, this.mix(0xffffff, P1, 0.42))
+		}
 		this.y = y
 		this.gdir = -this.gdir
 		this.vy = 0
@@ -2325,15 +2352,22 @@ export class Playtest {
 		}
 		const frames = (RIGS as any)[r.kind].anims[anim] as number[][][]
 		if (!frames?.length) return
-		r.time += dt
+		// the legs run faster at higher speeds; in between two frames the parts glide
+		r.time += dt * (anim === "run" ? this.speed / SPEED : 1)
 		const fps = anim === "run" ? 36 : 24
-		const i = Math.floor(r.time * fps) % frames.length
+		const At = r.time * fps
+		const i = Math.floor(At) % frames.length
+		const Next = frames[(i + 1) % frames.length]
+		const Part = At % 1
 		frames[i].forEach((f, k) => {
 			const h = r.holders[k]
 			if (!h || !f) return
-			h.position.set(f[0], f[1])
+			const n = Next?.[k] ?? f
+			const Mix = (Slot: number) => f[Slot] + (n[Slot] - f[Slot]) * Part
+			const Turn = ((((n[4] - f[4]) % 360) + 540) % 360) - 180
+			h.position.set(Mix(0), Mix(1))
 			h.scale.set(f[2] * (f[5] ? -1 : 1), f[3])
-			h.rotation = (-f[4] * Math.PI) / 180
+			h.rotation = (-(f[4] + Turn * Part) * Math.PI) / 180
 			h.zIndex = f[6]
 		})
 	}
@@ -2396,6 +2430,23 @@ export class Playtest {
 	// Particle numbers are the reference engine's own (player.js _initParticles), halved because a block there is 60 units and
 	// ours is 30: 16px "square" sprite at scale 0.5 -> 4 units, speeds 110-190 -> 55-95, gravity 600 -> 300, a spawn every 1/30 s.
 	private static readonly WD_K = 0.5
+	private effects(dt: number) {
+		this.spiderDash.update(dt)
+		const Alive = this.dead <= 0 && !this.playerHidden
+		const m = this.mode
+		this.waveTrail.update(dt, this.x, this.y, Alive && m === "wave", P1)
+		// ship, UFO and swing always leave a streak, ball and robot only in the air, and anything that dashes
+		const Streaks = this.dash > 0 || m === "ship" || m === "ufo" || m === "swing" || ((m === "ball" || m === "robot") && !this.onGround)
+		const Back = m === "ship" || m === "ufo" || m === "swing" ? 10 * this.facing : 0
+		this.streak.update(dt, this.x - Back, this.y, Alive && m !== "wave" && Streaks, P2)
+		if (!Alive) return
+		const k = this.mini ? 0.6 : 1
+		// UFO jump: a small burst under the saucer
+		if (m === "ufo" && this.jumpedNow) for (let i = 0; i < 8; i++) this.bit(this.x + (Math.random() - 0.5) * 24 * k, this.y - 12 * this.gdir * k, (Math.random() - 0.5) * 60, -this.gdir * (40 + Math.random() * 60), 4, 0.25 + Math.random() * 0.2, P2)
+		// robot boost: flames under its feet while the jump is held
+		if (m === "robot" && this.robotJump && this.jump) this.bit(this.x + (Math.random() - 0.5) * 14 * k, this.y - this.gdir * (this.half - 4), (Math.random() - 0.5) * 30 - this.facing * 30, -this.gdir * (60 + Math.random() * 60), 6, 0.2 + Math.random() * 0.15, Math.random() < 0.5 ? 0xff8000 : 0xff3000)
+	}
+
 	private trail(dt: number) {
 		if (this.dead > 0) return
 		if (this.onGround && !this.wasGround) this.puff(4) // landing
@@ -2485,6 +2536,10 @@ export class Playtest {
 		} else if (m === "ball") {
 			this.spin -= (this.vx / 15) * dt
 			this.cube.rotation = this.spin
+		} else if (m === "ufo" || m === "swing") {
+			// lean with the climb
+			const Lean = Math.max(-0.25, Math.min(0.25, (this.vy / 1600) * this.facing))
+			this.cube.rotation += (Lean - this.cube.rotation) * Math.min(1, dt * 12)
 		} else this.cube.rotation = 0
 	}
 
