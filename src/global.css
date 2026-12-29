@@ -304,3 +304,8 @@ button[role="checkbox"]:active .box {
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
 	text-align: center !important;
 }
+
+/* the round buttons all look the same size: make up for the empty edge (or the wide shape) of some pictures */
+.corner_btn > img[src*="playtest"] { scale: 1.044; }
+.corner_btn > img[src$="updatelog.png"] { scale: 1.14; }
+.zoom_btn > img[src*="undoBtn"], .zoom_btn > img[src*="redoBtn"] { scale: 1.045; }

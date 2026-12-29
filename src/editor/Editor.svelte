@@ -896,9 +896,13 @@
     const categoryList = TABS.map((t) => t.key)
     const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]))
 
+    // inside a tab the objects follow the order of Tabs.json (the order of the Geometry Dash editor)
+    const TAB_ORDER = new Map<number, number>(Object.values(TAB_IDS as Record<string, number[]>).flat().map((Id, Index) => [Id, Index]))
+    const tabPosition = (Id: number) => TAB_ORDER.get(Id) ?? TAB_ORDER.size
+
     // admin-only objects (Start Pos, End trigger) are hidden from everybody else
     $: isAdminUser = !!$currentUserData?.data?.admin
-    $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser).sort((a, b) => a.id - b.id)
+    $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser).sort((a, b) => tabPosition(a.id) - tabPosition(b.id) || a.id - b.id)
     // tabs with nothing to show (Triggers for non-admins) are hidden
     $: tabList = categoryList.filter((c) => menuObjects.some((x) => inTab(x, c)))
 
@@ -5459,12 +5463,12 @@
         padding: 0;
     }
     .zoom_col .zoom_btn img { width: 100%; height: 100%; object-fit: contain; }
-    .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(339 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(3) { left: calc(96 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(1) { left: calc(8 * var(--u)); top: calc(254 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(2) { left: calc(8 * var(--u)); top: calc(334 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(3) { left: calc(88 * var(--u)); top: calc(254 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(4) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(5) { left: calc(88 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
-    .zoom_col .zoom_btn:nth-child(6) { left: calc(96 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(6) { left: calc(88 * var(--u)); top: calc(334 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     /* top bar: trash at (50, 40) */
     .gd_trash {
         position: fixed;

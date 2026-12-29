@@ -19,6 +19,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Every gamemode now leaves a thin green line.",
 			"New setting: Hitbox trail, which shows your path and marks where you died.",
 			"Exported level files now include every Group ID name, and importing a level brings them back.",
+			"Objects in each tab are now ordered like in the Geometry Dash editor.",
+			"The round buttons in the editor are now all the same size.",
 			"The UFO now lines up with its hitbox.",
 		],
 	},
