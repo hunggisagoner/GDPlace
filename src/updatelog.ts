@@ -21,6 +21,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Exported level files now include every Group ID name, and importing a level brings them back.",
 			"Objects in each tab are now ordered like in the Geometry Dash editor.",
 			"The round buttons in the editor are now all the same size.",
+			"Zooming now shows the zoom value, and goes from 0.10 to 10. The zoom buttons are a bit smaller.",
+			"The background pattern is now smaller.",
 			"The UFO now lines up with its hitbox.",
 		],
 	},

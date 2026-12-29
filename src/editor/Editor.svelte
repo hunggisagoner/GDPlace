@@ -2064,12 +2064,26 @@
         currentObjectTab = Next
         Node.currentObjectTab = Next
     }
+    // "Zoom: 0.21" near the top while zooming, fading out shortly after the last change
+    let zoomText = ""
+    let zoomShown = false
+    let zoomTimer: ReturnType<typeof setTimeout> | undefined
+    const showZoom = () => {
+        zoomText = `Zoom: ${pixiApp.editorNode.zoom().toFixed(2)}`
+        zoomShown = true
+        clearTimeout(zoomTimer)
+        zoomTimer = setTimeout(() => (zoomShown = false), 900)
+    }
+
     const zoomBy = (d: number) => {
         const n = pixiApp?.editorNode
         if (!n) return
         n.zoomLevel = Math.min(MIN_ZOOM, Math.max(MAX_ZOOM, n.zoomLevel + d))
+        showZoom()
     }
 </script>
+
+<div class="zoom_text" class:shown={zoomShown} aria-hidden="true"><GDText font="white" text={zoomText} size={34} /></div>
 
 <svelte:window on:keydown={(e) => { if (e.key === "Escape" && editPanelOpen) editPanelOpen = false }} on:fullscreenchange={syncFullscreen} on:webkitfullscreenchange={syncFullscreen}
     on:pointerup={(e) => {
@@ -2209,6 +2223,7 @@
             //     pixiApp.editorNode.cameraPos.x += e.deltaX
             // }
             // set editor position to local storage
+            showZoom()
             storePosState(pixiApp)
         }}
         use:pinch
@@ -2238,6 +2253,7 @@
             pixiApp.editorNode.cameraPos = wm.plus(
                 pixiApp.editorNode.cameraPos.minus(wm).div(zoomRatio)
             )
+            showZoom()
             // set editor position to local storage
             storePosState(pixiApp)
         }}
@@ -5117,6 +5133,21 @@
         flex-direction: column;
         gap: calc(var(--corner-gap) + 4px);
     }
+    .zoom_text {
+        position: fixed;
+        left: 50%;
+        top: 19%;
+        transform: translateX(-50%);
+        z-index: 5;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+    }
+    .zoom_text.shown {
+        opacity: 1;
+        transition-duration: 0.1s;
+    }
     .zoom_btn {
         width: calc(var(--corner-size) * 0.85);
         padding: 0;
@@ -5463,8 +5494,8 @@
         padding: 0;
     }
     .zoom_col .zoom_btn img { width: 100%; height: 100%; object-fit: contain; }
-    .zoom_col .zoom_btn:nth-child(1) { left: calc(8 * var(--u)); top: calc(254 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
-    .zoom_col .zoom_btn:nth-child(2) { left: calc(8 * var(--u)); top: calc(334 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(258 * var(--u)); width: calc(60 * var(--u)) !important; height: calc(60 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(328 * var(--u)); width: calc(60 * var(--u)) !important; height: calc(60 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(3) { left: calc(88 * var(--u)); top: calc(254 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(4) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(5) { left: calc(88 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }

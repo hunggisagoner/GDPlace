@@ -429,7 +429,12 @@ export class EditorApp {
                 center.position.x = this.app.screen.width / 2
                 center.position.y = this.app.screen.height / 2
 
-                let bgOutside = 2048 - this.app.screen.height
+                // smaller squares, as in the Geometry Dash editor. The picture is dark at the top and light at the
+                // bottom, so the sprite is exactly one (scaled) picture high and never repeats downwards
+                const bgScale = Math.max(0.6, this.app.screen.height / 2048)
+                bgTiling.tileScale.set(bgScale)
+                bgTiling.height = 2048 * bgScale
+                let bgOutside = bgTiling.height - this.app.screen.height
                 bgTiling.y = map_range(
                     this.editorNode.cameraPos.y,
                     LEVEL_BOUNDS.start.y,

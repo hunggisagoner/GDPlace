@@ -15,7 +15,7 @@ const toastErrorTheme = {
     },
 }
 
-const MAX_ZOOM = -10
-const MIN_ZOOM = 24
+const MAX_ZOOM = 8 * Math.log2(0.1) // farthest out: zoom 0.10
+const MIN_ZOOM = 8 * Math.log2(10) // closest in: zoom 10
 
 export { toastSuccessTheme, toastErrorTheme, MAX_ZOOM, MIN_ZOOM }
