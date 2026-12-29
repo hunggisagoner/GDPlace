@@ -16,6 +16,9 @@ export const UPDATE_LOG: UpdateEntry[] = [
 		changes: [
 			"The object picker now has new tabs: blocks, slopes, hazards, orbs, pixel art, particles, decorations and triggers.",
 			"Swing now flips gravity once for every press, and looks like in Geometry Dash: jet flames, a tilting body and a long thin trail.",
+			"Every gamemode now leaves a thin green line.",
+			"New setting: Hitbox trail, which shows your path and marks where you died.",
+			"Exported level files now include every Group ID name, and importing a level brings them back.",
 			"The UFO now lines up with its hitbox.",
 		],
 	},

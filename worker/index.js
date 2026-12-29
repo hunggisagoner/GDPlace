@@ -640,6 +640,28 @@ async function groups(env) {
   return json({ names: Object.fromEntries(results.map((r) => [r.group_id, r.name])), usage: await groupUsage(env) });
 }
 
+const cleanGroupName = (name) => name.normalize("NFC").replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim();
+
+// names that came with an imported level: the same rules, and a name that is already set is never replaced
+async function importGroupNames(env, accountId, names) {
+  await ensureGroupNames(env);
+  const { results } = await env.DB.prepare("SELECT group_id, name FROM group_names").all();
+  const ids = new Set(results.map((r) => r.group_id));
+  const used = new Set(results.map((r) => r.name.toLowerCase()));
+  const statements = [];
+  for (const [key, value] of Object.entries(names).slice(0, 999)) {
+    const id = Number(key);
+    if (!Number.isInteger(id) || id < 1 || id > 999 || typeof value !== "string" || ids.has(id)) continue;
+    const clean = cleanGroupName(value);
+    if (!clean || clean.length > 20 || !/^[\x20-\x7e]+$/.test(clean) || used.has(clean.toLowerCase())) continue;
+    if (await anyProfane(env, [clean])) continue;
+    used.add(clean.toLowerCase());
+    statements.push(env.DB.prepare("INSERT OR IGNORE INTO group_names(group_id,name,account_id,at) VALUES(?,?,?,?)").bind(id, clean, accountId, Date.now()));
+  }
+  for (let i = 0; i < statements.length; i += 50) await env.DB.batch(statements.slice(i, i + 50));
+  return statements.length;
+}
+
 // any logged-in player may name, rename or clear (empty name) a group
 async function groupName(req, env) {
   const u = await auth(req, env);
@@ -649,7 +671,7 @@ async function groupName(req, env) {
   if (!Number.isInteger(id) || id < 1 || id > 999 || typeof name !== "string") return err(400, "Invalid name");
   if (await rateLimited(env, "LOGIN_LIMITER", "groupname:" + u.account_id)) return err(429, "Too many changes, wait a minute");
   await ensureGroupNames(env);
-  const clean = name.normalize("NFC").replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim();
+  const clean = cleanGroupName(name);
   if (!clean) {
     await env.DB.prepare("DELETE FROM group_names WHERE group_id = ?").bind(id).run();
     return json({ ok: true });
@@ -1200,6 +1222,10 @@ async function admin(req, env) {
       // every object of the level (for the .gmd export)
       const { results } = await env.DB.prepare("SELECT data FROM objects ORDER BY id").all();
       return json({ objects: results.map((r) => r.data) });
+    }
+    case "importGroupNames": {
+      if (!b.names || typeof b.names !== "object") return err(400, "No names");
+      return json({ added: await importGroupNames(env, u.account_id, b.names) });
     }
     case "importLevel": {
       // admin level import (.gdlvl / .gmd parsed in the browser). Up to 95 objects per request; the objects that

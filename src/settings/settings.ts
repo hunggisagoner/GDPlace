@@ -91,6 +91,13 @@ const DEFAULT_SETTINGS = {
             pixiApp?.editorNode?.toggleHitboxes()
         },
     },
+    hitboxTrail: {
+        group: "Visual",
+        enabled: false,
+        label: "Hitbox trail",
+        info: "In the playtest the player leaves its hitbox along the way, with a cross where it died.",
+        cb: () => {},
+    },
     noclip: {
         inView: true,
         group: "Gameplay",

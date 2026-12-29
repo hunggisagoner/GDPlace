@@ -42,6 +42,15 @@ export function buildHeader(channelStrings: string[]) {
 }
 
 
+// Group ID names as Geometry Dash keeps them in the level: kA55 = "1:id~name^id~name", kA56 = "1:id^id"
+// (1 = group ids). Characters that separate fields in a level string cannot be part of a name.
+export function groupNameKeys(Names: Record<number, string>) {
+    const Ids = Object.keys(Names).map(Number).filter((Id) => Names[Id]).sort((a, b) => a - b)
+    if (!Ids.length) return ""
+    const Pairs = Ids.map((Id) => `${Id}~${Names[Id].replace(/[,;:|~^]/g, "_")}`)
+    return `,kA55,1:${Pairs.join("^")},kA56,1:${Ids.join("^")}`
+}
+
 // ---- trigger parameters -> real Geometry Dash object keys ----
 // GDPlace packs a trigger's settings into startMode / startSpeed (the same tables as playtestRun.ts and
 // triggerInfo.ts). The game does not know those fields, so every trigger is written with its real keys.
@@ -249,6 +258,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
     const levelName = get(levelSettings).name
     // admin-only: the server checks the admin session
     const { objects } = (await api("admin", { action: "exportLevel" })) as { objects: string[] }
+    const { names } = await api<{ names: Record<number, string> }>("groups")
 
     const channels = new Map<string, number>()
     const channelStrings: string[] = []
@@ -300,7 +310,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         parts.push(p)
     }
 
-    const levelData = buildHeader(channelStrings) + parts.join(";") + (parts.length ? ";" : "")
+    const levelData = buildHeader(channelStrings).slice(0, -1) + groupNameKeys(names) + ";" + parts.join(";") + (parts.length ? ";" : "")
     const levelString = b64url(await gzip(levelData))
     const desc = b64url(new TextEncoder().encode(window.location.host))
 

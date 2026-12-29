@@ -1,6 +1,6 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
-import { Ribbon, SpiderDash } from "./playtestFx"
+import { Ribbon, SpiderDash, HitboxTrail } from "./playtestFx"
 import { TRIGGER_FORMS } from "./triggerForms"
 import { EaseProgress } from "./easing"
 import { ORB_ORBIT_COLOURS, PORTAL_PARTICLE_COLOURS, ACTIVATION_COLOURS } from "./editorParticles"
@@ -481,7 +481,9 @@ export class Playtest {
 	private waveTrail = new Ribbon(0.6, 7, 1, 14)
 	private streak = new Ribbon(0.25, 7, 0.7)
 	private spiderDash = new SpiderDash()
-	private swingTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL) // the thin line the swing leaves behind
+	private hitTrail = new HitboxTrail()
+	private trace: PIXI.Container | null = null // the hitbox trail: stays in the editor until the next playtest
+	private lineTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL) // the thin green line every gamemode leaves behind
 	private flames: { sprite: PIXI.Sprite; growth: number }[] = [] // swing jets: back, top, bottom
 	private flameTime = 0
 	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
@@ -726,13 +728,20 @@ export class Playtest {
 		fx.zOrder = 350
 		ed.addChild(fx)
 		this.fx = fx
+		this.hitTrail.clear()
+		if (!this.trace) {
+			this.trace = new PIXI.Container()
+			this.trace.parentGroup = ed.layerGroup
+			this.trace.zOrder = 360
+			ed.addChild(this.trace)
+		}
 		// the ribbons live as long as the playtest does
 		this.waveTrail = new Ribbon(0.6, 7, 1, 14)
 		this.streak = new Ribbon(0.25, 7, 0.7)
+		this.lineTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL)
+		this.lineTrail.attach(fx)
 		this.waveTrail.attach(fx)
 		this.streak.attach(fx)
-		this.swingTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL)
-		this.swingTrail.attach(fx)
 		this.ObjectHitboxes = null
 		this.OrbitGraphics = null
 		const zoom = window.innerHeight / VIEW_HEIGHT
@@ -776,7 +785,7 @@ export class Playtest {
 		this.cube = null
 		this.waveTrail.clear()
 		this.streak.clear()
-		this.swingTrail.clear()
+		this.lineTrail.clear()
 		this.spiderDash.clear()
 		this.fx?.destroy({ children: true })
 		this.fx = null
@@ -816,7 +825,7 @@ export class Playtest {
 		this.spin = 0
 		this.waveTrail.clear()
 		this.streak.clear()
-		this.swingTrail.clear()
+		this.lineTrail.clear()
 		this.spiderDash.clear()
 		this.used.clear()
 		this.gdir = (this.startFlags & 1) !== 0 ? -1 : 1
@@ -2156,7 +2165,7 @@ export class Playtest {
 					if (exit) {
 						this.waveTrail.cut()
 						this.streak.cut()
-		this.swingTrail.cut()
+		this.lineTrail.cut()
 						this.y = exit.y
 						this.onGround = false
 					}
@@ -2269,7 +2278,7 @@ export class Playtest {
 	private teleport(Source: GDObject, ExitId: number) {
 		this.waveTrail.cut()
 		this.streak.cut()
-		this.swingTrail.cut()
+		this.lineTrail.cut()
 		const Group = Source.TriggerValue(1, 0)
 		const Target = Group ? this.GroupAnchors.get(Group) : undefined
 		if (Target) {
@@ -2347,7 +2356,7 @@ export class Playtest {
 		if (this.fx && y !== this.y) {
 			this.waveTrail.cut()
 			this.streak.cut()
-		this.swingTrail.cut()
+		this.lineTrail.cut()
 			this.spiderDash.start(this.fx, this.x, this.y, y, this.facing, this.mix(0xffffff, P1, 0.42))
 		}
 		this.y = y
@@ -2357,6 +2366,7 @@ export class Playtest {
 	}
 
 	private die() {
+		if (this.trace && settings.hitboxTrail?.enabled) this.hitTrail.die(this.trace, this.x, this.y, this.half)
 		this.explode()
 		this.pendingDeath = true
 		this.dead = 0.6
@@ -2461,7 +2471,8 @@ export class Playtest {
 		const m = this.mode
 		this.waveTrail.update(dt, this.x, this.y, Alive && m === "wave", P1)
 		// ship, UFO and swing always leave a streak, ball and robot only in the air, and anything that dashes
-		this.swingTrail.update(dt, this.x, this.y, Alive && m === "swing", P1)
+		this.lineTrail.update(dt, this.x, this.y, Alive, P1)
+		if (Alive && this.trace && settings.hitboxTrail?.enabled) this.hitTrail.add(this.trace, this.x, this.y, this.half)
 		const Streaks = this.dash > 0 || m === "ship" || m === "ufo" || ((m === "ball" || m === "robot") && !this.onGround)
 		const Back = m === "ship" || m === "ufo" ? 10 * this.facing : 0
 		this.streak.update(dt, this.x - Back, this.y, Alive && m !== "wave" && Streaks, P2)

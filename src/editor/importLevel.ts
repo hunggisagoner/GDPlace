@@ -232,6 +232,23 @@ const TriggerFields = (id: number, p: Record<string, string>): { startMode: numb
 	}
 }
 
+// the Group ID names a level carries in its header (kA55)
+export function parseGroupNames(level: string): Record<number, string> {
+	const parts = level.split(";", 1)[0].split(",")
+	const at = parts.indexOf("kA55")
+	const Names: Record<number, string> = {}
+	if (at < 0 || !parts[at + 1]) return Names
+	for (const Kind of parts[at + 1].split("|")) {
+		if (!Kind.startsWith("1:")) continue // 1 = group ids, the other kinds are not used here
+		for (const Pair of Kind.slice(2).split("^")) {
+			const [Id, Name] = Pair.split("~")
+			const Number_ = parseInt(Id)
+			if (Number_ >= 1 && Number_ <= 999 && Name) Names[Number_] = Name
+		}
+	}
+	return Names
+}
+
 export function parseLevelString(level: string, info: Map<number, ObjectInfo>): Parsed {
 	const segments = level.split(";")
 	const channels = parseChannels(segments[0] ?? "")

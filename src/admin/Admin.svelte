@@ -18,7 +18,8 @@
     import { getUsernameBadge, forgetUserLook } from "../backend/database"
     import GDPanel from "../ui/GDPanel.svelte"
     import { exportLevel } from "../editor/exportGmd"
-    import { levelStringFromFile, parseLevelString } from "../editor/importLevel"
+    import { RefreshGroups } from "../editor/groupNames"
+    import { levelStringFromFile, parseGroupNames, parseLevelString } from "../editor/importLevel"
     import objectList from "../objects.json"
     import {
         MAX_STOPS,
@@ -157,6 +158,11 @@
                 })) as { imported: number; skipped: number }
                 imported += res.imported
                 skipped += res.skipped
+            }
+            const names = parseGroupNames(level)
+            if (Object.keys(names).length) {
+                await api("admin", { action: "importGroupNames", names })
+                await RefreshGroups(true)
             }
             await api("admin", { action: "reloadAll" }) // everybody loads the new level
             toast.push(
