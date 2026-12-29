@@ -15,6 +15,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
 		title: "Object picker",
 		changes: [
 			"The object picker now has new tabs: blocks, slopes, hazards, orbs, pixel art, particles, decorations and triggers.",
+			"Swing now flips gravity once for every press, and looks like in Geometry Dash: jet flames, a tilting body and a long thin trail.",
+			"The UFO now lines up with its hitbox.",
 		],
 	},
 	{

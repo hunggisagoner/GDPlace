@@ -481,6 +481,9 @@ export class Playtest {
 	private waveTrail = new Ribbon(0.6, 7, 1, 14)
 	private streak = new Ribbon(0.25, 7, 0.7)
 	private spiderDash = new SpiderDash()
+	private swingTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL) // the thin line the swing leaves behind
+	private flames: { sprite: PIXI.Sprite; growth: number }[] = [] // swing jets: back, top, bottom
+	private flameTime = 0
 	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
 	private booms: { s: PIXI.Sprite; t: number }[] = []
 	private trailAcc = 0
@@ -728,6 +731,8 @@ export class Playtest {
 		this.streak = new Ribbon(0.25, 7, 0.7)
 		this.waveTrail.attach(fx)
 		this.streak.attach(fx)
+		this.swingTrail = new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL)
+		this.swingTrail.attach(fx)
 		this.ObjectHitboxes = null
 		this.OrbitGraphics = null
 		const zoom = window.innerHeight / VIEW_HEIGHT
@@ -771,6 +776,7 @@ export class Playtest {
 		this.cube = null
 		this.waveTrail.clear()
 		this.streak.clear()
+		this.swingTrail.clear()
 		this.spiderDash.clear()
 		this.fx?.destroy({ children: true })
 		this.fx = null
@@ -810,6 +816,7 @@ export class Playtest {
 		this.spin = 0
 		this.waveTrail.clear()
 		this.streak.clear()
+		this.swingTrail.clear()
 		this.spiderDash.clear()
 		this.used.clear()
 		this.gdir = (this.startFlags & 1) !== 0 ? -1 : 1
@@ -852,6 +859,7 @@ export class Playtest {
 	private setMode(mode: Mode) {
 		this.mode = mode
 		this.rig = null
+		this.flames = []
 		if (!this.cube) return
 		this.cube.sortableChildren = false
 		for (const c of this.cube.removeChildren()) c.destroy()
@@ -891,14 +899,26 @@ export class Playtest {
 		else if (mode === "ship") (part("cube_1", G, 3.5, 2.7, 0.232), part("cube_2", C, 3.5, 2.7, 0.232), part("jet_1", G, 0, -1, 0.2), part("jet_2", C, 0, 0, 0.2)) // lined up like the game's jetpack
 		else if (mode === "ball") (part("ball_1", G, 0, 0, 0.43), part("ball_2", C, 0, 0, 0.43)) // 71px art -> 30 units, like the hitbox
 		else if (mode === "ufo") {
-			// the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
-			part("cube_1", G, 0, 10, 0.26)
-			part("cube_2", C, 0, 10, 0.26)
-			part("ufo_1", G)
-			part("ufo_2", C)
-			part("ufo_3", 0xffffff, 0, 14.5, 0.5, 0.6)
+			// the bottom of the saucer rests on the bottom of the hitbox; the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
+			part("cube_1", G, 0, 3, 0.26)
+			part("cube_2", C, 0, 3, 0.26)
+			part("ufo_1", G, 0, -7)
+			part("ufo_2", C, 0, -7)
+			part("ufo_3", 0xffffff, 0, 7.5, 0.5, 0.6)
 		} else if (mode === "wave") (part("dart_1", G, 0, 0, 0.5), part("dart_2", C, 0, 0, 0.5))
-		else if (mode === "swing") (part("swing_1", G), part("swing_2", C), part("swing_3", 0xffffff, 0, 0, 0.5, 0.8))
+		else if (mode === "swing") {
+			// the reference engine's three fireBoost jets, under the icon: [x, y, turn]
+			for (const [x, y, Turn] of [[-16.5, 0, -Math.PI / 2], [-14, 11.5, (-3 * Math.PI) / 4], [-14, -11.5, -Math.PI / 4]]) {
+				const Flame = PIXI.Sprite.from("/gd/player/fireBoost_001.png")
+				Flame.anchor.set(0.5, 0)
+				Flame.position.set(x, y)
+				Flame.rotation = Turn
+				Flame.visible = false
+				this.cube.addChild(Flame)
+				this.flames.push({ sprite: Flame, growth: 0 })
+			}
+			part("swing_1", G), part("swing_2", C), part("swing_3", 0xffffff, 0, 0, 0.5, 0.8)
+		}
 		else rig(mode === "robot" ? "robot" : "spider")
 		this.hbKey = ""
 		this.hb = null
@@ -2062,9 +2082,11 @@ export class Playtest {
 			if (edge) {
 				this.gdir = -this.gdir
 				g = this.gdir
+				this.vy *= 0.8 // the flip takes some of the speed away (the reference engine flipGravity)
 				this.onGround = false
+				this.jumpEdge = false // one press is one flip, not one per physics step of this frame
 			}
-			this.vy -= P * (this.mini ? 0.6 : 0.4) * ACC * dt * g
+			this.vy -= P * (this.mini ? 0.555 : 0.37) * ACC * dt * g // about 1150 units/s², measured from the game
 			if (!this.gdAccel) this.vy = Math.max(-16 * V, Math.min(16 * V, this.vy))
 		} else if (mode === "robot") {
 			const grav = 0.9 * c.grav * ACC
@@ -2134,6 +2156,7 @@ export class Playtest {
 					if (exit) {
 						this.waveTrail.cut()
 						this.streak.cut()
+		this.swingTrail.cut()
 						this.y = exit.y
 						this.onGround = false
 					}
@@ -2246,6 +2269,7 @@ export class Playtest {
 	private teleport(Source: GDObject, ExitId: number) {
 		this.waveTrail.cut()
 		this.streak.cut()
+		this.swingTrail.cut()
 		const Group = Source.TriggerValue(1, 0)
 		const Target = Group ? this.GroupAnchors.get(Group) : undefined
 		if (Target) {
@@ -2323,6 +2347,7 @@ export class Playtest {
 		if (this.fx && y !== this.y) {
 			this.waveTrail.cut()
 			this.streak.cut()
+		this.swingTrail.cut()
 			this.spiderDash.start(this.fx, this.x, this.y, y, this.facing, this.mix(0xffffff, P1, 0.42))
 		}
 		this.y = y
@@ -2436,8 +2461,9 @@ export class Playtest {
 		const m = this.mode
 		this.waveTrail.update(dt, this.x, this.y, Alive && m === "wave", P1)
 		// ship, UFO and swing always leave a streak, ball and robot only in the air, and anything that dashes
-		const Streaks = this.dash > 0 || m === "ship" || m === "ufo" || m === "swing" || ((m === "ball" || m === "robot") && !this.onGround)
-		const Back = m === "ship" || m === "ufo" || m === "swing" ? 10 * this.facing : 0
+		this.swingTrail.update(dt, this.x, this.y, Alive && m === "swing", P1)
+		const Streaks = this.dash > 0 || m === "ship" || m === "ufo" || ((m === "ball" || m === "robot") && !this.onGround)
+		const Back = m === "ship" || m === "ufo" ? 10 * this.facing : 0
 		this.streak.update(dt, this.x - Back, this.y, Alive && m !== "wave" && Streaks, P2)
 		if (!Alive) return
 		const k = this.mini ? 0.6 : 1
@@ -2524,7 +2550,7 @@ export class Playtest {
 		const m = this.mode
 		const k = this.mini ? 0.6 : 1
 		this.cube.scale.x = k * this.facing // face the way we are moving (also when going backwards)
-		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
+		this.cube.scale.y = (m === "ball" || m === "swing" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
 		this.drawHitbox()
 		this.DrawObjectHitboxes()
 		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8 * this.facing
@@ -2536,11 +2562,30 @@ export class Playtest {
 		} else if (m === "ball") {
 			this.spin -= (this.vx / 15) * dt
 			this.cube.rotation = this.spin
-		} else if (m === "ufo" || m === "swing") {
+		} else if (m === "swing") {
+			// nose along the flight path (the reference engine updateSwingRotation)
+			const Aim = this.onGround ? 0 : Math.atan2(this.vy, SPEED) * this.facing
+			this.cube.rotation += (Aim - this.cube.rotation) * Math.min(1, dt * 9)
+			this.drawFlames(dt)
+		} else if (m === "ufo") {
 			// lean with the climb
 			const Lean = Math.max(-0.25, Math.min(0.25, (this.vy / 1600) * this.facing))
 			this.cube.rotation += (Lean - this.cube.rotation) * Math.min(1, dt * 12)
 		} else this.cube.rotation = 0
+	}
+
+	// back jet always burns; the one below in normal gravity, the one above when flipped
+	private drawFlames(dt: number) {
+		this.flameTime += dt
+		this.flames.forEach((Flame, i) => {
+			const On = i === 0 || (i === 1 ? this.gdir > 0 : this.gdir < 0)
+			Flame.growth = On ? Math.min(1, Flame.growth + dt / 0.2) : Math.max(0, Flame.growth - dt / 0.5)
+			const Size = Flame.growth * Flame.growth * (3 - 2 * Flame.growth)
+			const Flicker = 0.975 + 0.195 * Math.sin(this.flameTime * (65 / 1.5) + i)
+			Flame.sprite.visible = Size > 0.01
+			// negative y: the world is drawn upside down
+			Flame.sprite.scale.set(0.41 * Size, -0.5 * Flicker * Size)
+		})
 	}
 
 	private focus(snap: boolean) {

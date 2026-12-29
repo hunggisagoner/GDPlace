@@ -10,8 +10,8 @@ export class Ribbon {
 	private gap = true
 	private Graphics = new PIXI.Graphics()
 
-	constructor(private life: number, private width: number, private alpha: number, private glow = 0) {
-		this.Graphics.blendMode = PIXI.BLEND_MODES.ADD
+	constructor(private life: number, private width: number, private alpha: number, private glow = 0, blend = PIXI.BLEND_MODES.ADD) {
+		this.Graphics.blendMode = blend
 	}
 
 	attach(Parent: PIXI.Container) {
