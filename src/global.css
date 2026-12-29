@@ -235,7 +235,7 @@ body.playtesting .corner_btn:not(.keep),
 body.playtesting .menu,
 body.playtesting .tool_btn,
 body.playtesting .zoom_btn,
-body.playtesting .wd_trash,
+body.playtesting .gd_trash,
 body.playtesting .top_tools,
 body.playtesting .fs_btn,
 body.playtesting .place_button,
@@ -281,11 +281,11 @@ html, body, * { scrollbar-width: none; }
 @keyframes gd_in_left { from { translate: calc(-150 * var(--u)) 0; scale: 1.25; opacity: 0; } }
 @keyframes gd_in_right { from { translate: calc(150 * var(--u)) 0; scale: 1.25; opacity: 0; } }
 @keyframes gd_in_bottom { from { translate: 0 calc(150 * var(--u)); opacity: 0; } }
-.corner_btn.left, .wd_trash { animation: gd_in_left 1s cubic-bezier(0.19, 1, 0.22, 1) backwards; }
-.corner_btn.right, .layer_selector, .wd_modes { animation: gd_in_right 1s cubic-bezier(0.19, 1, 0.22, 1) 0.05s backwards; }
+.corner_btn.left, .gd_trash { animation: gd_in_left 1s cubic-bezier(0.19, 1, 0.22, 1) backwards; }
+.corner_btn.right, .layer_selector, .gd_modes { animation: gd_in_right 1s cubic-bezier(0.19, 1, 0.22, 1) 0.05s backwards; }
 .username_display, .scrubber { animation: gd_in_top 1s cubic-bezier(0.19, 1, 0.22, 1) 0.05s backwards; }
 @media (prefers-reduced-motion: reduce) {
-	.corner_btn, .wd_trash, .layer_selector, .wd_modes, .username_display, .scrubber { animation: none !important; }
+	.corner_btn, .gd_trash, .layer_selector, .gd_modes, .username_display, .scrubber { animation: none !important; }
 }
 
 button[role="checkbox"] .box {

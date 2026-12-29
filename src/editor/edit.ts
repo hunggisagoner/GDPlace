@@ -440,7 +440,7 @@ export const EDIT_BUTTONS = [
 // The Transform tab exactly like the reference editor's Edit tab (level-editor.js, _buildObjectGrid): 12 buttons per page
 // (6 x 2, round green button + icon), move arrows by 3 / 60 / 300 / 1 / 30 units, flips, 90 and 45 degree rotations.
 // Our own scale buttons come last. The keyboard shortcuts stay on EDIT_BUTTONS above.
-export type WdEditItem = {
+export type EditItem = {
     icon: string
     angle: number
     scale: number
@@ -449,16 +449,16 @@ export type WdEditItem = {
     needsFreeRotation?: boolean // 45 degrees: not allowed for solid blocks
     cb: (obj: GDObject) => void
 }
-const wdIcon = (n: string) => `/gd/editor/wd/${n}.png`
-const wdMoves: [number, string, number][] = [
+const editIcon = (n: string) => `/gd/editor/buttons/${n}.png`
+const editMoves: [number, string, number][] = [
     [3, "edit_upBtn_001", 1],
     [60, "edit_upBtn2_001", 1],
     [300, "edit_upBtn3_001", 1],
     [1, "edit_upBtn_001", 0.7],
     [30, "edit_upBtn5_001", 1],
 ]
-export const WD_EDIT_ITEMS: WdEditItem[] = [
-    ...wdMoves.flatMap(([d, icon, scale]) =>
+export const EDIT_ITEMS: EditItem[] = [
+    ...editMoves.flatMap(([d, icon, scale]) =>
         // up, down, left, right (the same order and angles as the reference editor)
         (
             [
@@ -468,7 +468,7 @@ export const WD_EDIT_ITEMS: WdEditItem[] = [
                 ["right", 90, d, 0],
             ] as [string, number, number, number][]
         ).map(([name, angle, dx, dy]) => ({
-            icon: wdIcon(icon),
+            icon: editIcon(icon),
             angle,
             scale,
             flipX: false,
@@ -479,12 +479,12 @@ export const WD_EDIT_ITEMS: WdEditItem[] = [
             },
         }))
     ),
-    { icon: wdIcon("edit_flipYBtn_001"), angle: 90, scale: 0.8, flipX: false, title: "Flip horizontally", cb: (o) => o.transform(0, true, false, true) },
-    { icon: wdIcon("edit_flipXBtn_001"), angle: 90, scale: 0.8, flipX: false, title: "Flip vertically", cb: (o) => o.transform(0, false, true, true) },
-    { icon: wdIcon("edit_ccwBtn_001"), angle: 0, scale: 0.8, flipX: true, title: "Rotate 90° clockwise", cb: (o) => o.transform(90, false, false, true) },
-    { icon: wdIcon("edit_ccwBtn_001"), angle: 0, scale: 0.8, flipX: false, title: "Rotate 90° counter-clockwise", cb: (o) => o.transform(-90, false, false, true) },
-    { icon: wdIcon("edit_rotate45rBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° clockwise", needsFreeRotation: true, cb: (o) => o.transform(45, false, false, false) },
-    { icon: wdIcon("edit_rotate45lBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° counter-clockwise", needsFreeRotation: true, cb: (o) => o.transform(-45, false, false, false) },
+    { icon: editIcon("edit_flipYBtn_001"), angle: 90, scale: 0.8, flipX: false, title: "Flip horizontally", cb: (o) => o.transform(0, true, false, true) },
+    { icon: editIcon("edit_flipXBtn_001"), angle: 90, scale: 0.8, flipX: false, title: "Flip vertically", cb: (o) => o.transform(0, false, true, true) },
+    { icon: editIcon("edit_ccwBtn_001"), angle: 0, scale: 0.8, flipX: true, title: "Rotate 90° clockwise", cb: (o) => o.transform(90, false, false, true) },
+    { icon: editIcon("edit_ccwBtn_001"), angle: 0, scale: 0.8, flipX: false, title: "Rotate 90° counter-clockwise", cb: (o) => o.transform(-90, false, false, true) },
+    { icon: editIcon("edit_rotate45rBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° clockwise", needsFreeRotation: true, cb: (o) => o.transform(45, false, false, false) },
+    { icon: editIcon("edit_rotate45lBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° counter-clockwise", needsFreeRotation: true, cb: (o) => o.transform(-45, false, false, false) },
     { icon: "/gd/editor/edit/scale_up.png", angle: 0, scale: 0.5, flipX: false, title: "Scale up", cb: (o) => (o.scale += 0.1) },
     { icon: "/gd/editor/edit/scale_down.png", angle: 0, scale: 0.5, flipX: false, title: "Scale down", cb: (o) => (o.scale -= 0.1) },
 ]

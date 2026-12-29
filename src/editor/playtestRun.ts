@@ -2429,7 +2429,7 @@ export class Playtest {
 
 	// Particle numbers are the reference engine's own (player.js _initParticles), halved because a block there is 60 units and
 	// ours is 30: 16px "square" sprite at scale 0.5 -> 4 units, speeds 110-190 -> 55-95, gravity 600 -> 300, a spawn every 1/30 s.
-	private static readonly WD_K = 0.5
+	private static readonly PARTICLE_SCALE = 0.5
 	private effects(dt: number) {
 		this.spiderDash.update(dt)
 		const Alive = this.dead <= 0 && !this.playerHidden
@@ -2452,7 +2452,7 @@ export class Playtest {
 		if (this.onGround && !this.wasGround) this.puff(4) // landing
 		this.wasGround = this.onGround
 		this.trailAcc += dt
-		const K = Playtest.WD_K
+		const K = Playtest.PARTICLE_SCALE
 		while (this.trailAcc > 1 / 30) {
 			this.trailAcc -= 1 / 30
 			const k = this.mini ? 0.6 : 1
@@ -2474,7 +2474,7 @@ export class Playtest {
 
 	/** landing burst: 250-350 speed, 210-330 degrees, 10px squares, gravity 1000 (scaled like the rest) */
 	private puff(n: number) {
-		const K = Playtest.WD_K
+		const K = Playtest.PARTICLE_SCALE
 		for (let i = 0; i < n * 3; i++) {
 			const a = ((210 + Math.random() * 120) * Math.PI) / 180
 			const v = (250 + Math.random() * 100) * K

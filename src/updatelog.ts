@@ -10,6 +10,14 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
 	{
+		version: "2.1.22",
+		date: "Dec 29, 2026",
+		title: "Object picker",
+		changes: [
+			"The object picker now has new tabs: blocks, slopes, hazards, orbs, pixel art, particles, decorations and triggers.",
+		],
+	},
+	{
 		version: "2.1.21",
 		date: "Dec 28, 2026",
 		title: "Gameplay objects",

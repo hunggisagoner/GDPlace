@@ -1,4 +1,5 @@
 <script lang="ts">
+    import TAB_IDS from "../Tabs.json"
     import { fly } from "svelte/transition"
     import GDPanel from "../ui/GDPanel.svelte"
 
@@ -28,7 +29,7 @@
         OBJECT_SETTINGS,
         SetChannelTable,
     } from "./object"
-    import { EDIT_BUTTONS, PALETTE, WD_EDIT_ITEMS } from "./edit"
+    import { EDIT_BUTTONS, PALETTE, EDIT_ITEMS } from "./edit"
     import OBJECT_NAMES from "../objectNames.json"
     import { view, OnLayer, OTHER_LAYER_ALPHA, resetObjectColors } from "./nodes"
     import { lazyLoad } from "../lazyLoad"
@@ -866,7 +867,7 @@
 
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash edit tab
     const PAGE_SIZE = 12
-    const TRANSFORM_PAGES = Math.ceil(WD_EDIT_ITEMS.length / PAGE_SIZE)
+    const TRANSFORM_PAGES = Math.ceil(EDIT_ITEMS.length / PAGE_SIZE)
 
     enum ColorChannel {
         Main,
@@ -875,40 +876,31 @@
 
     let currentChannel = ColorChannel.Main
 
-    // temporary way of generating categories
-    let categoryList = []
-    //console.log(OBJECT_SETTINGS)
-    OBJECT_SETTINGS.forEach((x) => {
-        if (!categoryList.includes(x.category)) categoryList.push(x.category)
-    })
-    // GD's own object tabs, in the order and with the names the real editor uses (lists: src/gdTabs.json, read from the game)
-    const TABS: { key: string; name: string; icon: number }[] = [
-        { key: "blocks", name: "Blocks", icon: 1 },
-        { key: "outlines", name: "Outlines", icon: 69 },
-        { key: "slopes", name: "Slopes", icon: 682 },
-        { key: "spikes", name: "Spikes", icon: 8 },
-        { key: "slabs", name: "Slabs and planks", icon: 506 },
-        { key: "gameplay", name: "Gameplay objects", icon: 36 },
-        { key: "animated", name: "Animated objects", icon: 918 },
-        { key: "pixel", name: "Pixel art", icon: 2070 },
-        { key: "items", name: "Items", icon: 1756 },
-        { key: "deco", name: "Decorations", icon: 3801 },
-        { key: "pulsing", name: "Pulsing objects", icon: 180 },
-        { key: "rotating", name: "Rotating objects", icon: 89 },
-        { key: "triggers", name: "Triggers", icon: 29 },
-        { key: "legacy", name: "Legacy and hidden", icon: 9 },
-        { key: "admin", name: "Admin objects", icon: 31 },
+    // the object tabs of web-dashers, with its tab art (icon and button in one picture) and its way of
+    // sorting objects into them (lists: src/Tabs.json). The admin tab is our own: one of those buttons
+    // with the moderator badge in place of its icon (tab_admin.png).
+    const TABS: { key: string; name: string; art: number }[] = [
+        { key: "blocks", name: "Blocks", art: 1 },
+        { key: "slopes", name: "Slopes", art: 6 },
+        { key: "spikes", name: "Hazards", art: 2 },
+        { key: "gameplay", name: "Orbs, pads and portals", art: 3 },
+        { key: "pixel", name: "Pixel art", art: 7 },
+        { key: "particle", name: "Particles", art: 8 },
+        { key: "deco", name: "Decorations", art: 4 },
+        { key: "triggers", name: "Triggers", art: 5 },
+        { key: "admin", name: "Admin objects", art: 0 },
     ]
-    // categories that web-dashers has too use its tab art (icon and button in one picture)
-    const TAB_ART: Record<string, number> = { blocks: 1, spikes: 2, gameplay: 3, deco: 4, triggers: 5, slopes: 6, pixel: 7 }
-    categoryList = TABS.map((t) => t.key)
+    // like web-dashers, one object can be in two tabs (a slope is also in its blocks or decorations)
+    const TAB_SETS: Record<string, Set<number>> = Object.fromEntries(Object.entries(TAB_IDS).map(([Key, Ids]) => [Key, new Set(Ids as number[])]))
+    const inTab = (x: { id: number; category: string }, Tab: string) => (x.category === "admin" ? Tab === "admin" : !!TAB_SETS[Tab]?.has(x.id))
+    const categoryList = TABS.map((t) => t.key)
     const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]))
 
     // admin-only objects (Start Pos, End trigger) are hidden from everybody else
     $: isAdminUser = !!$currentUserData?.data?.admin
-    $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser)
+    $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser).sort((a, b) => a.id - b.id)
     // tabs with nothing to show (Triggers for non-admins) are hidden
-    $: tabList = categoryList.filter((c) => menuObjects.some((x) => x.category === c))
+    $: tabList = categoryList.filter((c) => menuObjects.some((x) => inTab(x, c)))
 
     let lastPlaced = 0
     let lastDeleted = 0
@@ -2566,7 +2558,7 @@
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
-        <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
+        <button class="gd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
             <img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
@@ -2901,7 +2893,7 @@
                                         <!-- the reference editor colour wheel: hue ring + saturation / brightness disc, then the hex box -->
                                         <div class="hsv_picker">
                                             <div
-                                                class="wd_wheel"
+                                                class="gd_wheel"
                                                 class:disabled={!colorTintable || colorObj == null}
                                                 on:pointerdown={wheelDown}
                                                 on:pointermove={wheelMove}
@@ -3041,19 +3033,7 @@
                                     objectSearch = ""
                                 }}
                             >
-                                {#if objectTab === "admin"}
-                                    <!-- the objects only admins can place: the moderator badge -->
-                                    <img draggable="false" alt="" class="obj_tab_icon" src="/ui/badge/mod.png" />
-                                {:else if TAB_ART[objectTab]}
-                                    <img draggable="false" alt="" class="obj_tab_art" class:selected={currentObjectTab === objectTab} src={`/gd/ui-graphics/sprites/tab${TAB_ART[objectTab]}.png`} />
-                                {:else}
-                                <img
-                                    draggable="false"
-                                    alt=""
-                                    class="obj_tab_icon"
-                                    use:lazyLoad={`/gd/objects/main/${TAB_BY_KEY[objectTab]?.icon ?? 1607}.png`}
-                                />
-                                {/if}
+                                <img draggable="false" alt="" class="obj_tab_art" class:selected={currentObjectTab === objectTab} src={`/gd/ui-graphics/sprites/tab${TAB_BY_KEY[objectTab]?.art || "_admin"}.png`} />
                             </button>
                         {/each}
                     </div>
@@ -3068,7 +3048,7 @@
                         <div class="objects_grid" id="objects_list" use:trayWheel>
                             <div class="obj_buttons_container grid_padding">
                                 {#each menuObjects.filter((objectData) =>
-                                    currentObjectTab == objectData.category &&
+                                    inTab(objectData, currentObjectTab) &&
                                     (!objectSearch.trim() ||
                                         String(objectData.id).includes(objectSearch.trim()) ||
                                         String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
@@ -3119,7 +3099,7 @@
                                     </button>
                                 {/each}
                                 {#if !menuObjects.some((objectData) =>
-                                    currentObjectTab == objectData.category &&
+                                    inTab(objectData, currentObjectTab) &&
                                     (!objectSearch.trim() ||
                                         String(objectData.id).includes(objectSearch.trim()) ||
                                         String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
@@ -3196,11 +3176,11 @@
                 </div>
             {/if}
 
-            <div class="wd_modes">
-                <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="wd_pic" src="/gd/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
-                <button class="wd_mode invis_button wiggle_button" class:on={RotateGizmoOn} title="Rotate: show the ring to turn the object (solid blocks turn in steps of 90 degrees)" on:click={rotateTap}><img class="wd_pic wd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="wd_label wd_front">rotate</span></button>
-                <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="wd_pic" src="/gd/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
-                <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="wd_pic" src="/gd/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
+            <div class="gd_modes">
+                <button class="gd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="gd_pic" src="/gd/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={RotateGizmoOn} title="Rotate: show the ring to turn the object (solid blocks turn in steps of 90 degrees)" on:click={rotateTap}><img class="gd_pic gd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="gd_label gd_front">rotate</span></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="gd_pic" src="/gd/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="gd_pic" src="/gd/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
             </div>
 
             {#if currentMenu != EditorMenu.Delete}
@@ -5113,10 +5093,10 @@
         pointer-events: none;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
     }
-    .wd_btn { position: relative; width: 52px; height: 52px; padding: 0; cursor: pointer; }
-    .wd_btn:disabled { opacity: 0.45; cursor: default; }
-    .wd_bg { width: 100%; height: 100%; display: block; pointer-events: none; }
-    .wd_icon { position: absolute; left: 50%; top: 50%; pointer-events: none; max-width: 70%; max-height: 70%; }
+    .gd_btn { position: relative; width: 52px; height: 52px; padding: 0; cursor: pointer; }
+    .gd_btn:disabled { opacity: 0.45; cursor: default; }
+    .gd_bg { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .gd_icon { position: absolute; left: 50%; top: 50%; pointer-events: none; max-width: 70%; max-height: 70%; }
     .page_nav { flex: 0 0 100%; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 0; }
     .page_arrow { width: 26px; padding: 0; line-height: 0; cursor: pointer; }
     .page_arrow img { width: 100%; height: auto; display: block; pointer-events: none; }
@@ -5418,7 +5398,7 @@
         z-index: 16;
     }
     .menu .place_button::before { display: none !important; }
-    .wd_label {
+    .gd_label {
         font-family: Pusab, Helvetica, sans-serif;
         color: #fff;
         font-size: calc(16 * var(--u));
@@ -5428,7 +5408,7 @@
         text-align: center;
         pointer-events: none;
     }
-    .wd_square {
+    .gd_square {
         background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
         border-radius: 0 !important;
@@ -5439,8 +5419,8 @@
         -webkit-text-stroke: calc(2 * var(--u)) #000;
         paint-order: stroke fill;
     }
-    .wd_square.off { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
-    .zoom_btn.wd_square.tool_on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
+    .gd_square.off { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
+    .zoom_btn.gd_square.tool_on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
 
     /* side buttons: container at (W - 48, 120): copy, edit object, edit group, deselect, layer selector */
     .tool_col { display: contents; }
@@ -5486,7 +5466,7 @@
     .zoom_col .zoom_btn:nth-child(5) { left: calc(88 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(6) { left: calc(96 * var(--u)); top: calc(339 * var(--u)); }
     /* top bar: trash at (50, 40) */
-    .wd_trash {
+    .gd_trash {
         position: fixed;
         z-index: 8;
         left: calc(168 * var(--u));
@@ -5495,7 +5475,7 @@
         height: calc(76 * var(--u));
         padding: 0;
     }
-    .wd_trash img { width: 100%; height: 100%; object-fit: contain; }
+    .gd_trash img { width: 100%; height: 100%; object-fit: contain; }
     .top_tools {
         top: calc(8 * var(--u)) !important;
         right: calc(176 * var(--u)) !important;
@@ -5524,9 +5504,9 @@
     @media (pointer: coarse) {
         .fs_btn { display: flex; }
     }
-    .tool_btn.dim, .wd_trash.dim { opacity: 0.5; }
-    .tool_btn.dim, .wd_trash.dim, .wd_mode.off_state, .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tools .ge_tile, .wiggle_button:disabled { pointer-events: none !important; transform: none !important; }
-    .wd_modes {
+    .tool_btn.dim, .gd_trash.dim { opacity: 0.5; }
+    .tool_btn.dim, .gd_trash.dim, .gd_mode.off_state, .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tools .ge_tile, .wiggle_button:disabled { pointer-events: none !important; transform: none !important; }
+    .gd_modes {
         position: absolute;
         right: calc(8 * var(--u));
         top: calc(8 * var(--u));
@@ -5535,7 +5515,7 @@
         grid-auto-rows: calc(89.7 * var(--u));
         gap: calc(4.6 * var(--u));
     }
-    .wd_mode {
+    .gd_mode {
         position: relative;
         width: 100%;
         height: 100%;
@@ -5545,12 +5525,12 @@
         justify-content: center;
         background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
     }
-    .wd_mode.on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
-    .wd_mode.off_state { opacity: 0.5; }
-    .wd_mode img.wd_pic { width: 74%; height: auto; max-height: 62%; object-fit: contain; pointer-events: none; }
-    .wd_mode img.wd_back { position: absolute; width: 60%; max-height: 60%; filter: brightness(0); opacity: 0.35; }
-    .wd_mode .wd_front { position: relative; }
-    .wd_mode .wd_label { font-size: calc(16 * var(--u)); max-width: 92%; overflow: hidden; white-space: nowrap; }
+    .gd_mode.on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
+    .gd_mode.off_state { opacity: 0.5; }
+    .gd_mode img.gd_pic { width: 74%; height: auto; max-height: 62%; object-fit: contain; pointer-events: none; }
+    .gd_mode img.gd_back { position: absolute; width: 60%; max-height: 60%; filter: brightness(0); opacity: 0.35; }
+    .gd_mode .gd_front { position: relative; }
+    .gd_mode .gd_label { font-size: calc(16 * var(--u)); max-width: 92%; overflow: hidden; white-space: nowrap; }
 
     /* ---- GD-style Transform tab (positions in stage units, like the rest of the bar) ---- */
     .edit_pass { pointer-events: none; }
@@ -5612,9 +5592,9 @@
     .em_tab.active { color: #fff; background: #0009; }
     .em_close { margin-left: auto; }
     .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); max-height: calc(100dvh - 90px); padding: 10px; }
-    .wd_wheel { position: relative; width: calc(250 * var(--u)); height: calc(250 * var(--u)); touch-action: none; flex: none; }
-    .wd_wheel.disabled { opacity: 0.45; pointer-events: none; }
-    .wd_wheel img { position: absolute; user-select: none; pointer-events: none; }
+    .gd_wheel { position: relative; width: calc(250 * var(--u)); height: calc(250 * var(--u)); touch-action: none; flex: none; }
+    .gd_wheel.disabled { opacity: 0.45; pointer-events: none; }
+    .gd_wheel img { position: absolute; user-select: none; pointer-events: none; }
     .wheel_ring, .wheel_bezel { inset: 0; width: 100%; height: 100%; }
     .wheel_bezel { inset: 13.3%; width: 73.4%; height: 73.4%; }
     .wheel_disc { position: absolute; inset: 13.3%; border-radius: 50%; background: linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, hsl(var(--hue), 100%, 50%)); }
