@@ -184,7 +184,7 @@
 		width: 46px;
 		height: 46px;
 		border: 0;
-		background: url("/gd/editor/edit/GJ_arrow_01_001.png") center / contain no-repeat;
+		background: url("/editor/edit/GJ_arrow_01_001.png") center / contain no-repeat;
 		cursor: pointer;
 		rotate: 0deg;
 	}

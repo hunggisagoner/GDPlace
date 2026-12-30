@@ -60,16 +60,16 @@
 			<div class="row">
 				<span class="rowid"><GDText font="white" text={Entry.GroupId + ":"} size={40} /></span>
 				<span class="rowname"><GDText font="blue" text={Entry.Name} size={40} /></span>
-				<button class:wiggle_button={true} class="use" aria-label="Use group" on:click={() => dispatch("use", Entry.GroupId)}><img src="/gd/editor/btn/useBtn.png" alt="" /></button>
-				<button class:wiggle_button={true} class="remove" aria-label="Delete name" on:click={() => RemoveGroupName(Entry.GroupId)}><img src="/gd/editor/btn/GJ_deleteBtn_001.png" alt="" /></button>
+				<button class:wiggle_button={true} class="use" aria-label="Use group" on:click={() => dispatch("use", Entry.GroupId)}><img src="/editor/btn/useBtn.png" alt="" /></button>
+				<button class:wiggle_button={true} class="remove" aria-label="Delete name" on:click={() => RemoveGroupName(Entry.GroupId)}><img src="/editor/btn/GJ_deleteBtn_001.png" alt="" /></button>
 			</div>
 		{/each}
 	</div>
 
-	<button class:wiggle_button={true} class="at pick" style="left: 47px; top: 569px" aria-label="Previous" on:click={() => SetCurrentId(CurrentId - 1)}><img src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="at pick" style="left: 47px; top: 569px" aria-label="Previous" on:click={() => SetCurrentId(CurrentId - 1)}><img src="/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
 	<input class="field at number" style="left: 87px; top: 538px; width: 90px; height: 63px" type="text" inputmode="numeric" value={CurrentId} on:change={(e) => SetCurrentId(parseInt(e.currentTarget.value))} />
-	<button class:wiggle_button={true} class="at pick flip" style="left: 217px; top: 569px" aria-label="Next" on:click={() => SetCurrentId(CurrentId + 1)}><img src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
-	<button class:wiggle_button={true} class="at pick" style="left: 278px; top: 569px" aria-label="Next free group" on:click={() => SetCurrentId(freeGroup())}><img class="plusimg" src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="at pick flip" style="left: 217px; top: 569px" aria-label="Next" on:click={() => SetCurrentId(CurrentId + 1)}><img src="/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="at pick" style="left: 278px; top: 569px" aria-label="Next free group" on:click={() => SetCurrentId(freeGroup())}><img class="plusimg" src="/editor/btn/GJ_plus2Btn_001.png" alt="" /></button>
 	<input class="field at" style="left: 326px; top: 538px; width: 269px; height: 63px" type="text" placeholder="Name" maxlength={MaxNameLength} bind:value={NameText} on:input={KeepFontSafe} on:keydown={(e) => e.key === "Enter" && AddName()} />
 	<div class="at" style="left: 626px; top: 537px"><GDButton color="green" fixedWidth={146} fixedHeight={65} label="Add" textSize={52} on:click={AddName} /></div>
 	{#if NameOwnerId}

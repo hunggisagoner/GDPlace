@@ -920,10 +920,10 @@
     let lastPreviewCell: { x: number; y: number } | null = null
 
     let placeTimerSound = new LazyHowl({
-        src: ["/gd/world/crystal01.ogg"],
+        src: ["/world/crystal01.ogg"],
     })
     let deleteTimerSound = new LazyHowl({
-        src: ["/gd/world/achievement_01.ogg"],
+        src: ["/world/achievement_01.ogg"],
     })
 
     const updateTimeLeft = () => {
@@ -2437,7 +2437,7 @@
 			<GDPanel variant="brown" fit={false} width="100%">
 				{#key rev}
 					<div class="info_head">
-						<img draggable="false" alt="" class="info_icon" src={`/gd/objects/main/${$selectedObject.obj.id}.png`} />
+						<img draggable="false" alt="" class="info_icon" src={`/objects/main/${$selectedObject.obj.id}.png`} />
 						<div class="info_title">
 							<div data-copy={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"}><GDText font="gold" text={OBJECT_NAMES[String($selectedObject.obj.id)] ?? "Object"} size={20} /></div>
 							<span data-copy={$selectedObject.obj.id}>Object ID: {$selectedObject.obj.id}</span>
@@ -2573,29 +2573,29 @@
 	{/if}
 
     {#if $appReady && canFullscreen && !settings.hideMenu.enabled}
-        <button class:wiggle_button={true} class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
+        <button class:wiggle_button={true} class="fs_btn invis_button" class:guest={!$canEdit} aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
     {/if}
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
         <button class="gd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
-            <img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
+            <img draggable="false" src="/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
-                <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
+                <img draggable="false" src="/editor/btn/GJ_zoomInBtn_001.png" alt="" />
             </button>
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
-                <img draggable="false" src="/gd/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
+                <img draggable="false" src="/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
             </button>
             <button class="zoom_btn invis_button wiggle_button" aria-label="View" style:display={viewMode ? "" : "none"} title="Show the build menu again" on:click={() => (viewMode = !viewMode)}>
-                <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
+                <img draggable="false" src={"/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
             </button>
             <button class="zoom_btn invis_button wiggle_button" class:dim={pendingObjectCount === 0} aria-label="Undo" title="Undo (Ctrl+Z): take back the last staged object" on:click={undoStaged}>
-                <img draggable="false" src="/gd/editor/btn/GJ_undoBtn_001.png" alt="" />
+                <img draggable="false" src="/editor/btn/GJ_undoBtn_001.png" alt="" />
             </button>
             <button class="zoom_btn invis_button wiggle_button" aria-label="Redo" title="Redo (Ctrl+Y)" on:click={redoStaged}>
-                <img draggable="false" src="/gd/editor/btn/GJ_redoBtn_001.png" alt="" />
+                <img draggable="false" src="/editor/btn/GJ_redoBtn_001.png" alt="" />
             </button>
         </div>
 
@@ -2605,51 +2605,51 @@
         <div class="tool_col">
             <div class="tool_grid">
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy" title="Copy the selected object" on:click={copyObj}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_copyBtn2_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_copyBtn2_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ObjectCopied} aria-label="Paste" title="Paste the copied object" on:click={pasteObj}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_pasteBtn2_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_pasteBtn2_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ActiveIsOrb || !ToolActive} aria-label="Edit special" title="Edit special: orbs and teleport portals" on:click={() => { if (ActiveIsOrb && ToolActive) flagPopup = "orb" }}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_editObjBtn4_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (ToolActive) groupPopupOpen = true }}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_copyStateBtn_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_copyStateBtn_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ValuesCopied || !ToolActive} aria-label="Paste state" title="Paste the copied rotation, flip and scale" on:click={pasteState}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_pasteStateBtn_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_pasteStateBtn_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ValuesCopied || !FullToolActive} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!FullToolActive} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
-                    <img draggable="false" src={colorIcon === "hsv" ? "/gd/editor/btn/GJ_hsvBtn_001.png" : "/gd/editor/btn/GJ_editHSVBtn2_001.png"} alt="" />
+                    <img draggable="false" src={colorIcon === "hsv" ? "/editor/btn/GJ_hsvBtn_001.png" : "/editor/btn/GJ_editHSVBtn2_001.png"} alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Go to layer" title="Go to the editor layer of the object" on:click={GoToObjectLayer}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_goToLayerBtn_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_goToLayerBtn_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
+                    <img draggable="false" src="/editor/btn/GJ_deSelBtn2_001.png" alt="" />
                 </button>
             </div>
             <div class="layer_selector" title="Editor layer">
                 {#if viewLayer < 0}
-                    <button class="layer_arrow invis_button wiggle_button" aria-label="Go to an empty layer" title="Go to a layer nobody has used yet" on:click={goToEmptyLayer}><img draggable="false" src="/gd/editor/btn/GJ_plusBtn_001.png" alt="" /></button>
+                    <button class="layer_arrow invis_button wiggle_button" aria-label="Go to an empty layer" title="Go to a layer nobody has used yet" on:click={goToEmptyLayer}><img draggable="false" src="/editor/btn/GJ_plusBtn_001.png" alt="" /></button>
                 {:else}
-                    <button class="layer_arrow invis_button wiggle_button faint" aria-label="Layer All" on:click={() => setViewLayer(-1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                    <button class="layer_arrow invis_button wiggle_button faint" aria-label="Layer All" on:click={() => setViewLayer(-1)}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                 {/if}
-                <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
                 <span class="layer_label">{viewLayer < 0 ? "All" : viewLayer}</span>
-                <button class="layer_arrow invis_button wiggle_button flip" aria-label="Next layer" on:click={() => setViewLayer(Math.min(MAX_EDITOR_LAYER, viewLayer + 1))}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button flip" aria-label="Next layer" on:click={() => setViewLayer(Math.min(MAX_EDITOR_LAYER, viewLayer + 1))}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
             </div>
         </div>
     {/if}
@@ -2660,22 +2660,22 @@
             <div class="cp_label">{currentChannel === ColorChannel.Main ? "OBJ" : "DET"}</div>
             <div class="cp_panel cp_col" class:cp_off={!colorTintable}>
                 {#if colorTintable}
-                    <div class="cp_bar cp_hue" use:track={(_x, y) => { wH = y * 360; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - (wH || 360) / 360) * 100}%" /></div>
-                    <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wS) * 100}%" /></div>
-                    <div class="cp_bar" style="background: linear-gradient(to bottom, #fff, #000)" use:track={(_x, y) => { wV = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wV) * 100}%" /></div>
-                    <div class="cp_bar" style="background: linear-gradient(to bottom, #{curHex}, #{curHex}00)" use:track={(_x, y) => setOpacityPct(y)}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - curOpacity) * 100}%" /></div>
+                    <div class="cp_bar cp_hue" use:track={(_x, y) => { wH = y * 360; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="top: {(1 - (wH || 360) / 360) * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="top: {(1 - wS) * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, #fff, #000)" use:track={(_x, y) => { wV = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="top: {(1 - wV) * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, #{curHex}, #{curHex}00)" use:track={(_x, y) => setOpacityPct(y)}><img class="cp_knob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="top: {(1 - curOpacity) * 100}%" /></div>
                     <button class:wiggle_button={true} class="cp_swatch invis_button" aria-label="Switch Main / Detail" style="background: #{curHex}" on:click={() => (currentChannel = currentChannel === ColorChannel.Main ? ColorChannel.Detail : ColorChannel.Main)}></button>
                 {/if}
             </div>
         {:else}
             <div class="cp_panel cp_hsv">
                 <div class="cp_hrow">Hue: <GDNumberField Value={hH} Decimals={0} on:commit={(Event_) => { hH = Math.max(-180, Math.min(180, Math.round(Event_.detail))); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hH = Math.round((x * 360 - 180)); applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {((hH + 180) / 360) * 100}%" /></div>
+                <div class="cp_hbar" use:track={(x) => { hH = Math.round((x * 360 - 180)); applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {((hH + 180) / 360) * 100}%" /></div>
                 <div class="cp_hrow">Saturation: <GDNumberField Value={hS} Prefix="x" on:commit={(Event_) => { hS = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
+                <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
                 <div class="cp_hrow">Brightness: <GDNumberField Value={hV} Prefix="x" on:commit={(Event_) => { hV = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
-                <button class:wiggle_button={true} class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
+                <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
+                <button class:wiggle_button={true} class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
             </div>
         {/if}
     {/if}
@@ -2728,7 +2728,7 @@
                                                     style="transform: scale({editButton.scale})"
                                                     class="button_icon"
                                                     alt=""
-                                                    use:lazyLoad={`/gd/editor/edit/${editButton["image"]}.png`}
+                                                    use:lazyLoad={`/editor/edit/${editButton["image"]}.png`}
                                                 />
                                             </button>
                                         {/each}
@@ -2792,7 +2792,7 @@
                                                 }
                                             }}
                                         >
-                                            <img draggable="false" class="button_icon" alt="" use:lazyLoad={`/gd/editor/edit/${editButton["image"]}.png`} />
+                                            <img draggable="false" class="button_icon" alt="" use:lazyLoad={`/editor/edit/${editButton["image"]}.png`} />
                                         </button>
                                     {/each}
                                 </div>
@@ -2921,11 +2921,11 @@
                                                 on:pointercancel={wheelUp}
                                                 role="presentation"
                                             >
-                                                <img class="wheel_ring" draggable="false" src="/gd/editor/btn/huePickerBackground.png" alt="" />
+                                                <img class="wheel_ring" draggable="false" src="/editor/btn/huePickerBackground.png" alt="" />
                                                 <div class="wheel_disc" style="--hue: {wH}"></div>
-                                                <img class="wheel_bezel" draggable="false" src="/gd/editor/btn/colourPickerOverlay.png" alt="" />
-                                                <img class="wheel_handle" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {50 + 45 * Math.cos(((180 - wH) * Math.PI) / 180)}%; top: {50 - 45 * Math.sin(((180 - wH) * Math.PI) / 180)}%" />
-                                                <img class="wheel_handle" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {50 + (wS * 2 - 1) * 36.6}%; top: {50 + (1 - wV * 2) * 36.6}%" />
+                                                <img class="wheel_bezel" draggable="false" src="/editor/btn/colourPickerOverlay.png" alt="" />
+                                                <img class="wheel_handle" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {50 + 45 * Math.cos(((180 - wH) * Math.PI) / 180)}%; top: {50 - 45 * Math.sin(((180 - wH) * Math.PI) / 180)}%" />
+                                                <img class="wheel_handle" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {50 + (wS * 2 - 1) * 36.6}%; top: {50 + (1 - wV * 2) * 36.6}%" />
                                             </div>
                                             <input
                                                 class="hex_input"
@@ -2990,7 +2990,7 @@
                             switchMenu(EditorMenu.Build)
                         }}
                     >
-                        <img draggable="false" src={"/gd/editor/btn/buildBtn" + (currentMenu == EditorMenu.Build && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Build" class="gd_tab_icon" />
+                        <img draggable="false" src={"/editor/btn/buildBtn" + (currentMenu == EditorMenu.Build && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Build" class="gd_tab_icon" />
                         {#if placeTimeLeft != 0}
                             <div
                                 class="radial_timer"
@@ -3006,7 +3006,7 @@
                             switchMenu(EditorMenu.Edit)
                         }}
                     >
-                        <img draggable="false" src={"/gd/editor/btn/editBtn" + (currentMenu == EditorMenu.Edit && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Edit" class="gd_tab_icon" />
+                        <img draggable="false" src={"/editor/btn/editBtn" + (currentMenu == EditorMenu.Edit && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Edit" class="gd_tab_icon" />
                     </button>
                     <button
                         class="gd_tab wiggle_button"
@@ -3016,7 +3016,7 @@
                             switchMenu(EditorMenu.Delete)
                         }}
                     >
-                        <img draggable="false" src={"/gd/editor/btn/deleteBtn" + (currentMenu == EditorMenu.Delete && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Delete" class="gd_tab_icon" />
+                        <img draggable="false" src={"/editor/btn/deleteBtn" + (currentMenu == EditorMenu.Delete && !viewPanelOpen ? "On" : "Off") + ".png"} alt="Delete" class="gd_tab_icon" />
                         {#if deleteTimeLeft != 0}
                             <div
                                 class="radial_timer"
@@ -3030,7 +3030,7 @@
                         title="View: choose what the editor shows"
                         on:click={() => (viewPanelOpen = !viewPanelOpen)}
                     >
-                        <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewPanelOpen ? "On" : "Off") + ".png"} alt="View" class="gd_tab_icon" />
+                        <img draggable="false" src={"/editor/btn/viewBtn" + (viewPanelOpen ? "On" : "Off") + ".png"} alt="View" class="gd_tab_icon" />
                     </button>
             </div>
 
@@ -3053,13 +3053,13 @@
                                     objectSearch = ""
                                 }}
                             >
-                                <img draggable="false" alt="" class="obj_tab_art" class:selected={currentObjectTab === objectTab} src={`/gd/ui-graphics/sprites/tab${TAB_BY_KEY[objectTab]?.art || "_admin"}.png`} />
+                                <img draggable="false" alt="" class="obj_tab_art" class:selected={currentObjectTab === objectTab} src={`/ui-graphics/sprites/tab${TAB_BY_KEY[objectTab]?.art || "_admin"}.png`} />
                             </button>
                         {/each}
                     </div>
                     <div class="objects_grid_container build_objects_grid">
-                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
-                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <div
                             class="tray"
                             bind:clientHeight={trayH}
@@ -3104,7 +3104,7 @@
                                             alt=""
                                             class="button_icon"
                                             style={THUMB_FIX[objectData.id] ?? ""}
-                                            use:lazyLoad={`/gd/objects/main/${objectData.id}${objectData.id === 1049 ? "_tray" : ""}.png`}
+                                            use:lazyLoad={`/objects/main/${objectData.id}${objectData.id === 1049 ? "_tray" : ""}.png`}
                                         />
                                         {#if objectData.comment}
                                             <p class="object_comment">
@@ -3143,19 +3143,19 @@
                                         <button class:wiggle_button={true} class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
                                         <button class:wiggle_button={true} class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
                                     </div>
-                                    <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
+                                    <img class="ge_sep" draggable="false" src="/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_steps">
                                         {#each MOVE_STEPS as st, StepIndex}
                                             <button class="ge_tile gray invis_button wiggle_button" class:sel={moveIndex === StepIndex} title={"Move step: " + (st.label ?? stepLabel(st.units)) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + (st.label ?? stepLabel(st.units))} on:click={() => { moveStep = st.units; moveIndex = StepIndex }}>
-                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
+                                                <img draggable="false" src={"/editor/edit/" + st.icon + (StepIndex === 2 ? "_pink" : "") + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
                                             </button>
                                         {/each}
                                     </div>
-                                    <img class="ge_sep" draggable="false" src="/gd/editor/btn/edit_vLine_001.png" alt="" />
+                                    <img class="ge_sep" draggable="false" src="/editor/btn/edit_vLine_001.png" alt="" />
                                     <div class="ge_tools">
                                         {#each GE_TOOLS as t}
                                             <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb && !t.mode} class:sel={!!t.mode && ActiveShapeMode === t.mode} disabled={(!!(t.cb || t.mode) && !ToolActive) || (!!t.mode && !hasSelection)} title={t.title} aria-label={t.title} on:click={() => (!t.cb && !t.mode ? ShowComingSoon() : t.mode ? ToggleShapeMode(t.mode) : applyEdit(t.cb))}>
-                                                <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
+                                                <img draggable="false" src={"/editor/edit/" + t.icon + ".png"} alt="" />
                                                 {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
                                             </button>
                                         {/each}
@@ -3190,17 +3190,17 @@
                             title={toggle.label + (toggle.works ? "" : " (coming soon)")}
                             on:click={() => (toggle.works ? toggleView(toggle.key) : ShowComingSoon())}
                         >
-                            <img draggable="false" src={"/gd/editor/btn/" + toggle.icon + ".png"} alt={toggle.label} />
+                            <img draggable="false" src={"/editor/btn/" + toggle.icon + ".png"} alt={toggle.label} />
                         </button>
                     {/each}
                 </div>
             {/if}
 
             <div class="gd_modes">
-                <button class="gd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="gd_pic" src="/gd/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
-                <button class="gd_mode invis_button wiggle_button" class:on={RotateGizmoOn} title="Rotate: show the ring to turn the object (solid blocks turn in steps of 90 degrees)" on:click={rotateTap}><img class="gd_pic gd_back" src="/gd/editor/edit/edit_ccwBtn.png" alt="" /><span class="gd_label gd_front">rotate</span></button>
-                <button class="gd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="gd_pic" src="/gd/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
-                <button class="gd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="gd_pic" src="/gd/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><img class="gd_pic" src="/editor/btn/edit_swipeBtn_001.png" alt="Swipe" /></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={RotateGizmoOn} title="Rotate: show the ring to turn the object (solid blocks turn in steps of 90 degrees)" on:click={rotateTap}><img class="gd_pic gd_back" src="/editor/edit/edit_ccwBtn.png" alt="" /><span class="gd_label gd_front">rotate</span></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><img class="gd_pic" src="/editor/btn/edit_freeMoveBtn_001.png" alt="Free move" /></button>
+                <button class="gd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><img class="gd_pic" src="/editor/btn/edit_snapBtn_001.png" alt="Snap" /></button>
             </div>
 
             {#if currentMenu != EditorMenu.Delete}
@@ -3380,25 +3380,25 @@
 
 {#if (ActiveShapeMode === ShapeMode.Scale || ActiveShapeMode === ShapeMode.ScaleXY) && (hasSelection || HasShapeTarget())}
     <div class="shape_panel" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(ActiveShapeMode === ShapeMode.Scale ? 70 : 110, ShapeBox.Top - 10)}px">
-        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+        <button class="shape_lock invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/editor/edit/warpLockOnBtn.png" : "/editor/edit/warpLockOffBtn.png"} alt="" /></button>
         {#if ActiveShapeMode === ShapeMode.Scale}
             <div class="shape_row">
                 <GDText font="gold" text="Scale:" size={26} />
                 <GDNumberField Value={ShapeValues.Scale} on:commit={(Event_) => ApplyShapeChange("scale", Event_.detail, true)} />
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("scale")}><img draggable="false" src="/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.Scale)} on:input={(Event_) => SliderSetShape("scale", Event_.detail)} /></div>
         {:else}
             <div class="shape_row">
                 <GDText font="gold" text="ScaleY:" size={26} />
                 <GDNumberField Value={ShapeValues.ScaleY} on:commit={(Event_) => ApplyShapeChange("y", Event_.detail, true)} />
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("y")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("y")}><img draggable="false" src="/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleY)} on:input={(Event_) => SliderSetShape("y", Event_.detail)} /></div>
             <div class="shape_row">
                 <GDText font="gold" text="ScaleX:" size={26} />
                 <GDNumberField Value={ShapeValues.ScaleX} on:commit={(Event_) => ApplyShapeChange("x", Event_.detail, true)} />
-                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("x")}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+                <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => ResetShapePart("x")}><img draggable="false" src="/editor/edit/replayBtn.png" alt="" /></button>
             </div>
             <div class="shape_slider"><GDSlider variant="move" height={20} value={ScaleToSlider(ShapeValues.ScaleX)} on:input={(Event_) => SliderSetShape("x", Event_.detail)} /></div>
         {/if}
@@ -3408,26 +3408,26 @@
 {#if ActiveShapeMode === ShapeMode.Warp && (hasSelection || HasShapeTarget()) && WarpCornerPoints.length === 4}
     <div class="shape_overlay">
         <div class="warp_row" style="left: {ShapeBox.Left + ShapeBox.Width / 2}px; top: {Math.max(40, ShapeBox.Top - 56)}px">
-            <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/gd/editor/edit/warpLockOnBtn.png" : "/gd/editor/edit/warpLockOffBtn.png"} alt="" /></button>
-            <button class="invis_button wiggle_button" aria-label="Anchor opposite side" title={WarpAnchor ? "Opposite side stays in place" : "Scale around the centre"} on:click={() => (WarpAnchor = !WarpAnchor)}><img draggable="false" src={WarpAnchor ? "/gd/editor/edit/warpAnchorOnBtn.png" : "/gd/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
-            <button class="invis_button wiggle_button" aria-label="Snap to steps" title="Snap" on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/gd/editor/edit/warpGridOnBtn.png" : "/gd/editor/edit/warpGridOffBtn.png"} alt="" /></button>
-            <button class="invis_button wiggle_button" aria-label="Rotate handle" title="Rotate handle" on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/gd/editor/edit/warpRotateOnBtn.png" : "/gd/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Lock position" title={ScaleLockPosition ? "Position locked" : "Position unlocked"} on:click={() => (ScaleLockPosition = !ScaleLockPosition)}><img draggable="false" src={ScaleLockPosition ? "/editor/edit/warpLockOnBtn.png" : "/editor/edit/warpLockOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Anchor opposite side" title={WarpAnchor ? "Opposite side stays in place" : "Scale around the centre"} on:click={() => (WarpAnchor = !WarpAnchor)}><img draggable="false" src={WarpAnchor ? "/editor/edit/warpAnchorOnBtn.png" : "/editor/edit/warpAnchorOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Snap to steps" title="Snap" on:click={() => (WarpGrid = !WarpGrid)}><img draggable="false" src={WarpGrid ? "/editor/edit/warpGridOnBtn.png" : "/editor/edit/warpGridOffBtn.png"} alt="" /></button>
+            <button class="invis_button wiggle_button" aria-label="Rotate handle" title="Rotate handle" on:click={() => (WarpRotate = !WarpRotate)}><img draggable="false" src={WarpRotate ? "/editor/edit/warpRotateOnBtn.png" : "/editor/edit/warpRotateOffBtn.png"} alt="" /></button>
         </div>
-                <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[0].X}px; top: {WarpCornerPoints[0].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [0])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[1].X}px; top: {WarpCornerPoints[1].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[2].X}px; top: {WarpCornerPoints[2].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[3].X}px; top: {WarpCornerPoints[3].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[1].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[1].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[2].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[2].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [2, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[2].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[2].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[1].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[1].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [1, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
-        <img class="shape_handle" draggable="false" src="/gd/editor/edit/warpBtn_01.png" alt="" style="left: {ShapeBox.Left + ShapeBox.Width / 2 + WarpPivot.X}px; top: {ShapeBox.Top + ShapeBox.Height / 2 + WarpPivot.Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "pivot")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+                <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[0].X}px; top: {WarpCornerPoints[0].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [0])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[1].X}px; top: {WarpCornerPoints[1].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[2].X}px; top: {WarpCornerPoints[2].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {WarpCornerPoints[3].X}px; top: {WarpCornerPoints[3].Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "corner", [3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[1].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[1].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 1])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[2].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[2].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [2, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[0].X + WarpCornerPoints[2].X) / 2}px; top: {(WarpCornerPoints[0].Y + WarpCornerPoints[2].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [0, 2])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_02.png" alt="" style="left: {(WarpCornerPoints[1].X + WarpCornerPoints[3].X) / 2}px; top: {(WarpCornerPoints[1].Y + WarpCornerPoints[3].Y) / 2}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "edge", [1, 3])} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
+        <img class="shape_handle" draggable="false" src="/editor/edit/warpBtn_01.png" alt="" style="left: {ShapeBox.Left + ShapeBox.Width / 2 + WarpPivot.X}px; top: {ShapeBox.Top + ShapeBox.Height / 2 + WarpPivot.Y}px" on:pointerdown={(Event_) => BeginShapeDrag(Event_, "pivot")} on:pointermove={MoveShapeDrag} on:pointerup={EndShapeDrag} on:pointercancel={EndShapeDrag} />
         {#if WarpRotate}
             {#each RotateEdges(WarpCornerPoints) as EdgeCorners}
                 <img
                     class="shape_handle"
                     draggable="false"
-                    src="/gd/editor/edit/warpBtn_03.png"
+                    src="/editor/edit/warpBtn_03.png"
                     alt=""
                     style="left: {RotateHandlePoint(EdgeCorners).X}px; top: {RotateHandlePoint(EdgeCorners).Y}px; transform: translate(-50%, -50%) rotate({RotateHandlePoint(EdgeCorners).Angle}deg)"
                     on:pointerdown={(Event_) => BeginShapeDrag(Event_, "rotate")}
@@ -3446,7 +3446,7 @@
         <img
             class="shape_handle rotate_knob"
             draggable="false"
-            src={RotateKnobHeld ? "/gd/editor/edit/rotationControlBtn02.png" : "/gd/editor/edit/rotationControlBtn01.png"}
+            src={RotateKnobHeld ? "/editor/edit/rotationControlBtn02.png" : "/editor/edit/rotationControlBtn01.png"}
             alt=""
             style="left: {RotateGizmoCentre.X + Math.cos((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px; top: {RotateGizmoCentre.Y + Math.sin((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px"
             on:pointerdown={BeginKnobDrag}
@@ -3456,7 +3456,7 @@
         />
         <div class="rotate_readout" style="left: {RotateGizmoCentre.X + Math.cos((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius + 120}px; top: {RotateGizmoCentre.Y + Math.sin((RotateGizmoAngle * Math.PI) / 180) * RotateGizmoRadius}px">
             <GDNumberField Value={RotateGizmoAngle} on:commit={(Event_) => SetPreviewRotation(Event_.detail)} />
-            <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => SetPreviewRotation(0)}><img draggable="false" src="/gd/editor/edit/replayBtn.png" alt="" /></button>
+            <button class="shape_reset invis_button wiggle_button" aria-label="Reset" title="Reset" on:click={() => SetPreviewRotation(0)}><img draggable="false" src="/editor/edit/replayBtn.png" alt="" /></button>
         </div>
     </div>
 {/if}
@@ -3847,7 +3847,7 @@
         top: 8%;
         height: 84%;
         width: 6px;
-        background: url(/gd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        background: url(/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
         pointer-events: none;
     }
 
@@ -3969,7 +3969,7 @@
 
     .obj_tab_button {
         background-color: transparent;
-        background-image: url("/gd/ui/GJ_button_04-category-clean.png");
+        background-image: url("/ui/GJ_button_04-category-clean.png");
         background-repeat: no-repeat;
         background-position: center;
         background-size: 100% 100%;
@@ -4251,7 +4251,7 @@
         min-width: calc(var(--grid-button-size) * 0.94);
         min-height: calc(var(--grid-button-size) * 0.94);
         border-radius: 0;
-        background: url("/gd/ui/GJ_button_04-clean.png") center / 100% 100% no-repeat;
+        background: url("/ui/GJ_button_04-clean.png") center / 100% 100% no-repeat;
         box-shadow: none;
         display: flex;
         justify-content: center;
@@ -5280,7 +5280,7 @@
         top: calc(21 * var(--u));
         width: calc(3 * var(--u));
         height: calc(158 * var(--u));
-        background: url(/gd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        background: url(/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
         pointer-events: none;
     }
     .menu::before { left: calc(200 * var(--u)); }
@@ -5444,7 +5444,7 @@
         pointer-events: none;
     }
     .gd_square {
-        background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
+        background: url(/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
@@ -5454,8 +5454,8 @@
         -webkit-text-stroke: calc(2 * var(--u)) #000;
         paint-order: stroke fill;
     }
-    .gd_square.off { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
-    .zoom_btn.gd_square.tool_on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
+    .gd_square.off { background-image: url(/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
+    .zoom_btn.gd_square.tool_on { background-image: url(/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
 
     /* side buttons: container at (W - 48, 120): copy, edit object, edit group, deselect, layer selector */
     .tool_col { display: contents; }
@@ -5558,9 +5558,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
+        background: url(/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
     }
-    .gd_mode.on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
+    .gd_mode.on { background-image: url(/ui-graphics/sprites/GJ_button_02.png); }
     .gd_mode.off_state { opacity: 0.5; }
     .gd_mode img.gd_pic { width: 74%; height: auto; max-height: 62%; object-fit: contain; pointer-events: none; }
     .gd_mode img.gd_back { position: absolute; width: 60%; max-height: 60%; filter: brightness(0); opacity: 0.35; }
@@ -5575,12 +5575,12 @@
     .buttons_panel.view_open > :not(.gd_view) { display: none !important; }
     .gd_view { position: absolute; left: calc(262 * var(--u)); right: calc(262 * var(--u)); top: calc(12 * var(--u)); bottom: calc(12 * var(--u)); display: grid; grid-template-columns: repeat(9, calc(76 * var(--u))); grid-auto-rows: calc(76 * var(--u)); gap: calc(8 * var(--u)); align-content: center; justify-content: center; pointer-events: auto; z-index: 9; }
     .gd_view .view_tile img { width: 78%; height: 78%; object-fit: contain; }
-    .gd_view .ge_tile.gray.view_tile.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_03.png); }
+    .gd_view .ge_tile.gray.view_tile.sel { background-image: url(/ui-graphics/sprites/GJ_button_03.png); }
     .gd_view .view_tile:not(.sel) img { filter: grayscale(1) brightness(0.8); }
     .gd_view .view_tile.not_wired { filter: brightness(0.6) saturate(0.8); }
     .ge_arrow {
         position: absolute; width: calc(66 * var(--u)); height: calc(66 * var(--u)); padding: 0; border: 0; cursor: pointer;
-        background: url(/gd/editor/edit/GJ_arrow_01_001.png) center / auto 82% no-repeat; rotate: var(--rot, 0deg);
+        background: url(/editor/edit/GJ_arrow_01_001.png) center / auto 82% no-repeat; rotate: var(--rot, 0deg);
     }
         .ge_arrow.up { --rot: 90deg; left: calc(67 * var(--u)); top: 0; }
     .ge_arrow.down { --rot: -90deg; left: calc(67 * var(--u)); bottom: 0; }
@@ -5592,9 +5592,9 @@
     .ge_step.fine { color: #ffc24d; }
     .ge_steps { position: absolute; left: calc(50% - 120 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
     .ge_tools { position: absolute; left: calc(50% + 70 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(4, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
-    .ge_tile { position: relative; width: 100%; height: 100%; padding: 0; background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
-    .ge_tile.gray { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png); }
-    .ge_tile.gray.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
+    .ge_tile { position: relative; width: 100%; height: 100%; padding: 0; background: url(/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
+    .ge_tile.gray { background-image: url(/ui-graphics/sprites/GJ_button_04.png); }
+    .ge_tile.gray.sel { background-image: url(/ui-graphics/sprites/GJ_button_02.png); }
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }

@@ -449,7 +449,7 @@ export type EditItem = {
     needsFreeRotation?: boolean // 45 degrees: not allowed for solid blocks
     cb: (obj: GDObject) => void
 }
-const editIcon = (n: string) => `/gd/editor/buttons/${n}.png`
+const editIcon = (n: string) => `/editor/buttons/${n}.png`
 const editMoves: [number, string, number][] = [
     [3, "edit_upBtn_001", 1],
     [60, "edit_upBtn2_001", 1],
@@ -485,8 +485,8 @@ export const EDIT_ITEMS: EditItem[] = [
     { icon: editIcon("edit_ccwBtn_001"), angle: 0, scale: 0.8, flipX: false, title: "Rotate 90° counter-clockwise", cb: (o) => o.transform(-90, false, false, true) },
     { icon: editIcon("edit_rotate45rBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° clockwise", needsFreeRotation: true, cb: (o) => o.transform(45, false, false, false) },
     { icon: editIcon("edit_rotate45lBtn_001"), angle: 0, scale: 0.85, flipX: false, title: "Rotate 45° counter-clockwise", needsFreeRotation: true, cb: (o) => o.transform(-45, false, false, false) },
-    { icon: "/gd/editor/edit/scale_up.png", angle: 0, scale: 0.5, flipX: false, title: "Scale up", cb: (o) => (o.scale += 0.1) },
-    { icon: "/gd/editor/edit/scale_down.png", angle: 0, scale: 0.5, flipX: false, title: "Scale down", cb: (o) => (o.scale -= 0.1) },
+    { icon: "/editor/edit/scale_up.png", angle: 0, scale: 0.5, flipX: false, title: "Scale up", cb: (o) => (o.scale += 0.1) },
+    { icon: "/editor/edit/scale_down.png", angle: 0, scale: 0.5, flipX: false, title: "Scale down", cb: (o) => (o.scale -= 0.1) },
 ]
 
 export const PALETTE = [

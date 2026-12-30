@@ -809,7 +809,7 @@ export class EditorNode extends PIXI.Container {
 
         this.addChild(this.groundTiling)
 
-        let groundLine = PIXI.Sprite.from("/gd/world/ground_line.png")
+        let groundLine = PIXI.Sprite.from("/world/ground_line.png")
         groundLine.anchor.set(0.5, 1)
         this.addChild(groundLine)
 
@@ -1193,7 +1193,7 @@ export class ObjectNode extends PIXI.Container {
     ) {
         super()
         let mainSprite = new PIXI.Sprite(
-            getTexture(`/gd/objects/main/${obj.id}.png`)
+            getTexture(`/objects/main/${obj.id}.png`)
         )
 
         this.parentGroup = layerGroup
@@ -1226,7 +1226,7 @@ export class ObjectNode extends PIXI.Container {
         }
 
         let detailSprite = new PIXI.Sprite(
-            getTexture(`/gd/objects/detail/${obj.id}.png`)
+            getTexture(`/objects/detail/${obj.id}.png`)
         )
         detailSprite.interactive = true
 
@@ -1245,7 +1245,7 @@ export class ObjectNode extends PIXI.Container {
         this.MainSpriteRef = mainSprite
         this.DetailSpriteRef = detailSprite
         if (GLOW_OBJECT_IDS.has(obj.id)) {
-            const GlowSprite = new PIXI.Sprite(getTexture(`/gd/objects/glow/${obj.id}.png`))
+            const GlowSprite = new PIXI.Sprite(getTexture(`/objects/glow/${obj.id}.png`))
             GlowSprite.anchor.set(0.5)
             GlowSprite.scale.set(0.25, -0.25)
             GlowSprite.blendMode = PIXI.BLEND_MODES.ADD

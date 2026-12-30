@@ -5,7 +5,7 @@ import RIGS from "../playerRigs.json"
 export function buildIcon(Target: PIXI.Container, mode: string) {
 	const Result: { rig: { kind: "robot" | "spider"; holders: PIXI.Container[] } | null; flames: { sprite: PIXI.Sprite; growth: number }[] } = { rig: null, flames: [] }
 		const part = (name: string, tint: number, x = 0, y = 0, k = 0.5, alpha = 1) => {
-			const s = PIXI.Sprite.from(`/gd/player/${name}.png`)
+			const s = PIXI.Sprite.from(`/player/${name}.png`)
 			s.anchor.set(0.5)
 			s.scale.set(k, -k) // the editor world is drawn upside down: this keeps the icon upright
 			s.position.set(x, y)
@@ -23,7 +23,7 @@ export function buildIcon(Target: PIXI.Container, mode: string) {
 				const holder = new PIXI.Container()
 				for (const [name, off, tint] of [[p.t, p.o, G], [p.t2, p.o2, C]] as any) {
 					if (!name) continue
-					const s = PIXI.Sprite.from(`/gd/player/parts/${name}`)
+					const s = PIXI.Sprite.from(`/player/parts/${name}`)
 					s.anchor.set(0.5)
 					s.scale.set(0.5, -0.5)
 					s.position.set(off[0] / 2, off[1] / 2)
@@ -49,7 +49,7 @@ export function buildIcon(Target: PIXI.Container, mode: string) {
 		else if (mode === "swing") {
 			// the reference engine's three fireBoost jets, under the icon: [x, y, turn]
 			for (const [x, y, Turn] of [[-16.5, 0, -Math.PI / 2], [-14, 11.5, (-3 * Math.PI) / 4], [-14, -11.5, -Math.PI / 4]]) {
-				const Flame = PIXI.Sprite.from("/gd/player/fireBoost_001.png")
+				const Flame = PIXI.Sprite.from("/player/fireBoost_001.png")
 				Flame.anchor.set(0.5, 0)
 				Flame.position.set(x, y)
 				Flame.rotation = Turn

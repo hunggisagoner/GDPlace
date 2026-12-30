@@ -87,7 +87,7 @@
 	{:else}
 		<div class="panel" style="left: 75px; top: 92px; width: 515px; height: 306px"></div>
 		<GDAt x={332} y={119}><GDText font="white" text={"Hue: " + Math.round(V[12])} size={28} /></GDAt>
-		<GDAt x={560} y={122}><button class="img wiggle_button" aria-label="Reset HSV" on:click={() => Put({ 12: 0, 13: 1, 14: 1, 15: 0 })}><img src="/gd/editor/btn/GJ_trashBtn_001.png" alt="" width="44" /></button></GDAt>
+		<GDAt x={560} y={122}><button class="img wiggle_button" aria-label="Reset HSV" on:click={() => Put({ 12: 0, 13: 1, 14: 1, 15: 0 })}><img src="/editor/btn/GJ_trashBtn_001.png" alt="" width="44" /></button></GDAt>
 		<GDAt x={332} y={167}><div style="width: 400px"><GDSlider height={24} value={(V[12] + 180) / 360} on:input={(e) => Put({ 12: Math.round(e.detail * 360) - 180 })} /></div></GDAt>
 		<GDTick x={134} y={214} checked={!!(V[15] & 4)} on:toggle={() => Put({ 15: V[15] ^ 4, 13: V[15] & 4 ? 1 : 0 })} />
 		<GDAt x={362} y={215}><GDText font="white" text={"Saturation: " + (V[15] & 4 ? "+" : "x") + V[13].toFixed(2)} size={28} /></GDAt>
@@ -97,13 +97,13 @@
 		<GDAt x={332} y={357}><div style="width: 400px"><GDSlider height={24} value={V[15] & 8 ? (V[14] + 1) / 2 : V[14] / 2} on:input={(e) => Put({ 14: V[15] & 8 ? e.detail * 2 - 1 : e.detail * 2 })} /></div></GDAt>
 
 		<GDTick x={845} y={53} label={"Static\nHSV"} size={19} checked={!!V[17]} on:toggle={(e) => Put({ 17: e.detail ? 1 : 0 })} />
-		<GDAt x={934} y={153}><button class="img wiggle_button" aria-label="Special colours" on:click={() => (Special = "copy")}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" width="44" /></button></GDAt>
+		<GDAt x={934} y={153}><button class="img wiggle_button" aria-label="Special colours" on:click={() => (Special = "copy")}><img src="/editor/btn/GJ_plus2Btn_001.png" alt="" width="44" /></button></GDAt>
 		<GDAt x={820} y={177}><GDText font="gold" text="Color ID" size={28} /></GDAt>
 		<GDAt x={820} y={243}>
 			<div class="stepper">
-				<button class="img wiggle_button" aria-label="Previous colour" on:click={() => Put({ 16: Step(V[16], -1) })}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" height="50" /></button>
+				<button class="img wiggle_button" aria-label="Previous colour" on:click={() => Put({ 16: Step(V[16], -1) })}><img src="/editor/btn/edit_leftBtn_001.png" alt="" height="50" /></button>
 				<input class="box" style="width: 112px; height: 66px" type="text" aria-label="Color ID" value={Label(V[16])} on:change={(e) => Put({ 16: Math.max(0, Math.min(999, parseInt(e.currentTarget.value) || 0)) })} />
-				<button class="img wiggle_button flip" aria-label="Next colour" on:click={() => Put({ 16: Step(V[16], 1) })}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" height="50" /></button>
+				<button class="img wiggle_button flip" aria-label="Next colour" on:click={() => Put({ 16: Step(V[16], 1) })}><img src="/editor/btn/edit_leftBtn_001.png" alt="" height="50" /></button>
 			</div>
 		</GDAt>
 	{/if}
@@ -128,7 +128,7 @@
 
 	<GDAt x={826} y={562}><GDText font="gold" text={V[6] ? "Channel ID" : "Group ID"} size={28} /></GDAt>
 	{#if V[6]}
-		<GDAt x={940} y={560}><button class="img wiggle_button" aria-label="Special channels" on:click={() => (Special = "target")}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" width="36" /></button></GDAt>
+		<GDAt x={940} y={560}><button class="img wiggle_button" aria-label="Special channels" on:click={() => (Special = "target")}><img src="/editor/btn/GJ_plus2Btn_001.png" alt="" width="36" /></button></GDAt>
 	{/if}
 	<GDAt x={826} y={627}><GDGroupId value={mode} max={9999} channel={!!V[6]} freeGroup={V[6] ? freeChannel : freeGroup} showFind={true} on:change={(e) => SetTarget(e.detail)} on:find={() => (NamesOpen = true)} /></GDAt>
 

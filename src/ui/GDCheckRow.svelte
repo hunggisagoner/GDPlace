@@ -6,7 +6,7 @@
 </script>
 
 <button type="button" role="checkbox" aria-checked={checked} class="row" on:click={() => dispatch("toggle", !checked)}>
-	<img class="box" draggable="false" alt="" src={checked ? "/gd/editor/btn/GJ_checkOn_001.png" : "/gd/editor/btn/GJ_checkOff_001.png"} />
+	<img class="box" draggable="false" alt="" src={checked ? "/editor/btn/GJ_checkOn_001.png" : "/editor/btn/GJ_checkOff_001.png"} />
 	<span class="label">{label}</span>
 </button>
 

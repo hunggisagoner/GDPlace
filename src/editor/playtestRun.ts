@@ -2345,7 +2345,7 @@ export class Playtest {
 				return Sprite
 			}
 			const Line = (Top: boolean) => {
-				const Sprite = PIXI.Sprite.from("/gd/world/ground_line.png")
+				const Sprite = PIXI.Sprite.from("/world/ground_line.png")
 				Sprite.anchor.set(0.5, 1)
 				Sprite.scale.y = Top ? -1 : 1
 				return Sprite
@@ -2471,7 +2471,7 @@ export class Playtest {
 				this.booms.splice(i, 1)
 				continue
 			}
-			e.s.texture = PIXI.Texture.from(`/gd/fx/${(BOOM as any)[n].f}`)
+			e.s.texture = PIXI.Texture.from(`/fx/${(BOOM as any)[n].f}`)
 		}
 	}
 
@@ -2509,7 +2509,7 @@ export class Playtest {
 
 	private explode(x = this.x, y = this.y) {
 		if (!this.fx) return
-		const s = new PIXI.Sprite(PIXI.Texture.from(`/gd/fx/${(BOOM as any)[0].f}`))
+		const s = new PIXI.Sprite(PIXI.Texture.from(`/fx/${(BOOM as any)[0].f}`))
 		s.anchor.set(0.5)
 		s.scale.set(0.3, -0.3)
 		s.tint = P1
@@ -2534,7 +2534,7 @@ export class Playtest {
 		this.editorMusic = !!pixiApp.playingMusic
 		if (this.editorMusic) pixiApp.stopMusic()
 		try {
-			const a = new Audio("/gd/music/StereoMadness.mp3")
+			const a = new Audio("/music/StereoMadness.mp3")
 			a.loop = true
 			a.volume = Math.max(0, Math.min(1, Number(getMusicVolume()) || 0.5))
 			this.audio = a

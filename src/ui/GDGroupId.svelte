@@ -15,10 +15,10 @@
 </script>
 
 <div class="row">
-	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => Step(-1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow" aria-label="Previous" on:click={() => Step(-1)}><img src="/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 	<div class="cluster">
 		{#if freeGroup}
-			<button class:wiggle_button={true} class="side" aria-label="Next free group" on:click={() => dispatch("change", Clamp(freeGroup()))}><img src="/gd/editor/btn/GJ_idNextBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="side" aria-label="Next free group" on:click={() => dispatch("change", Clamp(freeGroup()))}><img src="/editor/btn/GJ_idNextBtn_001.png" alt="" /></button>
 		{/if}
 		<div class="field" class:joinedleft={!!freeGroup} class:joinedright={showFind}>
 			{#if Named}
@@ -28,10 +28,10 @@
 			{/if}
 		</div>
 		{#if showFind}
-			<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={() => dispatch("find")}><img src="/gd/editor/btn/GJ_idSearchBtn_001.png" alt="" /></button>
+			<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={() => dispatch("find")}><img src="/editor/btn/GJ_idSearchBtn_001.png" alt="" /></button>
 		{/if}
 	</div>
-	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => Step(1)}><img src="/gd/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+	<button class:wiggle_button={true} class="arrow flip" aria-label="Next" on:click={() => Step(1)}><img src="/editor/btn/edit_leftBtn_001.png" alt="" /></button>
 </div>
 
 <style>

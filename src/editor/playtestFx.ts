@@ -94,7 +94,7 @@ export class SpiderDash {
 	private bursts: Burst[] = []
 
 	start(Parent: PIXI.Container, x: number, from: number, to: number, facing: number, tint: number) {
-		const Frames = Array.from({ length: 8 }, (_, i) => PIXI.Texture.from(`/gd/fx/spiderDash_00${i + 1}.png`))
+		const Frames = Array.from({ length: 8 }, (_, i) => PIXI.Texture.from(`/fx/spiderDash_00${i + 1}.png`))
 		const Line = new PIXI.Sprite(Frames[0])
 		Line.anchor.set(0.5)
 		Line.position.set(x, (from + to) / 2)
@@ -189,7 +189,7 @@ export class HitboxTrail {
 	die(Parent: PIXI.Container, x: number, y: number, half: number) {
 		const A = this.current(Parent)
 		this.line(A, x, y)
-		const Cross = PIXI.Sprite.from("/gd/fx/d_cross_01_001.png")
+		const Cross = PIXI.Sprite.from("/fx/d_cross_01_001.png")
 		Cross.anchor.set(0.5)
 		Cross.scale.set((half * 2) / 88, -(half * 2) / 88) // the picture is 88 px wide
 		Cross.position.set(x, y)

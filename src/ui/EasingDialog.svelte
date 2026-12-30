@@ -45,11 +45,11 @@
 		<GDAt x={Column(Index)} y={44 + Row(Index)}><span class="name" class:chosen={easing === Index}>{Name}</span></GDAt>
 		<GDAt x={Column(Index)} y={92 + Row(Index)}>
 			<button class="cell" class:chosen={easing === Index} aria-label={Name} aria-pressed={easing === Index} on:click={() => dispatch("easing", Index)}>
-				<img class="square" draggable="false" alt="" src="/gd/objects/main/1.png" style="left: {Places[Index]}px" />
+				<img class="square" draggable="false" alt="" src="/objects/main/1.png" style="left: {Places[Index]}px" />
 			</button>
 		</GDAt>
 	{/each}
-	<GDAt x={758} y={498}><button class="img wiggle_button" aria-label="Restart preview" on:click={Restart}><img class="replay" draggable="false" alt="" src="/gd/editor/btn/GJ_updateBtn_001.png" /></button></GDAt>
+	<GDAt x={758} y={498}><button class="img wiggle_button" aria-label="Restart preview" on:click={Restart}><img class="replay" draggable="false" alt="" src="/editor/btn/GJ_updateBtn_001.png" /></button></GDAt>
 
 	<GDAt x={131} y={596}><GDText font="gold" text="Duration:" size={28} /></GDAt>
 	<GDAt x={271} y={595}><input class="box" style="width: 111px; height: 47px; font-size: 26px" type="text" inputmode="decimal" aria-label="Duration" value={duration.toFixed(2)} on:change={(e) => dispatch("duration", Within(Read(e), 0, 999))} /></GDAt>
@@ -92,7 +92,7 @@
 		inset: 0;
 		box-sizing: border-box;
 		border: 14px solid transparent;
-		border-image: url("/gd/ui-graphics/sprites/square04_001.png") 37% fill;
+		border-image: url("/ui-graphics/sprites/square04_001.png") 37% fill;
 		filter: brightness(0);
 		opacity: 0.22;
 	}

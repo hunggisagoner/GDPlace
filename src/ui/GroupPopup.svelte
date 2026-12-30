@@ -82,7 +82,7 @@
 	const Soon = () => void toast.push("Coming soon")
 
 	const PINK = "hue-rotate(115deg) saturate(1.1) brightness(1.08)"
-	const TEAL_ARROW = "/gd/editor/btn/GJ_arrow_02_001.png"
+	const TEAL_ARROW = "/editor/btn/GJ_arrow_02_001.png"
 	const Z_LEFT = [21, 100, 179, 258, 337, 413, 490, 567, 646]
 	const SIDE = [
 		{ label: "Copy", top: 1, run: Copy },
@@ -113,9 +113,9 @@
 
 <GDDialog title="" width={872} height={694} infoAt="right" sideRoom={100} helpLines={HELP} on:close={() => !Open && dispatch("close")}>
 	<div class="at" style="left: 151px; top: 37px"><GDText font="gold" text="Editor L" size={39} /></div>
-	<button class="at img wiggle_button" style="left: 266px; top: 33px" aria-label="Free editor layer" on:click={() => { const L = freeLayer(); Edit((o) => (o.editorLayer = L)) }}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" width="38" /></button>
+	<button class="at img wiggle_button" style="left: 266px; top: 33px" aria-label="Free editor layer" on:click={() => { const L = freeLayer(); Edit((o) => (o.editorLayer = L)) }}><img src="/editor/btn/GJ_plus2Btn_001.png" alt="" width="38" /></button>
 	<div class="at" style="left: 432px; top: 37px"><GDText font="gold" text="Editor L2" size={39} /></div>
-	<button class="at img wiggle_button" style="left: 556px; top: 33px" aria-label="Free editor layer 2" on:click={() => { const L = freeLayer(); Edit((o) => (o.editorLayer2 = L)) }}><img src="/gd/editor/btn/GJ_plus2Btn_001.png" alt="" width="38" /></button>
+	<button class="at img wiggle_button" style="left: 556px; top: 33px" aria-label="Free editor layer 2" on:click={() => { const L = freeLayer(); Edit((o) => (o.editorLayer2 = L)) }}><img src="/editor/btn/GJ_plus2Btn_001.png" alt="" width="38" /></button>
 	<div class="at" style="left: 714px; top: 37px"><GDText font="gold" text="Z Order" size={39} /></div>
 
 	<div class="at" style="left: 153px; top: 101px"><GDStepper arrow={TEAL_ARROW} value={Shown.editorLayer} max={9999} on:change={(e) => Edit((o) => (o.editorLayer = e.detail))} /></div>

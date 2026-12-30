@@ -46,8 +46,8 @@ for k in sorted(objs, key=int):
         continue
     # reference sheets are 2x (60px per block); GDPlace sprites are 4x (120px per block)
     img = img.resize((img.size[0] * 2, img.size[1] * 2), Image.LANCZOS)
-    img.save(f"{gp}/public/gd/objects/main/{i}.png", optimize=True)
-    Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(f"{gp}/public/gd/objects/detail/{i}.png")
+    img.save(f"{gp}/public/objects/main/{i}.png", optimize=True)
+    Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(f"{gp}/public/objects/detail/{i}.png")
     e = {"id": i, "offset_x": 0, "offset_y": 0, "tintable": bool(d.get("can_color")) or t == "deco" and False,
          "solid": t == "solid", "category": CAT[t], "lazy": True, "source": "web-dashers"}
     if t == "hazard":

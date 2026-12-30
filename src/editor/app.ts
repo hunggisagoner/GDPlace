@@ -230,7 +230,7 @@ export class EditorApp {
 
             // for (let i = 0; i < 100; i++) {
             //     let sprite = new PIXI.Sprite(
-            //         PIXI.Texture.from("gd/objects/main/1.png")
+            //         PIXI.Texture.from("objects/main/1.png")
             //     );
             //     sprite.position.x = i;
             //     this.editorNode.addChild(sprite);
@@ -517,15 +517,15 @@ export class EditorApp {
                 add("/world/bg_01.png")
                 add("/world/ground.png")
                 // fire
-                add(`/gd/objects/main/920.png`)
-                add(`/gd/objects/detail/920.png`)
-                add(`/gd/objects/main/923.png`)
-                add(`/gd/objects/detail/923.png`)
+                add(`/objects/main/920.png`)
+                add(`/objects/detail/920.png`)
+                add(`/objects/main/923.png`)
+                add(`/objects/detail/923.png`)
                 for (let object of objectList as any[]) {
                     // objects imported from the reference editor load on demand (there are 1500+ of them)
                     if (object.lazy) continue
-                    add(`/gd/objects/main/${object.id}.png`)
-                    add(`/gd/objects/detail/${object.id}.png`)
+                    add(`/objects/main/${object.id}.png`)
+                    add(`/objects/detail/${object.id}.png`)
                 }
             } catch (e) {
                 console.warn("could not add asset to loader", e)

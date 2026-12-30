@@ -4,7 +4,7 @@
 	export let hex = "ffffff"
 
 	const dispatch = createEventDispatcher<{ colour: string }>()
-	const Sheet = "/gd/ui-graphics/sheets/CCControlColourPickerSpriteSheet-uhd.png"
+	const Sheet = "/ui-graphics/sheets/CCControlColourPickerSpriteSheet-uhd.png"
 	const Frames: Record<string, [number, number, number, number]> = {
 		"colourPicker": [1, 1591, 52, 52],
 		"colourPickerBackground": [698, 325, 440, 440],

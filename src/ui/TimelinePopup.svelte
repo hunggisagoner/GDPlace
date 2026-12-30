@@ -55,7 +55,7 @@
 			<div class="list">
 				{#each rows as r}
 					<button class="item" on:click={() => jump(r)}>
-						<img class="icon" draggable="false" alt="" src={`/gd/objects/main/${r.id}.png`} />
+						<img class="icon" draggable="false" alt="" src={`/objects/main/${r.id}.png`} />
 						<span class="what">
 							<b>{r.title}</b>
 							<span>{r.text}{r.group ? ` (in group ${r.group})` : ""}</span>

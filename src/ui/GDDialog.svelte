@@ -49,9 +49,9 @@
 			<div class="board" style:width="{width}px" style:height="{height}px">
 				<div class="title" style:top="{titleTop}px" hidden={!title}>
 					<GDText font={titleFont} text={title} size={44} />
-					{#if showInfo && infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+					{#if showInfo && infoAt === "title"}<button class:wiggle_button={true} class="info beside" aria-label="Help" on:click={ShowHelp}><img src="/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				</div>
-				{#if showInfo && infoAt !== "title"}<button class:wiggle_button={true} class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/gd/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
+				{#if showInfo && infoAt !== "title"}<button class:wiggle_button={true} class="info {infoAt}" aria-label="Help" on:click={ShowHelp}><img src="/editor/btn/GJ_infoIcon_001.png" alt="" /></button>{/if}
 				<slot />
 				{#if closeButton}<button class:wiggle_button={true} class="closex" aria-label="Close" on:click={() => dispatch("close")}><img src="/ui/panel/GJ_closeBtn_001.png" alt="" /></button>{/if}
 				{#if showOk}<div class="ok"><GDButton color="green" label="OK" fixedWidth={123} fixedHeight={64} textSize={38} on:click={() => dispatch("close")} /></div>{/if}

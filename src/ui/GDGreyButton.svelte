@@ -25,7 +25,7 @@
 		cursor: pointer;
 		border-style: solid;
 		border-width: 13px;
-		border-image: url(/gd/ui/GJ_button_04-clean.png) 52 fill / 13px stretch;
+		border-image: url(/ui/GJ_button_04-clean.png) 52 fill / 13px stretch;
 	}
 	.grey.selected {
 		border-image-source: url(/ui/panel/GJ_button_02.png);

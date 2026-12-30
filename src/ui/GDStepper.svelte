@@ -4,7 +4,7 @@
 	export let value = 0
 	export let min = 0
 	export let max = 999
-	export let arrow = "/gd/editor/btn/edit_leftBtn_001.png"
+	export let arrow = "/editor/btn/edit_leftBtn_001.png"
 	export let tint = "none"
 	export let span = 198
 	export let arrowHeight = 56
@@ -19,9 +19,9 @@
 <div class="stepper" style:width="{span}px" style:height="{boxHeight}px">
 	<button class:wiggle_button={true} class="arrow" style="left: 0" aria-label="Previous" on:click={() => Set(value - 1)}><img src={arrow} alt="" style:height="{arrowHeight}px" style:filter={tint} /></button>
 	<div class="box" style:width="{boxWidth}px">
-		{#if onNext}<button class:wiggle_button={true} class="side" aria-label="Next free" on:click={onNext}><img src="/gd/editor/btn/GJ_idNextBtn_001.png" alt="" style:height="{boxHeight}px" /></button>{/if}
+		{#if onNext}<button class:wiggle_button={true} class="side" aria-label="Next free" on:click={onNext}><img src="/editor/btn/GJ_idNextBtn_001.png" alt="" style:height="{boxHeight}px" /></button>{/if}
 		<input type="number" {min} {max} {value} on:change={(e) => Set(+e.currentTarget.value)} />
-		{#if onFind}<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={onFind}><img src="/gd/editor/btn/GJ_idSearchBtn_001.png" alt="" style:height="{boxHeight}px" /></button>{/if}
+		{#if onFind}<button class:wiggle_button={true} class="side" aria-label="Group ID names" on:click={onFind}><img src="/editor/btn/GJ_idSearchBtn_001.png" alt="" style:height="{boxHeight}px" /></button>{/if}
 	</div>
 	<button class:wiggle_button={true} class="arrow right" style="left: 100%" aria-label="Next" on:click={() => Set(value + 1)}><img src={arrow} alt="" style:height="{arrowHeight}px" style:filter={tint} /></button>
 </div>

@@ -20,5 +20,5 @@ Svelte, Vite, PixiJS and Cloudflare Workers with D1.
 ## Credits
 
 - Based on [PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022) (MIT, © Spu7Nix, FlowVix, DexterHill0, GDColon).
-- Some editor assets and object data come from open-source projects, see `LICENSE` and `public/gd/WEB_DASHERS_NOTICE.md`.
+- Some editor assets and object data come from open-source projects, see `LICENSE` and `public/WEB_DASHERS_NOTICE.md`.
 - *Geometry Dash* and all of its art belong to **RobTop Games**. This is a fan project and is not affiliated with RobTop.

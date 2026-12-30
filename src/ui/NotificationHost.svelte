@@ -108,7 +108,7 @@
         max-height: 92dvh;
         border-style: solid;
         border-width: calc(34px * var(--nk, 1));
-        border-image: url("/gd/ui/square01_001-clean.png") 60 fill / calc(34px * var(--nk, 1)) stretch;
+        border-image: url("/ui/square01_001-clean.png") 60 fill / calc(34px * var(--nk, 1)) stretch;
         /* flat navy under the slices hides hairline seams */
         background: linear-gradient(#002446, #002446) no-repeat center / calc(100% - 40px) calc(100% - 40px);
         padding: 0 14px 6px;
