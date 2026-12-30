@@ -86,7 +86,7 @@ const DEFAULT_SETTINGS = {
         group: "Visual",
         enabled: false,
         label: "Show hitboxes",
-        info: "Shows hitboxes: red = hazard, blue = solid, green = pad, ring or portal.",
+        info: "Shows hitboxes: red = hazard, blue = solid, green = pad, ring, portal or breakable brick.",
         cb: () => {
             pixiApp?.editorNode?.toggleHitboxes()
         },

@@ -1281,8 +1281,8 @@ export class ObjectNode extends PIXI.Container {
             return
         }
         if (!this.hitboxGfx) {
-            // like Geometry Dash: thin outlines only. Red = hazard, blue = solid, green = pads / rings / portals
-            const color = box.k === "hazard" ? 0xff0000 : box.k === "solid" ? 0x0000ff : 0x00ff00
+            // like Geometry Dash: thin outlines only. Red = hazard, blue = solid, green = pads / rings / portals / breakable bricks
+            const color = box.k === "hazard" ? 0xff0000 : box.k === "solid" && this.obj.id !== 143 ? 0x0000ff : 0x00ff00 // 143 = breakable brick
             const g = new PIXI.Graphics()
             g.lineStyle({ width: 1, color, native: true })
             if (box.r) g.drawCircle(0, 0, box.r)

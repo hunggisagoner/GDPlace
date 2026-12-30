@@ -17,6 +17,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Breakable bricks now break when you hit them from below or from the side.",
 			"You can now see other players while playtesting, with their names. Turn it off in settings with Show other players.",
 			"Your own name at the top of the screen is now hidden while playtesting.",
+			"The hitbox of breakable bricks is now green.",
 		],
 	},
 	{
