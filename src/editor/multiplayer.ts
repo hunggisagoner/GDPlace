@@ -1,13 +1,22 @@
 // Other players in the playtest: a WebSocket to the live room of the worker (see LiveRoom in worker/index.js),
 // their icons in the level and their names (chat font, badge, name colour) on top of the screen.
 import * as PIXI from "pixi.js"
-import { buildIcon } from "./playerIcon"
+import { buildIcon, poseRig, stepFlames, type Rig } from "./playerIcon"
+import { trailParticles, landingParticles, jumpParticles, P1, P2, type Body, type Spawn } from "./playerFx"
+import { Ribbon, SpiderDash } from "./playtestFx"
 import { pixiApp } from "./app"
 import { nameCss, parseNameStyle } from "../utils/nameStyle"
 
 export type LiveState = [x: number, y: number, rot: number, mode: string, flags: number]
 type Info = { id: number; name: string; badge: number; color: string | null; s?: LiveState | null }
-type Other = Info & { icon: PIXI.Container | null; tag: HTMLDivElement; mode: string; x: number; y: number; at: number }
+type Fx = {
+	wave: Ribbon; streak: Ribbon; line: Ribbon; dash: SpiderDash
+	rig: Rig | null; flames: { sprite: PIXI.Sprite; growth: number }[]
+	time: number; acc: number; gdir: number; dead: boolean; onGround: boolean; vx: number; vy: number
+}
+type Other = Info & { icon: PIXI.Container | null; tag: HTMLDivElement; mode: string; x: number; y: number; at: number; fx: Fx | null }
+// what the playtest lends to draw the others: the effect layer, its particles and its death explosion
+export type Tools = { fx: PIXI.Container; spawn: Spawn; explode: (x: number, y: number) => void }
 
 const BADGES = ["", "mod", "elder", "leaderboard", "rate"]
 const SEND_EVERY = 66 // ms
@@ -91,7 +100,7 @@ export class Multiplayer {
 		Name.textContent = Player.name
 		tag.appendChild(Name)
 		this.layer.appendChild(tag)
-		this.others.set(Player.id, { ...Player, tag, icon: null, mode: "", x: NaN, y: NaN, at: Date.now() })
+		this.others.set(Player.id, { ...Player, tag, icon: null, fx: null, mode: "", x: NaN, y: NaN, at: Date.now() })
 	}
 
 	private remove(Id: number) {
@@ -99,6 +108,10 @@ export class Multiplayer {
 		if (!Other) return
 		if (Other.icon && !Other.icon.destroyed) Other.icon.destroy({ children: true })
 		Other.tag.remove()
+		if (Other.fx) {
+			for (const Trail of [Other.fx.wave, Other.fx.streak, Other.fx.line]) Trail.destroy()
+			Other.fx.dash.clear()
+		}
 		this.others.delete(Id)
 	}
 
@@ -106,7 +119,7 @@ export class Multiplayer {
 		for (const Id of [...this.others.keys()]) this.remove(Id)
 	}
 
-	draw(ed: any, Seconds: number) {
+	draw(ed: any, Seconds: number, Running: boolean, Tools: Tools) {
 		const Canvas = pixiApp.app.view
 		const Box = Canvas.getBoundingClientRect()
 		const Scale = Box.width / pixiApp.app.screen.width
@@ -116,10 +129,15 @@ export class Multiplayer {
 			if (!State || Date.now() - Other.at > STALE) {
 				Other.tag.style.display = "none"
 				if (Other.icon) Other.icon.visible = false
+				for (const Trail of Other.fx ? [Other.fx.wave, Other.fx.streak, Other.fx.line] : []) Trail.clear()
 				Other.x = NaN
 				continue
 			}
 			const [x, y, rot, mode, flags] = State
+			const gdir = flags & 1 ? -1 : 1
+			const facing = flags & 4 ? -1 : 1
+			const onGround = !!(flags & 8)
+			const dead = !!(flags & 64)
 			if (!Other.icon) {
 				Other.icon = new PIXI.Container()
 				Other.icon.parentGroup = ed.layerGroup
@@ -127,24 +145,71 @@ export class Multiplayer {
 				Other.icon.alpha = 0.75
 				ed.addChild(Other.icon)
 			}
+			if (!Other.fx) {
+				Other.fx = { wave: new Ribbon(0.6, 7, 1, 14), streak: new Ribbon(0.25, 7, 0.7), line: new Ribbon(3, 1.6, 0.95, 0, PIXI.BLEND_MODES.NORMAL), dash: new SpiderDash(), rig: null, flames: [], time: 0, acc: 0, gdir, dead, onGround, vx: 0, vy: 0 }
+				Other.fx.line.attach(Tools.fx)
+				Other.fx.wave.attach(Tools.fx)
+				Other.fx.streak.attach(Tools.fx)
+			}
+			const Fx = Other.fx
+			const Trails = [Fx.wave, Fx.streak, Fx.line]
 			if (Other.mode !== mode) {
 				for (const Child of Other.icon.removeChildren()) Child.destroy({ children: true })
-				buildIcon(Other.icon, mode)
+				Other.icon.sortableChildren = false
+				const Icon = buildIcon(Other.icon, mode)
+				Fx.rig = Icon.rig && { ...Icon.rig, time: 0, anim: "" }
+				Fx.flames = Icon.flames
 				Other.mode = mode
 			}
 			// glide between updates, jump when far (teleport, respawn)
-			if (!(Math.hypot(x - Other.x, y - Other.y) < 200)) (Other.x = x), (Other.y = y)
+			const Far = !(Math.hypot(x - Other.x, y - Other.y) < 200)
+			const Flipped = gdir !== Fx.gdir
+			if (mode === "spider" && Flipped && !Far && !dead && Running) {
+				// the spider teleports: no gliding, the dash line instead
+				Fx.dash.start(Tools.fx, x, Other.y, y, facing, 0xbcff80)
+				for (const Trail of Trails) Trail.cut()
+				Other.y = y
+			}
+			if (Far) {
+				for (const Trail of Trails) Trail.cut()
+				;(Other.x = x), (Other.y = y)
+			}
 			const Blend = Math.min(1, Seconds * 18)
+			const Before = { x: Other.x, y: Other.y }
 			Other.x += (x - Other.x) * Blend
 			Other.y += (y - Other.y) * Blend
+			const Falling = Fx.vy * gdir <= 0
+			if (Seconds > 0) (Fx.vx = (Other.x - Before.x) / Seconds), (Fx.vy = (Other.y - Before.y) / Seconds)
 			const Size = flags & 2 ? 0.6 : 1
-			Other.icon.visible = true
+			Other.icon.visible = !dead
 			Other.icon.position.set(Other.x, Other.y)
-			Other.icon.scale.set(Size * (flags & 4 ? -1 : 1), Size * (flags & 1 && mode !== "ball" && mode !== "swing" ? -1 : 1))
+			Other.icon.scale.set(Size * facing, Size * (mode === "ball" || mode === "swing" ? 1 : gdir))
 			Other.icon.rotation = rot
+			if (Running) {
+				const Body: Body = { x: Other.x, y: Other.y, mode, gdir, facing, mini: !!(flags & 2), half: 15 * Size, onGround, boost: !!(flags & 16) }
+				if (dead && !Fx.dead) Tools.explode(x, y)
+				Fx.wave.update(Seconds, Other.x, Other.y, !dead && mode === "wave", P1)
+				Fx.line.update(Seconds, Other.x, Other.y, !dead, P1)
+				const Streaks = !!(flags & 32) || mode === "ship" || mode === "ufo" || ((mode === "ball" || mode === "robot") && !onGround)
+				const Back = mode === "ship" || mode === "ufo" ? 10 * facing : 0
+				Fx.streak.update(Seconds, Other.x - Back, Other.y, !dead && mode !== "wave" && Streaks, P2)
+				if (!dead) {
+					if (onGround && !Fx.onGround) landingParticles(Tools.spawn, Body, 4)
+					// dust only while moving
+					Fx.acc = !onGround || Math.abs(Fx.vx) > 20 || mode === "ship" || mode === "ufo" ? trailParticles(Tools.spawn, Body, Fx.acc + Seconds) : 0
+					// a UFO jump shows as a sudden turn to going "up"
+					jumpParticles(Tools.spawn, Body, !onGround && Falling && Fx.vy * gdir > 0)
+					stepFlames(Fx.flames, gdir, Seconds, (Fx.time += Seconds))
+					if (Fx.rig) poseRig(Fx.rig, !onGround ? (Fx.vy * gdir > 0 ? "jump" : "fall") : Math.abs(Fx.vx) > 20 ? "run" : "idle", Seconds)
+				}
+				Fx.dash.update(Seconds)
+				Fx.gdir = gdir
+				Fx.dead = dead
+				Fx.onGround = onGround
+			}
 			Point.set(Other.x, Other.y)
 			const Screen = ed.toGlobal(Point)
-			Other.tag.style.display = "flex"
+			Other.tag.style.display = dead ? "none" : "flex"
 			Other.tag.style.left = `${Box.left + Screen.x * Scale}px`
 			Other.tag.style.top = `${Box.top + Screen.y * Scale - 24 * Size * ed.zoom() * Scale}px`
 		}

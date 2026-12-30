@@ -1,7 +1,8 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
 import { ObjectIndex, type Entry } from "./playtestIndex"
-import { buildIcon } from "./playerIcon"
+import { buildIcon, poseRig, stepFlames } from "./playerIcon"
+import { trailParticles, landingParticles, jumpParticles, type Body, type Spawn } from "./playerFx"
 import { Multiplayer } from "./multiplayer"
 import { Ribbon, SpiderDash, HitboxTrail } from "./playtestFx"
 import { TRIGGER_FORMS } from "./triggerForms"
@@ -1119,9 +1120,9 @@ export class Playtest {
 		const ed = pixiApp.editorNode
 		if (!settings.multiplayer?.enabled) return this.live.close()
 		this.live.open()
-		const Hidden = this.dead > 0 || this.playerHidden
-		this.live.send(Hidden ? null : [this.x, this.y, this.cube?.rotation ?? 0, this.mode, (this.gdir < 0 ? 1 : 0) | (this.mini ? 2 : 0) | (this.facing < 0 ? 4 : 0)])
-		this.live.draw(ed, dt)
+		const Flags = (this.gdir < 0 ? 1 : 0) | (this.mini ? 2 : 0) | (this.facing < 0 ? 4 : 0) | (this.onGround ? 8 : 0) | (this.robotJump && this.jump ? 16 : 0) | (this.dash > 0 ? 32 : 0) | (this.dead > 0 ? 64 : 0)
+		this.live.send(this.playerHidden ? null : [this.x, this.y, this.cube?.rotation ?? 0, this.mode, Flags])
+		if (this.fx) this.live.draw(ed, dt, this.state === "running", { fx: this.fx, spawn: this.spawn, explode: (x, y) => this.explode(x, y) })
 	}
 
 	private step(dt: number) {
@@ -2411,38 +2412,12 @@ export class Playtest {
 		if (this.cube) this.cube.visible = false
 	}
 
-	// ---------- robot / spider animation (frames come from the reference engine AnimDesc files) ----------
+	// ---------- robot / spider animation ----------
 	private poseRig(dt: number) {
 		const r = this.rig
 		if (!r) return
-		const air = !this.onGround
-		let anim = "idle"
-		if (air) anim = this.vy * this.gdir > 0 ? "jump" : "fall"
-		else if (Math.abs(this.vx) > 1) anim = "run"
-		if (anim !== r.anim) {
-			r.anim = anim
-			r.time = 0
-		}
-		const frames = (RIGS as any)[r.kind].anims[anim] as number[][][]
-		if (!frames?.length) return
-		// the legs run faster at higher speeds; in between two frames the parts glide
-		r.time += dt * (anim === "run" ? this.speed / SPEED : 1)
-		const fps = anim === "run" ? 36 : 24
-		const At = r.time * fps
-		const i = Math.floor(At) % frames.length
-		const Next = frames[(i + 1) % frames.length]
-		const Part = At % 1
-		frames[i].forEach((f, k) => {
-			const h = r.holders[k]
-			if (!h || !f) return
-			const n = Next?.[k] ?? f
-			const Mix = (Slot: number) => f[Slot] + (n[Slot] - f[Slot]) * Part
-			const Turn = ((((n[4] - f[4]) % 360) + 540) % 360) - 180
-			h.position.set(Mix(0), Mix(1))
-			h.scale.set(f[2] * (f[5] ? -1 : 1), f[3])
-			h.rotation = (-(f[4] + Turn * Part) * Math.PI) / 180
-			h.zIndex = f[6]
-		})
+		const anim = !this.onGround ? (this.vy * this.gdir > 0 ? "jump" : "fall") : Math.abs(this.vx) > 1 ? "run" : "idle"
+		poseRig(r, anim, dt, this.speed / SPEED)
 	}
 
 	// ---------- particles (the reference engine style: hard-edged square sprites, additive blend, shrink + fade; GDWeb player colours) ----------
@@ -2500,9 +2475,6 @@ export class Playtest {
 		}
 	}
 
-	// Particle numbers are the reference engine's own (player.js _initParticles), halved because a block there is 60 units and
-	// ours is 30: 16px "square" sprite at scale 0.5 -> 4 units, speeds 110-190 -> 55-95, gravity 600 -> 300, a spawn every 1/30 s.
-	private static readonly PARTICLE_SCALE = 0.5
 	private effects(dt: number) {
 		this.spiderDash.update(dt)
 		const Alive = this.dead <= 0 && !this.playerHidden
@@ -2515,68 +2487,46 @@ export class Playtest {
 		const Back = m === "ship" || m === "ufo" ? 10 * this.facing : 0
 		this.streak.update(dt, this.x - Back, this.y, Alive && m !== "wave" && Streaks, P2)
 		if (!Alive) return
-		const k = this.mini ? 0.6 : 1
-		// UFO jump: a small burst under the saucer
-		if (m === "ufo" && this.jumpedNow) for (let i = 0; i < 8; i++) this.bit(this.x + (Math.random() - 0.5) * 24 * k, this.y - 12 * this.gdir * k, (Math.random() - 0.5) * 60, -this.gdir * (40 + Math.random() * 60), 4, 0.25 + Math.random() * 0.2, P2)
-		// robot boost: flames under its feet while the jump is held
-		if (m === "robot" && this.robotJump && this.jump) this.bit(this.x + (Math.random() - 0.5) * 14 * k, this.y - this.gdir * (this.half - 4), (Math.random() - 0.5) * 30 - this.facing * 30, -this.gdir * (60 + Math.random() * 60), 6, 0.2 + Math.random() * 0.15, Math.random() < 0.5 ? 0xff8000 : 0xff3000)
+		jumpParticles(this.spawn, this.body(), this.jumpedNow)
+	}
+
+	private spawn: Spawn = (x, y, vx, vy, size, life, tint, spin, grow, gravity, endScale) => this.bit(x, y, vx, vy, size, life, tint, spin, grow, gravity, endScale)
+
+	private body(): Body {
+		return { x: this.x, y: this.y, mode: this.mode, gdir: this.gdir, facing: this.facing, mini: this.mini, half: this.half, onGround: this.onGround, boost: this.robotJump && this.jump }
 	}
 
 	private trail(dt: number) {
 		if (this.dead > 0) return
 		if (this.onGround && !this.wasGround) this.puff(4) // landing
 		this.wasGround = this.onGround
-		this.trailAcc += dt
-		const K = Playtest.PARTICLE_SCALE
-		while (this.trailAcc > 1 / 30) {
-			this.trailAcc -= 1 / 30
-			const k = this.mini ? 0.6 : 1
-			const back = -this.facing
-			const life = 0.15 + Math.random() * 0.3
-			if (this.mode === "ship" || this.mode === "ufo") {
-				// flying exhaust: 22-38 speed, orange -> red, same 8px square
-				const a = ((225 + Math.random() * 90) * Math.PI) / 180
-				const v = (22 + Math.random() * 16) * K
-				this.bit(this.x + back * 12 * k, this.y - 5 * this.gdir * k, Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 8 * K, life, Math.random() < 0.5 ? 0xff8000 : 0xff3000, 0, 0, -300 * this.gdir, 0)
-			} else if (this.onGround && this.mode !== "ball") {
-				// feet dust: up and a little sideways, falling back under gravity
-				const a = ((225 + Math.random() * 90) * Math.PI) / 180
-				const v = (110 + Math.random() * 80) * K
-				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 2), Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 8 * K, life, P1, 0, 0, -600 * K * this.gdir, 0)
-			}
-		}
+		this.trailAcc = trailParticles(this.spawn, this.body(), this.trailAcc + dt)
 	}
 
-	/** landing burst: 250-350 speed, 210-330 degrees, 10px squares, gravity 1000 (scaled like the rest) */
 	private puff(n: number) {
-		const K = Playtest.PARTICLE_SCALE
-		for (let i = 0; i < n * 3; i++) {
-			const a = ((210 + Math.random() * 120) * Math.PI) / 180
-			const v = (250 + Math.random() * 100) * K
-			this.bit(this.x, this.y - this.gdir * (this.half - 2), Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 10 * K, 0.05 + Math.random() * 0.55, P1, 0, 0, -1000 * K * this.gdir, 0)
-		}
+		landingParticles(this.spawn, this.body(), n)
 	}
 
-	private explode() {
+	private explode(x = this.x, y = this.y) {
 		if (!this.fx) return
 		const s = new PIXI.Sprite(PIXI.Texture.from(`/gd/fx/${(BOOM as any)[0].f}`))
 		s.anchor.set(0.5)
 		s.scale.set(0.3, -0.3)
 		s.tint = P1
 		s.blendMode = PIXI.BLEND_MODES.ADD
-		s.position.set(this.x, this.y)
+		s.position.set(x, y)
 		this.fx.addChild(s)
 		this.booms.push({ s, t: 0 })
 		// radial burst of round particles, like the GD death explosion: fast, slowed by drag, shrinking away
 		for (let i = 0; i < 26; i++) {
 			const a = (i / 26) * Math.PI * 2 + Math.random() * 0.4
 			const v = 80 + Math.random() * 170
-			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 7 + Math.random() * 7, 0.5 + Math.random() * 0.4, i % 3 ? P1 : P2, 0, 0, 0, 0.05)
+			this.bit(x, y, Math.cos(a) * v, Math.sin(a) * v, 7 + Math.random() * 7, 0.5 + Math.random() * 0.4, i % 3 ? P1 : P2, 0, 0, 0, 0.05)
 		}
 		for (let i = 0; i < 10; i++) {
 			const a = Math.random() * Math.PI * 2
 			const v = 30 + Math.random() * 60
-			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 14 + Math.random() * 10, 0.35, 0xffffff, 0, 0, 0, 0.2)
+			this.bit(x, y, Math.cos(a) * v, Math.sin(a) * v, 14 + Math.random() * 10, 0.35, 0xffffff, 0, 0, 0, 0.2)
 		}
 	}
 
@@ -2615,26 +2565,12 @@ export class Playtest {
 			// nose along the flight path (the reference engine updateSwingRotation)
 			const Aim = this.onGround ? 0 : Math.atan2(this.vy, SPEED) * this.facing
 			this.cube.rotation += (Aim - this.cube.rotation) * Math.min(1, dt * 9)
-			this.drawFlames(dt)
+			stepFlames(this.flames, this.gdir, dt, (this.flameTime += dt))
 		} else if (m === "ufo") {
 			// lean with the climb
 			const Lean = Math.max(-0.25, Math.min(0.25, (this.vy / 1600) * this.facing))
 			this.cube.rotation += (Lean - this.cube.rotation) * Math.min(1, dt * 12)
 		} else this.cube.rotation = 0
-	}
-
-	// back jet always burns; the one below in normal gravity, the one above when flipped
-	private drawFlames(dt: number) {
-		this.flameTime += dt
-		this.flames.forEach((Flame, i) => {
-			const On = i === 0 || (i === 1 ? this.gdir > 0 : this.gdir < 0)
-			Flame.growth = On ? Math.min(1, Flame.growth + dt / 0.2) : Math.max(0, Flame.growth - dt / 0.5)
-			const Size = Flame.growth * Flame.growth * (3 - 2 * Flame.growth)
-			const Flicker = 0.975 + 0.195 * Math.sin(this.flameTime * (65 / 1.5) + i)
-			Flame.sprite.visible = Size > 0.01
-			// negative y: the world is drawn upside down
-			Flame.sprite.scale.set(0.41 * Size, -0.5 * Flicker * Size)
-		})
 	}
 
 	private focus(snap: boolean) {

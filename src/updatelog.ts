@@ -18,6 +18,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"You can now see other players while playtesting, with their names. Turn it off in settings with Show other players.",
 			"Your own name at the top of the screen is now hidden while playtesting.",
 			"The hitbox of breakable bricks is now green.",
+			"Other players now show their trails, flames, particles and death explosion.",
 		],
 	},
 	{

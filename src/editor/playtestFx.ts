@@ -24,6 +24,10 @@ export class Ribbon {
 		this.Graphics.clear()
 	}
 
+	destroy() {
+		this.Graphics.destroy()
+	}
+
 	// stop the line here: the next point does not join the ones before it (teleports)
 	cut() {
 		this.gap = true

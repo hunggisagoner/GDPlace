@@ -62,3 +62,46 @@ export function buildIcon(Target: PIXI.Container, mode: string) {
 		else rig(mode === "robot" ? "robot" : "spider")
 	return Result
 }
+
+export type Rig = { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string }
+
+// robot / spider animation (frames come from the reference engine AnimDesc files); run = legs faster at higher speeds
+export function poseRig(r: Rig, anim: string, dt: number, run = 1) {
+	if (anim !== r.anim) {
+		r.anim = anim
+		r.time = 0
+	}
+	const frames = (RIGS as any)[r.kind].anims[anim] as number[][][]
+	if (!frames?.length) return
+	// in between two frames the parts glide
+	r.time += dt * (anim === "run" ? run : 1)
+	const fps = anim === "run" ? 36 : 24
+	const At = r.time * fps
+	const i = Math.floor(At) % frames.length
+	const Next = frames[(i + 1) % frames.length]
+	const Part = At % 1
+	frames[i].forEach((f, k) => {
+		const h = r.holders[k]
+		if (!h || !f) return
+		const n = Next?.[k] ?? f
+		const Mix = (Slot: number) => f[Slot] + (n[Slot] - f[Slot]) * Part
+		const Turn = ((((n[4] - f[4]) % 360) + 540) % 360) - 180
+		h.position.set(Mix(0), Mix(1))
+		h.scale.set(f[2] * (f[5] ? -1 : 1), f[3])
+		h.rotation = (-(f[4] + Turn * Part) * Math.PI) / 180
+		h.zIndex = f[6]
+	})
+}
+
+// swing jets: the back one always burns; the one below in normal gravity, the one above when flipped
+export function stepFlames(flames: { sprite: PIXI.Sprite; growth: number }[], gdir: number, dt: number, time: number) {
+	flames.forEach((Flame, i) => {
+		const On = i === 0 || (i === 1 ? gdir > 0 : gdir < 0)
+		Flame.growth = On ? Math.min(1, Flame.growth + dt / 0.2) : Math.max(0, Flame.growth - dt / 0.5)
+		const Size = Flame.growth * Flame.growth * (3 - 2 * Flame.growth)
+		const Flicker = 0.975 + 0.195 * Math.sin(time * (65 / 1.5) + i)
+		Flame.sprite.visible = Size > 0.01
+		// negative y: the world is drawn upside down
+		Flame.sprite.scale.set(0.41 * Size, -0.5 * Flicker * Size)
+	})
+}
