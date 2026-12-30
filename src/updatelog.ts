@@ -23,6 +23,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"The round buttons in the editor are now all the same size.",
 			"Zooming now shows the zoom value, and goes from 0.10 to 10. The zoom buttons are a bit smaller.",
 			"The background pattern is now smaller.",
+			"Playtesting runs much smoother in levels with many objects.",
 			"The UFO now lines up with its hitbox.",
 		],
 	},

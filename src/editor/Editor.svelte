@@ -2083,7 +2083,7 @@
     }
 </script>
 
-<div class="zoom_text" class:shown={zoomShown} aria-hidden="true"><GDText font="white" text={zoomText} size={34} /></div>
+<div class="zoom_text" class:shown={zoomShown} aria-hidden="true"><GDText font="white" text={zoomText} size={24} /></div>
 
 <svelte:window on:keydown={(e) => { if (e.key === "Escape" && editPanelOpen) editPanelOpen = false }} on:fullscreenchange={syncFullscreen} on:webkitfullscreenchange={syncFullscreen}
     on:pointerup={(e) => {

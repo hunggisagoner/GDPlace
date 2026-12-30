@@ -1,5 +1,6 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
+import { ObjectIndex, type Entry } from "./playtestIndex"
 import { Ribbon, SpiderDash, HitboxTrail } from "./playtestFx"
 import { TRIGGER_FORMS } from "./triggerForms"
 import { EaseProgress } from "./easing"
@@ -504,6 +505,7 @@ export class Playtest {
 	}
 
 	private CollectLevel(ed: any, size: any) {
+		this.index.Reset()
 		this.startX = 0 // the start of the map, unless a Start Pos is used
 		this.startY = 0
 		// without a Start Pos the level's own default (Level settings popup) decides
@@ -677,8 +679,7 @@ export class Playtest {
 		this.x = CurrentX
 		this.updateTriggers(Seconds)
 		this.updateGroups(Seconds)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gAims.length || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
-		this.ApplyEnter()
+		this.drawLevel()
 	}
 
 	StopScrub() {
@@ -776,6 +777,7 @@ export class Playtest {
 		this.restoreGroups()
 		this.restoreChannelTints()
 		this.applyHiddenObjects(true)
+		this.index.Reset()
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true
 		ed0.selectableWorld.interactiveChildren = true
@@ -860,6 +862,7 @@ export class Playtest {
 		// ship, ball, UFO and spider start between the ground and a ceiling, like after their portal
 		this.enterMode(this.checkpoint ?? (['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube', this.y, false)
 		// climb out of anything solid the spawn point lies in
+		this.poseStamp++
 		for (let i = 0; i < 80 && this.solids(this.x, this.y).length; i++) this.y += 30
 		this.focus(true)
 	}
@@ -941,29 +944,54 @@ export class Playtest {
 	}
 
 	// ---------- level data ----------
-	private near(): Box[] {
-		const out: Box[] = []
+	private index = new ObjectIndex()
+	private poseStamp = 0 // goes up whenever grouped objects may have moved
+
+	private indexed() {
 		const ed = pixiApp.editorNode
-		for (const chunk of ed.world.children as any[]) {
-			if (!chunk.loaded) continue
-			for (const node of chunk.children as any[]) {
-				const o = node.obj
-				if (!o) continue
-				const Pose = o.group ? this.GroupPose(o) : null
-				if (Pose?.hidden) continue // toggled off: no collision
-				if (o.HasOption(4) || o.HasOption(7)) continue // NoTouch / Passable: the player goes through
-				const ox = o.x + (Pose?.x ?? 0), oy = o.y + (Pose?.y ?? 0)
-				if (Math.abs(ox - this.x) > 200 || Math.abs(oy - this.y) > 400) continue
-				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || o.id === 747 || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
-				if (!h) continue
-				const s = o.scale || 1
-				out.push({
-					cx: ox, cy: oy, w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX * (Pose?.scale ?? 1), h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY * (Pose?.scaleY ?? 1), rot: -(((o.rotation || 0) + (Pose?.rot ?? 0)) * Math.PI) / 180,
-					r: (h.r ?? 0) * s * (Pose?.scale ?? 1), id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0), obj: o,
-				})
-			}
+		if (this.index.Refresh(ed.world)) this.channelsDirty = true
+		return this.index
+	}
+
+	// the collision box of one object as it is built (grouped objects: recomputed where the triggers put them)
+	private boxOf(o: any, Pose: ReturnType<Playtest["GroupPose"]> | null): Box | null {
+		if (o.HasOption(4) || o.HasOption(7)) return null // NoTouch / Passable: the player goes through
+		const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || o.id === 747 || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
+		if (!h) return null
+		const s = o.scale || 1
+		return {
+			cx: o.x + (Pose?.x ?? 0), cy: o.y + (Pose?.y ?? 0), w: (h.w ?? 0) * s * (o.scaleX || 1) * o.WarpAxes().RatioX * (Pose?.scale ?? 1), h: (h.h ?? 0) * s * (o.scaleY || 1) * o.WarpAxes().RatioY * (Pose?.scaleY ?? 1), rot: -(((o.rotation || 0) + (Pose?.rot ?? 0)) * Math.PI) / 180,
+			r: (h.r ?? 0) * s * (Pose?.scale ?? 1), id: o.id, kind: h.k, free: !!o.TriggerValue(0, 0), multi: !!o.TriggerValue(0, 0), obj: o,
 		}
-		return out
+	}
+
+	private near(): Box[] {
+		const Index = this.indexed()
+		const Found: { order: number; box: Box }[] = []
+		const Close = (x: number, y: number) => Math.abs(x - this.x) <= 200 && Math.abs(y - this.y) <= 400
+		for (const Item of Index.Around(this.x - 200, this.x + 200, this.y - 400, this.y + 400, [])) {
+			const o = Item.node.obj
+			if (!o || !Close(o.x, o.y)) continue
+			if (Item.box === undefined || Item.obj !== o) {
+				Item.obj = o
+				Item.box = this.boxOf(o, null)
+			}
+			if (Item.box) Found.push({ order: Item.order, box: Item.box })
+		}
+		for (const Item of Index.Grouped) {
+			const o = Item.node.obj
+			if (!o) continue
+			// the same within one simulation step (until a trigger fires), so work it out once
+			if (Item.stamp !== this.poseStamp || Item.obj !== o) {
+				const Pose = this.GroupPose(o)
+				Item.stamp = this.poseStamp
+				Item.obj = o
+				Item.box = Pose.hidden ? null : this.boxOf(o, Pose) // toggled off: no collision
+			}
+			if (Item.box && Close(Item.box.cx, Item.box.cy)) Found.push({ order: Item.order, box: Item.box })
+		}
+		// the same order as the objects were in, so that overlapping things resolve as before
+		return Found.sort((a, b) => a.order - b.order).map((Item) => Item.box)
 	}
 
 	// axis-aligned bounds of a (possibly rotated) rectangle
@@ -1092,6 +1120,22 @@ export class Playtest {
 		pixiApp.editorNode.zoomLevel = 8 * Math.log2((window.innerHeight / VIEW_HEIGHT) * Factor)
 	}
 
+	// what the triggers changed, put on the sprites (once per frame: collisions do not read the sprites)
+	private drawLevel() {
+		if (this.channelsDirty) this.applyChannelTints()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gAims.length || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
+		this.ApplyEnter()
+	}
+
+	// only draw what the camera can see
+	private cull() {
+		const ed = pixiApp.editorNode
+		const Zoom = ed.zoom()
+		// half the screen diagonal (the view can be rotated) plus room for big objects and enter effects
+		const Radius = Math.hypot(window.innerWidth, window.innerHeight) / 2 / Zoom + 200
+		this.indexed().Cull(ed.cameraPos.x, ed.cameraPos.y, Radius)
+	}
+
 	private step(dt: number) {
 		if (this.state !== "running" || !this.cube) return
 		dt *= this.timeScale
@@ -1101,6 +1145,7 @@ export class Playtest {
 		if (this.dead > 0) {
 			this.dead -= dt
 			if (this.dead <= 0) this.respawn()
+			this.cull()
 			return
 		}
 		const n = Math.ceil(dt / (1 / 240))
@@ -1111,8 +1156,10 @@ export class Playtest {
 		this.trail(dt)
 		this.effects(dt)
 		this.poseRig(dt)
+		this.drawLevel()
 		this.draw(dt)
 		this.focus(false)
+		this.cull()
 	}
 
 	private resetGroups() {
@@ -1235,6 +1282,7 @@ export class Playtest {
 	}
 
 	private fireGroup(e: GEvent, instant = false, depth = 0) {
+		this.poseStamp++
 		if (e.group <= 0 && !GROUPLESS.has(e.kind) && !(e.kind === "pulse" && e.d)) return
 		// what a stop trigger recognises this action by
 		const Source: Tag = { owns: e.owns ?? [], control: e.control ?? 0 }
@@ -1626,9 +1674,8 @@ export class Playtest {
 		const HalfViewWidth = (VIEW_HEIGHT * (window.innerWidth / window.innerHeight)) / 2 / this.zoomNow()
 		const ZoneLength = 90
 		const ShiftDistance = 60
-		for (const Chunk of Editor.world.children as any[]) {
-			if (!Chunk.loaded) continue
-			for (const Node of Chunk.children as any[]) {
+		const Seen = this.indexed().Around(CameraCenterX - HalfViewWidth - 200, CameraCenterX + HalfViewWidth + 200, this.y - 800, this.y + 800, [])
+		for (const { node: Node } of Seen) {
 				const Source = Node.obj
 				if (!Source || Source.group) continue
 				if (Node.__enx === undefined) {
@@ -1655,7 +1702,6 @@ export class Playtest {
 				Node.position.set(Node.__enx + ShiftX, Node.__eny + ShiftY)
 				Node.scale.set(Node.__esx * ScaleFactor, Node.__esy * ScaleFactor)
 				Node.alpha = Node.__ea * Progress
-			}
 		}
 	}
 
@@ -1706,9 +1752,7 @@ export class Playtest {
 		this.gDirty = false
 		const CameraCenterX = this.x + 90 + this.camOff.x
 		const HalfViewWidth = (VIEW_HEIGHT * (window.innerWidth / window.innerHeight)) / 2 / this.zoomNow()
-		for (const chunk of ed.world.children as any[]) {
-			if (!chunk.loaded) continue
-			for (const node of chunk.children as any[]) {
+		for (const { node } of this.indexed().Grouped) {
 				const o = node.obj
 				if (!o || !o.group) continue
 				const Pose = this.GroupPose(o)
@@ -1760,7 +1804,6 @@ export class Playtest {
 				node.visible = node.__pt && !Pose.hidden
 				if (node.__pa === undefined) node.__pa = node.alpha
 				node.alpha = node.__pa * Pose.alpha * AreaFade
-			}
 		}
 	}
 
@@ -1835,23 +1878,19 @@ export class Playtest {
 
 	private applyChannelTints() {
 		this.channelsDirty = false
-		const ed = pixiApp?.editorNode
-		if (!ed) return
-		for (const chunk of ed.world.children as any[]) {
-			if (!chunk.loaded) continue
-			for (const node of chunk.children as any[]) {
-				const o = node.obj
-				if (!o || !(o.mainChannel > 0 || o.detailChannel > 0)) continue
-				const MainColour = this.cols[10000 + o.mainChannel]
-				const DetailColour = this.cols[10000 + o.detailChannel]
-				if (MainColour === undefined && DetailColour === undefined) continue
-				if (node.__cm === undefined) {
-					node.__cm = node.mainSprite().tint
-					node.__cd = node.detailSprite().tint
-				}
-				if (MainColour !== undefined) node.mainSprite().tint = MainColour
-				if (DetailColour !== undefined) node.detailSprite().tint = DetailColour
+		if (!pixiApp?.editorNode) return
+		for (const { node } of this.indexed().Channelled) {
+			const o = node.obj
+			if (!o) continue
+			const MainColour = this.cols[10000 + o.mainChannel]
+			const DetailColour = this.cols[10000 + o.detailChannel]
+			if (MainColour === undefined && DetailColour === undefined) continue
+			if (node.__cm === undefined) {
+				node.__cm = node.mainSprite().tint
+				node.__cd = node.detailSprite().tint
 			}
+			if (MainColour !== undefined) node.mainSprite().tint = MainColour
+			if (DetailColour !== undefined) node.detailSprite().tint = DetailColour
 		}
 	}
 
@@ -1956,7 +1995,6 @@ export class Playtest {
 	}
 
 	private applyCols() {
-		if (this.channelsDirty) this.applyChannelTints()
 		pixiApp.bgColorOverride = this.cols[0]
 		pixiApp.groundColorOverride = this.cols[1]
 		pixiApp.lineColorOverride = null
@@ -2005,8 +2043,6 @@ export class Playtest {
 	private sim(dt: number) {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gAims.length || this.gRot.size || this.gScl.size || this.gFollows.length || this.gFollowY.length || this.AreaEffects.length || this.gDirty) this.applyGroups()
-		this.ApplyEnter()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		if (this.ControlsReversed) dirIn = -dirIn
 		if (this.MoveLocked) dirIn = 0
@@ -2023,6 +2059,7 @@ export class Playtest {
 			this.vx = this.facing * this.speed * 1.9
 		}
 		this.runTouchControls()
+		this.poseStamp++
 		const things = this.near()
 		const s = this.gdir
 		const mode = this.mode
