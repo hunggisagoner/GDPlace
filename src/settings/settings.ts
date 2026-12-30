@@ -91,6 +91,13 @@ const DEFAULT_SETTINGS = {
             pixiApp?.editorNode?.toggleHitboxes()
         },
     },
+    multiplayer: {
+        group: "Visual",
+        enabled: true,
+        label: "Show other players",
+        info: "While playtesting, see the other players and let them see you.",
+        cb: () => {},
+    },
     hitboxTrail: {
         group: "Visual",
         enabled: false,

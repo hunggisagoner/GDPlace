@@ -1,6 +1,8 @@
 // Playtest: a small platformer that runs right inside the editor (no iframe, no other engine). It reads the objects
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
 import { ObjectIndex, type Entry } from "./playtestIndex"
+import { buildIcon } from "./playerIcon"
+import { Multiplayer } from "./multiplayer"
 import { Ribbon, SpiderDash, HitboxTrail } from "./playtestFx"
 import { TRIGGER_FORMS } from "./triggerForms"
 import { EaseProgress } from "./easing"
@@ -224,6 +226,8 @@ export type Mode = "cube" | "ship" | "ball" | "ufo" | "robot" | "spider" | "wave
 type Box = { cx: number; cy: number; w: number; h: number; rot: number; r: number; id: number; kind: string }
 
 export type PlaytestState = "idle" | "running" | "paused"
+
+const BREAKABLE_BRICK = 143
 
 export class Playtest {
 	state: PlaytestState = "idle"
@@ -754,6 +758,7 @@ export class Playtest {
 		ed.selectableWorld.interactiveChildren = false
 		this.respawn()
 		this.state = "running"
+		if (settings.multiplayer?.enabled) this.live.open()
 		this.startMusic()
 		pixiApp.app.ticker.add(this.tick)
 	}
@@ -778,6 +783,8 @@ export class Playtest {
 		this.restoreChannelTints()
 		this.applyHiddenObjects(true)
 		this.index.Reset()
+		this.mend()
+		this.live.close()
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true
 		ed0.selectableWorld.interactiveChildren = true
@@ -819,6 +826,7 @@ export class Playtest {
 	}
 
 	private respawn() {
+		this.mend()
 		if (this.audio) this.audio.currentTime = 0
 		this.x = this.startX
 		this.y = this.startY > 0 ? this.startY : this.half
@@ -875,63 +883,12 @@ export class Playtest {
 		if (!this.cube) return
 		this.cube.sortableChildren = false
 		for (const c of this.cube.removeChildren()) c.destroy()
-		const part = (name: string, tint: number, x = 0, y = 0, k = 0.5, alpha = 1) => {
-			const s = PIXI.Sprite.from(`/gd/player/${name}.png`)
-			s.anchor.set(0.5)
-			s.scale.set(k, -k) // the editor world is drawn upside down: this keeps the icon upright
-			s.position.set(x, y)
-			s.tint = tint
-			s.alpha = alpha
-			this.cube!.addChild(s)
-		}
-		const G = 0x7dff00,
-			C = 0x00ffff
-		// robot / spider: all their parts (legs, head, torso) placed like in the game's idle pose
-		const rig = (kind: "robot" | "spider") => {
-			const holders: PIXI.Container[] = []
-			this.cube!.sortableChildren = true
-			for (const p of (RIGS as any)[kind].parts) {
-				const holder = new PIXI.Container()
-				for (const [name, off, tint] of [[p.t, p.o, G], [p.t2, p.o2, C]] as any) {
-					if (!name) continue
-					const s = PIXI.Sprite.from(`/gd/player/parts/${name}`)
-					s.anchor.set(0.5)
-					s.scale.set(0.5, -0.5)
-					s.position.set(off[0] / 2, off[1] / 2)
-					s.tint = tint
-					holder.addChild(s)
-				}
-				holders.push(holder)
-				this.cube!.addChild(holder)
-			}
-			this.rig = { kind, holders, time: 0, anim: "" }
+		const Icon = buildIcon(this.cube, mode)
+		this.flames = Icon.flames
+		if (Icon.rig) {
+			this.rig = { ...Icon.rig, time: 0, anim: "" }
 			this.poseRig(0)
 		}
-		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
-		else if (mode === "ship") (part("cube_1", G, 3.5, 2.7, 0.232), part("cube_2", C, 3.5, 2.7, 0.232), part("jet_1", G, 0, -1, 0.2), part("jet_2", C, 0, 0, 0.2)) // lined up like the game's jetpack
-		else if (mode === "ball") (part("ball_1", G, 0, 0, 0.43), part("ball_2", C, 0, 0, 0.43)) // 71px art -> 30 units, like the hitbox
-		else if (mode === "ufo") {
-			// the bottom of the saucer rests on the bottom of the hitbox; the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
-			part("cube_1", G, 0, 3, 0.26)
-			part("cube_2", C, 0, 3, 0.26)
-			part("ufo_1", G, 0, -7)
-			part("ufo_2", C, 0, -7)
-			part("ufo_3", 0xffffff, 0, 7.5, 0.5, 0.6)
-		} else if (mode === "wave") (part("dart_1", G, 0, 0, 0.5), part("dart_2", C, 0, 0, 0.5))
-		else if (mode === "swing") {
-			// the reference engine's three fireBoost jets, under the icon: [x, y, turn]
-			for (const [x, y, Turn] of [[-16.5, 0, -Math.PI / 2], [-14, 11.5, (-3 * Math.PI) / 4], [-14, -11.5, -Math.PI / 4]]) {
-				const Flame = PIXI.Sprite.from("/gd/player/fireBoost_001.png")
-				Flame.anchor.set(0.5, 0)
-				Flame.position.set(x, y)
-				Flame.rotation = Turn
-				Flame.visible = false
-				this.cube.addChild(Flame)
-				this.flames.push({ sprite: Flame, growth: 0 })
-			}
-			part("swing_1", G), part("swing_2", C), part("swing_3", 0xffffff, 0, 0, 0.5, 0.8)
-		}
-		else rig(mode === "robot" ? "robot" : "spider")
 		this.hbKey = ""
 		this.hb = null
 		this.hbSpin = null
@@ -945,7 +902,9 @@ export class Playtest {
 
 	// ---------- level data ----------
 	private index = new ObjectIndex()
+	private live = new Multiplayer()
 	private poseStamp = 0 // goes up whenever grouped objects may have moved
+	private broken = new Map<any, any>() // breakable bricks smashed in this attempt: object -> its sprite
 
 	private indexed() {
 		const ed = pixiApp.editorNode
@@ -976,7 +935,7 @@ export class Playtest {
 				Item.obj = o
 				Item.box = this.boxOf(o, null)
 			}
-			if (Item.box) Found.push({ order: Item.order, box: Item.box })
+			if (Item.box && !this.broken.has(o)) Found.push({ order: Item.order, box: Object.assign(Item.box, { node: Item.node }) })
 		}
 		for (const Item of Index.Grouped) {
 			const o = Item.node.obj
@@ -988,7 +947,7 @@ export class Playtest {
 				Item.obj = o
 				Item.box = Pose.hidden ? null : this.boxOf(o, Pose) // toggled off: no collision
 			}
-			if (Item.box && Close(Item.box.cx, Item.box.cy)) Found.push({ order: Item.order, box: Item.box })
+			if (Item.box && !this.broken.has(o) && Close(Item.box.cx, Item.box.cy)) Found.push({ order: Item.order, box: Object.assign(Item.box, { node: Item.node }) })
 		}
 		// the same order as the objects were in, so that overlapping things resolve as before
 		return Found.sort((a, b) => a.order - b.order).map((Item) => Item.box)
@@ -1005,7 +964,7 @@ export class Playtest {
 	private solids(x: number, y: number) {
 		return this.near()
 			.filter((b) => b.kind === "solid")
-			.map((b) => this.bounds(b))
+			.map((b) => Object.assign(this.bounds(b), { brick: b.id === BREAKABLE_BRICK ? b : null }))
 			.filter((a) => x + this.half > a.l + 0.01 && x - this.half < a.rt - 0.01 && y + this.half > a.bt + 0.01 && y - this.half < a.tp - 0.01)
 	}
 
@@ -1026,6 +985,25 @@ export class Playtest {
 		const hx = (b.w / 2) * Math.abs(c2) + (b.h / 2) * Math.abs(s2)
 		const hy = (b.w / 2) * Math.abs(s2) + (b.h / 2) * Math.abs(c2)
 		return Math.abs(dx) < hx + half && Math.abs(dy) < hy + half
+	}
+
+	private smash(b: any) {
+		if (this.broken.has(b.obj)) return
+		this.broken.set(b.obj, b.node)
+		b.node.visible = false
+		b.node.__broken = true
+		for (let i = 0; i < 12; i++)
+			this.bit(b.cx + (Math.random() - 0.5) * b.w, b.cy + (Math.random() - 0.5) * b.h, (Math.random() - 0.5) * 220, Math.random() * 220, 4 + Math.random() * 4, 0.45 + Math.random() * 0.3, 0xffffff, (Math.random() - 0.5) * 12, 0, -700)
+	}
+
+	private mend() {
+		for (const node of this.broken.values()) {
+			if (node.destroyed) continue
+			node.visible = true
+			node.__broken = false
+		}
+		this.broken.clear()
+		this.poseStamp++
 	}
 
 	// ---------- simulation ----------
@@ -1136,7 +1114,18 @@ export class Playtest {
 		this.indexed().Cull(ed.cameraPos.x, ed.cameraPos.y, Radius)
 	}
 
+	// tell the others where we are, and draw them
+	private shareLive(dt: number) {
+		const ed = pixiApp.editorNode
+		if (!settings.multiplayer?.enabled) return this.live.close()
+		this.live.open()
+		const Hidden = this.dead > 0 || this.playerHidden
+		this.live.send(Hidden ? null : [this.x, this.y, this.cube?.rotation ?? 0, this.mode, (this.gdir < 0 ? 1 : 0) | (this.mini ? 2 : 0) | (this.facing < 0 ? 4 : 0)])
+		this.live.draw(ed, dt)
+	}
+
 	private step(dt: number) {
+		if (this.state !== "idle" && this.cube) this.shareLive(dt)
 		if (this.state !== "running" || !this.cube) return
 		dt *= this.timeScale
 		this.updateFx(dt)
@@ -1801,7 +1790,7 @@ export class Playtest {
 					node.scale.set(node.__psx * Pose.scale * AreaScale, node.__psy * Pose.scaleY * AreaScale)
 				}
 				if (node.__pt === undefined) node.__pt = node.visible
-				node.visible = node.__pt && !Pose.hidden
+				node.visible = node.__pt && !Pose.hidden && !node.__broken
 				if (node.__pa === undefined) node.__pa = node.alpha
 				node.alpha = node.__pa * Pose.alpha * AreaFade
 		}
@@ -2170,6 +2159,14 @@ export class Playtest {
 			if (g < 0) this.onGround = true
 		}
 		for (const a of this.solids(this.x, this.y)) {
+			// a breakable brick holds what lands on it, and shatters when it is hit with the head
+			if (a.brick) {
+				const Landing = g > 0 ? this.vy <= 0 && prevY - this.half >= a.tp - 4 : this.vy >= 0 && prevY + this.half <= a.bt + 4
+				if (!Landing) {
+					this.smash(a.brick)
+					continue
+				}
+			}
 			if (this.vy <= 0 && prevY - this.half >= a.tp - 4) {
 				this.y = a.tp + this.half
 				this.vy = 0
@@ -2184,6 +2181,10 @@ export class Playtest {
 		// ---- horizontal: blocks stop the cube ----
 		this.x = Math.max(this.half, this.x + this.vx * dt)
 		for (const a of this.solids(this.x, this.y)) {
+			if (a.brick) {
+				this.smash(a.brick) // hit from the side: break through
+				continue
+			}
 			if (this.vx > 0) this.x = a.l - this.half
 			else if (this.vx < 0) this.x = a.rt + this.half
 		}

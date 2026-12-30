@@ -34,6 +34,7 @@ const CSP = [
 ].join("; ");
 
 function withSecurityHeaders(res, req) {
+  if (res.status === 101) return res; // a WebSocket upgrade must be passed on untouched
   const r = new Response(res.body, res); // assets responses are immutable, so copy
   r.headers.set("Content-Security-Policy", CSP);
   r.headers.set("X-Content-Type-Options", "nosniff");
@@ -487,6 +488,110 @@ async function userColor(url, env) {
     .bind(name)
     .first();
   return json({ color: r ? r.c : null, badge: r && r.badge ? r.badge : 0 });
+}
+
+const liveRoom = (env) => env.LIVE.get(env.LIVE.idFromName("level"));
+
+// joins the live room of the playtest. Only logged in players that are not banned are shown to others;
+// guests and banned players can still watch.
+async function live(req, env) {
+  if ((req.headers.get("upgrade") || "").toLowerCase() !== "websocket") return err(426, "WebSocket only");
+  if (!sameOrigin(req)) return err(403, "Cross-site request blocked");
+  if (!env.LIVE) return err(503, "Multiplayer is not available");
+  const u = await auth(req, env);
+  const info = { account: u ? u.account_id : 0, player: !!u && !u.banned };
+  if (info.player) {
+    await ensureBadges(env);
+    const badge = await env.DB.prepare("SELECT badge FROM badges WHERE account_id = ?").bind(u.account_id).first();
+    Object.assign(info, { name: u.username, color: u.display_color || null, badge: badge ? badge.badge : 0 });
+  }
+  return liveRoom(env).fetch(new Request("https://live/join", { headers: { upgrade: "websocket", "x-live": encodeURIComponent(JSON.stringify(info)) } }));
+}
+
+const LIVE_MODES = new Set(["cube", "ship", "ball", "ufo", "wave", "robot", "spider", "swing"]);
+const LIVE_LIMIT = 100;
+
+// one room for the level: passes each player's position on to everybody else (nothing is stored)
+export class LiveRoom {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.counts = new WeakMap();
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/kick") {
+      const account = Number(url.searchParams.get("account"));
+      for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment().account === account) this.drop(ws);
+      return new Response("ok");
+    }
+    const info = JSON.parse(decodeURIComponent(req.headers.get("x-live")));
+    // one connection per account
+    if (info.account) for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment().account === info.account) this.drop(ws);
+    if (this.ctx.getWebSockets().length >= LIVE_LIMIT) return new Response("Full", { status: 503 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    info.id = crypto.getRandomValues(new Uint32Array(1))[0];
+    const players = this.ctx.getWebSockets().filter((ws) => ws !== server).map((ws) => ws.deserializeAttachment()).filter((a) => a.player).map((a) => this.publicInfo(a));
+    server.serializeAttachment(info);
+    server.send(JSON.stringify({ t: "hi", players }));
+    if (info.player) this.broadcast(server, { t: "join", p: this.publicInfo(info) });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  publicInfo(a) {
+    return { id: a.id, name: a.name, badge: a.badge, color: a.color, s: a.s || null };
+  }
+
+  broadcast(from, message) {
+    const text = JSON.stringify(message);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === from) continue;
+      try {
+        ws.send(text);
+      } catch {} // already closing
+    }
+  }
+
+  drop(ws) {
+    this.leave(ws);
+    try {
+      ws.close(1000, "bye");
+    } catch {}
+  }
+
+  leave(ws) {
+    const a = ws.deserializeAttachment();
+    if (!a || !a.player) return;
+    ws.serializeAttachment({ ...a, player: false });
+    this.broadcast(ws, { t: "leave", id: a.id });
+  }
+
+  webSocketMessage(ws, message) {
+    const a = ws.deserializeAttachment();
+    if (!a.player || typeof message !== "string" || message.length > 200) return;
+    const now = Date.now();
+    let count = this.counts.get(ws);
+    if (!count || now - count.at > 1000) this.counts.set(ws, (count = { at: now, n: 0 }));
+    if (++count.n > 30) return;
+    let s;
+    try {
+      s = JSON.parse(message).s;
+    } catch {
+      return;
+    }
+    if (s !== null && !(Array.isArray(s) && s.length === 5 && [s[0], s[1], s[2], s[4]].every(Number.isFinite) && LIVE_MODES.has(s[3]))) return;
+    ws.serializeAttachment({ ...a, s });
+    this.broadcast(ws, { t: "s", id: a.id, s });
+  }
+
+  webSocketClose(ws) {
+    this.drop(ws);
+  }
+
+  webSocketError(ws) {
+    this.leave(ws);
+  }
 }
 
 const FieldForCompare = (field) => (!field || field === "0,0,0" ? "0" : field);
@@ -1299,6 +1404,8 @@ async function admin(req, env) {
       }
       if (t.admin && !u.owner) return err(403, "Only owners can ban or unban admins");
       await env.DB.prepare("UPDATE profiles SET banned = ? WHERE account_id = ?").bind(b.action === "ban" ? 1 : 0, t.account_id).run();
+      // take a banned player out of the live playtest right away
+      if (b.action === "ban" && env.LIVE) await liveRoom(env).fetch(`https://live/kick?account=${t.account_id}`);
       return json({ ok: true });
     }
     case "color": {
@@ -1375,6 +1482,7 @@ async function handle(req, env, ctx) {
         if (text.length > MAX_BODY) return err(413, "Request too large");
         req = new Request(req.url, { method: "POST", headers: req.headers, body: text });
       }
+      if (p === "/api/live") return await live(req, env);
       if (p === "/api/state") return await state(req, env);
       if (p === "/api/chunk") return await chunk(url, env);
       if (p === "/api/changes") return await changes(url, env);

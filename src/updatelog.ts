@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
 	{
+		version: "2.1.23",
+		date: "Dec 30, 2026",
+		title: "Multiplayer playtest",
+		changes: [
+			"Breakable bricks now break when you hit them from below or from the side.",
+			"You can now see other players while playtesting, with their names. Turn it off in settings with Show other players.",
+			"Your own name at the top of the screen is now hidden while playtesting.",
+		],
+	},
+	{
 		version: "2.1.22",
 		date: "Dec 29, 2026",
 		title: "Object picker",
