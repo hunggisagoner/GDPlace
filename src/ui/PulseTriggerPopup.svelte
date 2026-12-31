@@ -88,13 +88,13 @@
 		<div class="panel" style="left: 75px; top: 92px; width: 515px; height: 306px"></div>
 		<GDAt x={332} y={119}><GDText font="white" text={"Hue: " + Math.round(V[12])} size={28} /></GDAt>
 		<GDAt x={560} y={122}><button class="img wiggle_button" aria-label="Reset HSV" on:click={() => Put({ 12: 0, 13: 1, 14: 1, 15: 0 })}><img src="/editor/btn/GJ_trashBtn_001.png" alt="" width="44" /></button></GDAt>
-		<GDAt x={332} y={167}><div style="width: 400px"><GDSlider height={24} value={(V[12] + 180) / 360} on:input={(e) => Put({ 12: Math.round(e.detail * 360) - 180 })} /></div></GDAt>
+		<GDAt x={332} y={167}><div style="width: 400px"><GDSlider fill={false} height={24} value={(V[12] + 180) / 360} on:input={(e) => Put({ 12: Math.round(e.detail * 360) - 180 })} /></div></GDAt>
 		<GDTick x={134} y={214} checked={!!(V[15] & 4)} on:toggle={() => Put({ 15: V[15] ^ 4, 13: V[15] & 4 ? 1 : 0 })} />
 		<GDAt x={362} y={215}><GDText font="white" text={"Saturation: " + (V[15] & 4 ? "+" : "x") + V[13].toFixed(2)} size={28} /></GDAt>
-		<GDAt x={332} y={262}><div style="width: 400px"><GDSlider height={24} value={V[15] & 4 ? (V[13] + 1) / 2 : V[13] / 2} on:input={(e) => Put({ 13: V[15] & 4 ? e.detail * 2 - 1 : e.detail * 2 })} /></div></GDAt>
+		<GDAt x={332} y={262}><div style="width: 400px"><GDSlider fill={false} height={24} value={V[15] & 4 ? (V[13] + 1) / 2 : V[13] / 2} on:input={(e) => Put({ 13: V[15] & 4 ? e.detail * 2 - 1 : e.detail * 2 })} /></div></GDAt>
 		<GDTick x={134} y={310} checked={!!(V[15] & 8)} on:toggle={() => Put({ 15: V[15] ^ 8, 14: V[15] & 8 ? 1 : 0 })} />
 		<GDAt x={362} y={311}><GDText font="white" text={"Brightness: " + (V[15] & 8 ? "+" : "x") + V[14].toFixed(2)} size={28} /></GDAt>
-		<GDAt x={332} y={357}><div style="width: 400px"><GDSlider height={24} value={V[15] & 8 ? (V[14] + 1) / 2 : V[14] / 2} on:input={(e) => Put({ 14: V[15] & 8 ? e.detail * 2 - 1 : e.detail * 2 })} /></div></GDAt>
+		<GDAt x={332} y={357}><div style="width: 400px"><GDSlider fill={false} height={24} value={V[15] & 8 ? (V[14] + 1) / 2 : V[14] / 2} on:input={(e) => Put({ 14: V[15] & 8 ? e.detail * 2 - 1 : e.detail * 2 })} /></div></GDAt>
 
 		<GDTick x={845} y={53} label={"Static\nHSV"} size={19} checked={!!V[17]} on:toggle={(e) => Put({ 17: e.detail ? 1 : 0 })} />
 		<GDAt x={934} y={153}><button class="img wiggle_button" aria-label="Special colours" on:click={() => (Special = "copy")}><img src="/editor/btn/GJ_plus2Btn_001.png" alt="" width="44" /></button></GDAt>

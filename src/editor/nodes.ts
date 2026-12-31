@@ -5,7 +5,7 @@ import { toast } from "../ui/notify"
 import { floatAction } from "../ui/floatText"
 
 import { vec, Vector } from "../utils/vector"
-import { ZBand, GdColor, getObjSettings, EffectiveHex, type GDObject } from "./object"
+import { ZBand, GdColor, getObjSettings, EffectiveHex, COLOUR_AS_DETAIL_BIT, type GDObject } from "./object"
 import {
     deleteObjectsFromLevel,
     refreshChunk,
@@ -1395,7 +1395,17 @@ export class ObjectNode extends PIXI.Container {
         if (IsColourTrigger(this.obj?.id)) color = new GdColor("ffffff", false, 1.0)
         this.mainColor = color
         this.mainSprite().tint = parseInt(EffectiveHex(this.obj?.mainChannel ?? 0, color.hex), 16)
+        this.applyColourRole()
         this.syncText()
+    }
+
+    // a single colour object set to "Detail" in the edit menu is painted with its detail colour
+    applyColourRole() {
+        const o = this.obj
+        if (!o?.HasOption(COLOUR_AS_DETAIL_BIT)) return
+        this.mainSprite().tint = parseInt(EffectiveHex(o.detailChannel, o.detailColor.hex || "ffffff"), 16)
+        this.mainSprite().alpha = o.detailColor.opacity
+        this.mainSprite().blendMode = o.detailColor.blending ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL
     }
 
     // text object (914): once it has a text, the letters replace the "A" icon (the icon stays as the invisible hit area)
@@ -1458,16 +1468,22 @@ export class ObjectNode extends PIXI.Container {
             this.addChild(t)
         }
         if (t.text !== o.text) t.text = o.text
+        const Spacing = o.TriggerValue(0, 0) * 4 // kerning: the text is drawn at 4x
+        if (t.style.letterSpacing !== Spacing) t.style.letterSpacing = Spacing
         t.visible = true
-        t.tint = parseInt(EffectiveHex(this.obj?.mainChannel ?? 0, this.mainColor.hex || "ffffff"), 16)
-        t.alpha = this.mainColor.opacity || 1
-        t.blendMode = this.mainColor.blending ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL
+        const Detail = o.HasOption(COLOUR_AS_DETAIL_BIT)
+        const Colour = Detail ? o.detailColor : this.mainColor
+        t.tint = parseInt(EffectiveHex(Detail ? o.detailChannel : o.mainChannel, Colour.hex || "ffffff"), 16)
+        t.alpha = Colour.opacity || 1
+        t.blendMode = Colour.blending ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL
         this.mainSprite().renderable = false
     }
 
     setDetailColor(color: GdColor, Source: GDObject | null = this.obj) {
         this.detailColor = color
         this.detailSprite().tint = parseInt(ToggleTriggerHex(Source, EffectiveHex(Source?.detailChannel ?? 0, color.hex)), 16)
+        this.applyColourRole()
+        if (this.obj?.id === 914) this.syncText()
     }
 }
 
@@ -1753,6 +1769,7 @@ export function resetObjectColors(o: ObjectNode) {
         o.detailSprite().alpha = o.detailColor.opacity
         o.mainSprite().filters = []
         o.detailSprite().filters = []
+        o.applyColourRole()
 
         if (o.mainColor.blending) {
             o.mainSprite().blendMode = PIXI.BLEND_MODES.ADD

@@ -23,7 +23,7 @@
 	export let freeChannel: () => number = () => 1
 	export let groupUsage: () => Record<number, number> = () => ({})
 
-	const dispatch = createEventDispatcher<{ edit: (o: GDObject) => void; close: void }>()
+	const dispatch = createEventDispatcher<{ edit: (o: GDObject) => void; options: void; close: void }>()
 
 	let Shown = object.clone() // what the window displays: every change is applied to it and to the selection
 	let Pick = 0 // the number in the Add Group ID box
@@ -87,7 +87,7 @@
 	const SIDE = [
 		{ label: "Copy", top: 1, run: Copy },
 		{ label: "Paste", top: 69, run: Paste },
-		{ label: "Extra", top: 136, run: Soon },
+		{ label: "Extra", top: 136, run: () => dispatch("options") },
 		{ label: "Extra2", top: 204, run: () => (Open = "config") },
 		{ label: "Anim", top: 272, run: Soon },
 	]

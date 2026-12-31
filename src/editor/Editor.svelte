@@ -92,6 +92,7 @@
     import { ZLayerName } from "./object"
     import ObjectOptionsPopup from "../ui/ObjectOptionsPopup.svelte"
     import BaseColorPopup from "../ui/BaseColorPopup.svelte"
+    import EditObjectPopup from "../ui/EditObjectPopup.svelte"
     import StartPosPopup from "../ui/StartPosPopup.svelte"
     import GDButton from "../ui/GDButton.svelte"
     import LevelSettingsPopup from "../ui/LevelSettingsPopup.svelte"
@@ -1512,9 +1513,17 @@
             .map((u) => Math.round((u + m) * 255).toString(16).padStart(2, "0"))
             .join("")
     }
+    const channelOf = (o: GDObject | null | undefined, Which: ColorChannel) => (o ? (Which === ColorChannel.Main ? o.mainChannel : o.detailChannel) : 0)
     const setHex = (hex: string) => {
         if (!/^[0-9a-f]{6}$/i.test(hex)) return
         hex = hex.toLowerCase()
+        // an object on a colour channel is painted by it: the bars change the channel
+        const Channel = channelOf(colorSource(), currentChannel)
+        if (Channel > 0 && Channel < 1000) {
+            ShareChannelColour(Channel, hex)
+            applyColorEdit(() => {})
+            return
+        }
         applyColorEdit((o) => {
             const c = channelColor(o, currentChannel)
             if (c.blending && hex == "000000") return // blending + black = invisible (the server refuses it)
@@ -1577,6 +1586,7 @@
     let flagPopup: "" | "portal" | "orb" = ""
     let groupPopupOpen = false
     let objectOptionsOpen = false
+    let editMenuOpen = false
     let baseColorOpen = false
     $: ToolActive = hasSelection || !!colorObj || pendingObjectCount > 0
     $: FullToolActive = ToolActive && (swipeAllowed || !hasSelection)
@@ -1598,7 +1608,7 @@
     const EditObjectClick = () => {
         if (!ToolActive) return
         if (ActiveIsPortal) flagPopup = "portal"
-        else if (!ActiveIsTrigger) objectOptionsOpen = true
+        else if (!ActiveIsTrigger) editMenuOpen = true
         else {
             if (ActiveObjectId === 31) startPosOpen = true
             else triggerOpen = true
@@ -1632,6 +1642,52 @@
         } catch (err: any) {
             toast.push(`Failed! (${err?.message ?? "error"})`, toastErrorTheme)
         }
+    }
+    // channel colours are shared: show the new one at once, then let the server keep it
+    let ChannelSave: Promise<any> = Promise.resolve()
+    const ShareChannelColour = (Channel: number, Hex: string) => {
+        levelSettings.update((Level) => ({ ...Level, channels: Object.entries({ ...ChannelColours, [Channel]: Hex }).map(([Key, Value]) => `${Key}:${Value}`).join(",") }))
+        clearTimeout(ChannelTimers[Channel])
+        ChannelTimers[Channel] = setTimeout(() => {
+            ChannelSave = ChannelSave.then(() => api("channel", { channel: Channel, hex: Hex })).catch((err: any) => {
+                toast.push(`Failed! (${err?.message ?? "error"})`, toastErrorTheme)
+                return refreshState()
+            })
+        }, 500)
+    }
+    const ChannelTimers: Record<number, any> = {}
+    // Split: a text object becomes one text object per letter, at the places the letters were
+    const SplitText = () => {
+        const n = pixiApp?.editorNode
+        const Source = colorObj
+        if (!n || !Source || Source.id !== 914 || Source.text.length < 2) return
+        if (n.hasSelection()) return void toast.push("Split works on an object that is not placed yet", toastErrorTheme)
+        const Letters = [...Source.text]
+        if (n.pendingObjects.length + Letters.length > n.maxPending + 1) return void toast.push(`You can stage up to ${n.maxPending + 1} objects per placement`, toastErrorTheme)
+        const Ruler = document.createElement("canvas").getContext("2d")!
+        Ruler.font = "96px Pusab"
+        const Kerning = Source.TriggerValue(0, 0) * 4
+        const Widths = Letters.map((Letter) => Ruler.measureText(Letter).width + Kerning)
+        let Left = -Widths.reduce((Sum, Width) => Sum + Width, 0) / 2
+        const Angle = (-Source.rotation * Math.PI) / 180
+        const Copies = Letters.map((Letter, Index) => {
+            const Along = ((Left + Widths[Index] / 2) / 4) * Source.scale * Source.scaleX
+            Left += Widths[Index]
+            const Copy = Source.clone()
+            Copy.text = Letter
+            Copy.x = Math.round((Source.x + Math.cos(Angle) * Along) * 100) / 100
+            Copy.y = Math.round((Source.y + Math.sin(Angle) * Along) * 100) / 100
+            return Copy
+        }).filter((Copy) => Copy.text.trim())
+        const WasPreview = !!n.objectPreview
+        if (WasPreview) n.removePreview()
+        else while (n.pendingObjects.length && n.undoPending()) {}
+        lastPreviewCell = null
+        for (const Copy of Copies) n.stagePendingObject(Copy, false, true)
+        n.redrawPendingBoxes()
+        pendingObjectCount = n.pendingObjects.length
+        editMenuOpen = false
+        bump()
     }
     const nextFreeChannel = () => {
         const Used = new Set<number>()
@@ -1889,7 +1945,7 @@
     }
     const setOpacityPct = (v: number) => applyColorEdit((o) => { channelColor(o, currentChannel).opacity = Math.round(v * 100) / 100 })
     $: curOpacity = colorObj ? channelColor(colorObj, currentChannel).opacity : 1
-    $: curHex = colorObj ? channelColor(colorObj, currentChannel).hex : "ffffff"
+    $: curHex = colorObj ? ChannelColours[channelOf(colorObj, currentChannel)] ?? channelColor(colorObj, currentChannel).hex : "ffffff"
 
     const duplicateObject = () => {
         const n = pixiApp?.editorNode
@@ -2127,7 +2183,7 @@
         if ($canEdit && pixiApp?.editorNode) {
             if (nudgeKey(e)) { e.preventDefault(); return }
             if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); trashTap(); return }
-            if (e.key === "Escape") { deselectAll(); return }
+            if (e.key === "Escape") { if (!document.querySelector(".overlay > .stage")) deselectAll(); return }
             if (e.key === "F1" || e.key === "F2") {
                 e.preventDefault()
                 if (currentMenu == EditorMenu.Build) StepBuildTab(e.key === "F1" ? -1 : 1)
@@ -2619,7 +2675,7 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit group" title="Edit group: layer, group id, z layer" on:click={() => { if (ToolActive) groupPopupOpen = true }}>
                     <img draggable="false" src="/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit object" title="Edit object: trigger or portal options" on:click={EditObjectClick}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Edit object" title="Edit object: colour, text, trigger or portal options" on:click={EditObjectClick}>
                     <img draggable="false" src="/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={!ToolActive} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
@@ -2670,11 +2726,11 @@
         {:else}
             <div class="cp_panel cp_hsv">
                 <div class="cp_hrow">Hue: <GDNumberField Value={hH} Decimals={0} on:commit={(Event_) => { hH = Math.max(-180, Math.min(180, Math.round(Event_.detail))); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hH = Math.round((x * 360 - 180)); applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {((hH + 180) / 360) * 100}%" /></div>
+                <div class="cp_slider"><GDSlider fill={false} value={(hH + 180) / 360} on:input={(e) => { hH = Math.round(e.detail * 360 - 180); applyHsv() }} /></div>
                 <div class="cp_hrow">Saturation: <GDNumberField Value={hS} Prefix="x" on:commit={(Event_) => { hS = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
+                <div class="cp_slider"><GDSlider fill={false} value={hS / 2} on:input={(e) => { hS = Math.round(e.detail * 200) / 100; applyHsv() }} /></div>
                 <div class="cp_hrow">Brightness: <GDNumberField Value={hV} Prefix="x" on:commit={(Event_) => { hV = Math.max(0, Math.min(2, Event_.detail)); applyHsv() }} /></div>
-                <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
+                <div class="cp_slider"><GDSlider fill={false} value={hV / 2} on:input={(e) => { hV = Math.round(e.detail * 200) / 100; applyHsv() }} /></div>
                 <button class:wiggle_button={true} class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
             </div>
         {/if}
@@ -3339,8 +3395,27 @@
         <ObjectOptionsPopup
             flags={colorObj.optionFlags}
             on:change={(e) => applyEdit((o) => (o.optionFlags = e.detail), true)}
-            on:colour={() => { objectOptionsOpen = false; baseColorOpen = true }}
+            on:colour={() => { objectOptionsOpen = false; editMenuOpen = true }}
             on:close={() => (objectOptionsOpen = false)}
+        />
+    {/if}
+    {#if editMenuOpen && colorObj}
+        <EditObjectPopup
+            object={colorObj}
+            tintable={colorTintable}
+            freeChannel={nextFreeChannel}
+            channelColours={ChannelColours}
+            on:edit={(Event_) => applyEdit(Event_.detail, true, true)}
+            on:channel={(Event_) => ShareChannelColour(Event_.detail.channel, Event_.detail.hex)}
+            on:split={SplitText}
+            on:picker={(Event_) => {
+                // the colour square opens the same colour bars as the colour button of the tool grid
+                editMenuOpen = false
+                currentChannel = Event_.detail ? ColorChannel.Detail : ColorChannel.Main
+                colorPanel = "col"
+                resetHsv()
+            }}
+            on:close={() => (editMenuOpen = false)}
         />
     {/if}
     {#if baseColorOpen && colorObj}
@@ -3363,6 +3438,7 @@
             freeLayer={nextFreeLayer}
             freeChannel={nextFreeEnterChannel}
             {groupUsage}
+            on:options={() => { groupPopupOpen = false; objectOptionsOpen = true }}
             on:edit={(e) => applyEdit(e.detail, true, true)}
             on:close={() => (groupPopupOpen = false)}
         />
@@ -5643,12 +5719,11 @@
     .cp_col.cp_off { opacity: 0.5; }
     .cp_bar { position: relative; flex: 1; border-radius: 0; touch-action: none; }
     .cp_hue { background: linear-gradient(to bottom, #f06, #f0f 8%, #00f 33%, #0ff 50%, #0f0 67%, #ff0 83%, #f00); }
-    .cp_knob { position: absolute; left: 50%; width: calc(52 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+    .cp_knob { position: absolute; left: 50%; width: calc(26 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
     .cp_swatch { position: absolute; right: calc(-44 * var(--u)); bottom: calc(16 * var(--u)); width: calc(44 * var(--u)); height: calc(84 * var(--u)); border: 0; border-radius: 0; padding: 0; }
     .cp_hsv { height: auto; width: calc(330 * var(--u)); }
     .cp_hrow { font-family: Pusab, Helvetica, sans-serif; color: #fff; font-size: calc(20 * var(--u)); text-align: center; margin-top: calc(10 * var(--u)); -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
-    .cp_hbar { position: relative; height: calc(18 * var(--u)); margin: calc(8 * var(--u)) calc(14 * var(--u)); border-radius: calc(9 * var(--u)); background: #e8b83a; border: 2px solid #5a3b00; touch-action: none; }
-    .cp_hknob { position: absolute; top: 50%; width: calc(36 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+    .cp_slider { margin: 0 calc(8 * var(--u)); --slider-h: calc(20 * var(--u)); }
     .cp_reset { position: absolute; right: calc(10 * var(--u)); top: calc(10 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); padding: 0; }
     .cp_reset img { width: 100%; height: 100%; object-fit: contain; }
 </style>

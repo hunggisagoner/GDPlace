@@ -6,6 +6,7 @@
     export let disabled = false
     export let height = 32
     export let variant: "knob" | "move" = "knob"
+    export let fill = true // false: no bar behind the knob (the HSV sliders)
     const dispatch = createEventDispatcher()
 
     let groove: HTMLDivElement
@@ -41,6 +42,7 @@
 <div
     class="slider"
     class:disabled
+    class:nofill={!fill}
     class:move={variant === "move"}
     style="--h: var(--slider-h, {height}px); --v: {value}"
     bind:this={groove}
@@ -96,7 +98,8 @@
         pointer-events: none;
     }
     .slider.move .groove { border-image-source: url("/ui/slider/MoveButtonSliderGroove.png"); }
-    .slider.move .inner { display: none; }
+    .slider.move .inner,
+    .slider.nofill .inner { display: none; }
     .slider.move .knob { height: calc(var(--h) * 2.5); }
     .inner {
         position: absolute;

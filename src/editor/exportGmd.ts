@@ -304,7 +304,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (o.controlId) p += `,534,${o.controlId}`
         if (o.editorLayer) p += `,20,${o.editorLayer}`
         for (const [Bit, Key] of Object.entries(OPTION_KEYS)) if (o.HasOption(Number(Bit))) p += `,${Key},1`
-        if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`
+        if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}${o.TriggerValue(0, 0) ? `,488,${o.TriggerValue(0, 0)}` : ""}`
         p += triggerKeys(o, spawnTargets)
         p += `,21,${channelOf(o.mainColor)},22,${channelOf(o.detailColor)}`
         parts.push(p)

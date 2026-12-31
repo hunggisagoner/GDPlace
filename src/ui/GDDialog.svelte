@@ -23,6 +23,7 @@
 	const ShowHelp = () => {
 		toast.help(helpLines, helpTitle)
 	}
+	let Overlay: HTMLDivElement
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
 	// a window opened from another window is always drawn smaller than it (read before this one is in the page)
@@ -36,14 +37,16 @@
 	bind:innerWidth={ViewportWidth}
 	bind:innerHeight={ViewportHeight}
 	on:keydown={(e) => {
-		if (e.key === "Escape") {
+		// only the window on top closes
+		const Stages = document.querySelectorAll(".overlay > .stage")
+		if (e.key === "Escape" && Stages[Stages.length - 1]?.parentElement === Overlay) {
 			dispatch("close")
 		}
 	}}
 />
 
 <!-- svelte-ignore a11y-click-events-have-key-events -->
-<div class="overlay" use:ToBody on:click|self={() => dispatch("close")}>
+<div class="overlay" bind:this={Overlay} use:ToBody on:click|self={() => dispatch("close")}>
 	<div class="stage" style:--k={Scale} style:width="{width}px" style:height="{height}px">
 		<GDPanel variant="brown" fit={false} width="{width}px">
 			<div class="board" style:width="{width}px" style:height="{height}px">

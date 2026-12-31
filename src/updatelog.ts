@@ -10,6 +10,18 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
 	{
+		version: "2.1.24",
+		date: "Dec 31, 2026",
+		title: "Edit Object menu",
+		changes: [
+			"Edit Object now opens a Base and Detail colour menu with HSV, a colour wheel and a custom channel list.",
+			"Every logged in player can now change the colour of a colour channel. Channel colours are shared by everyone.",
+			"Text objects: type your text, change the letter spacing or split it into single letters.",
+			"Object options moved to the Extra button in Edit Group.",
+			"Smaller colour knobs, and HSV sliders no longer draw a bar behind the knob.",
+		],
+	},
+	{
 		version: "2.1.23",
 		date: "Dec 30, 2026",
 		title: "Multiplayer playtest",

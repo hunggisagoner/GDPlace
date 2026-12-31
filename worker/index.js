@@ -626,9 +626,9 @@ function validateObject(props, st, isAdmin = false) {
       if (scaleX < 0.1 || scaleX > 10 || scaleY < 0.1 || scaleY > 10 || cornerOffsets.some((offset) => Math.abs(offset) > 120)) return "Invalid object shape";
     }
     if (props.length >= 20 && props[19] !== "") {
-      if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 3027, 1594, 2902].includes(parseInt(props[0]))) return "Invalid object trigger values";
+      if (OBJ_BY_ID.get(parseInt(props[0]))?.category !== "triggers" && ![914, 29, 30, 31, 900, 12, 13, 47, 111, 745, 1331, 660, 1933, 36, 84, 141, 1022, 1330, 1333, 1704, 1751, 3004, 3027, 1594, 2902].includes(parseInt(props[0]))) return "Invalid object trigger values";
       if (!/^-?\d{1,5}(\.\d{1,2})?(,-?\d{1,5}(\.\d{1,2})?){0,31}$/.test(props[19])) return "Invalid object trigger values";
-      if (props[18] !== "") return "Invalid object text";
+      if (props[18] !== "" && props[0] !== "914") return "Invalid object text"; // a text object keeps its kerning here
     }
     if (props.length >= 19 && props[18] !== "") {
       let text = "";
@@ -794,6 +794,26 @@ async function groupName(req, env) {
     .bind(id, clean, u.account_id, Date.now())
     .run();
   return json({ ok: true });
+}
+
+// colour of one colour channel (1-999), shared by the whole map: every logged in player may change it
+async function channelColour(req, env) {
+  const u = await auth(req, env);
+  if (!u) return unauth(req);
+  const { channel, hex } = await req.json().catch(() => ({}));
+  if (!Number.isInteger(channel) || channel < 1 || channel > 999 || typeof hex !== "string" || !/^[0-9a-f]{6}$/.test(hex)) return err(400, "Invalid colour");
+  const st = await getSettings(env);
+  const g = gate(u, st, Date.now());
+  if (g) return g;
+  if (!u.admin && fallbackLimited("channel:" + u.account_id, 30)) return err(429, "Slow down! Too many colour changes");
+  const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'levelChannels'").first();
+  const table = new Map((row && row.v ? row.v.split(",") : []).map((e) => e.split(":")));
+  table.set(String(channel), hex);
+  if (table.size > 200) return err(400, "All colour channels are in use");
+  const value = [...table].map(([k, v]) => `${k}:${v}`).join(",");
+  await env.DB.prepare("INSERT INTO settings(k,v) VALUES('levelChannels',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(value).run();
+  settingsCache.at = 0;
+  return json({ ok: true, channels: value });
 }
 
 async function place(req, env, ctx) {
@@ -1489,6 +1509,7 @@ async function handle(req, env, ctx) {
       if (p === "/api/placed") return await placedBy(url, env);
       if (p === "/api/color") return await userColor(url, env);
       if (p === "/api/groups") return await groups(env);
+      if (p === "/api/channel" && post) return await channelColour(req, env);
       if (p === "/api/group-name" && post) return await groupName(req, env);
       if (p === "/api/login" && post) return await login(req, env);
       if (p === "/api/logout" && post) return await logout(req, env);

@@ -332,6 +332,10 @@ export const StepZLayer = (ZLayer: number, Step: number) => {
 // Geometry Dash's own numbers for key 24
 export const GD_Z_LAYERS: Record<number, number> = { [-4]: -5, [-3]: -3, [-2]: -1, [-1]: 1, 5: 3, 1: 5, 2: 7, 3: 9, 4: 11 }
 
+// optionFlags bits after the Object Options checkboxes: how a single colour object is coloured (edit menu gear)
+export const COLOUR_AS_BASE_BIT = 20
+export const COLOUR_AS_DETAIL_BIT = 21
+
 export const OBJECT_OPTION_NAMES = [
     "Dont Fade",
     "High Detail",
