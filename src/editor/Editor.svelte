@@ -3299,10 +3299,14 @@
         </div>
     {:else if !settings.hideMenu.enabled}
         <div class="login_requirement_message">
-            You must be signed in to help build the level!
-            <div style="transform:scale(0.8);opacity:0.5;margin-top:10px;">
-                (click the icon in the top right corner)
-            </div>
+            {#if $currentUserData?.data?.banned}
+                You are banned and can't build right now.
+            {:else}
+                You must be signed in to help build the level!
+                <div style="transform:scale(0.8);opacity:0.5;margin-top:10px;">
+                    (click the icon in the top right corner)
+                </div>
+            {/if}
         </div>
     {/if}
     {#if timelineOpen}

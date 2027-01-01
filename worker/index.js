@@ -2,6 +2,7 @@ import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
 import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick } from "./gifts.js"
+import { ensureMod, getZones, inLockedZone, playerNotes, closeWarning, logAction, modAction, MOD_ACTIONS } from "./mod.js"
 import OBJECTS from "../src/objects.json";
 import DEFAULT_COLORS from "../src/defaultColors.json";
 
@@ -261,15 +262,18 @@ async function auth(req, env) {
 async function authToken(env, token) {
   if (!token) return null;
   await ensureGifts(env);
+  await ensureMod(env);
   const row = await env.DB.prepare(
     `SELECT u.account_id, u.username,
             COALESCE(p.last_placed,0) last_placed, COALESCE(p.last_deleted,0) last_deleted,
             COALESCE(p.banned,0) banned, COALESCE(p.is_admin,0) is_admin,
-            p.place_timer, p.delete_timer, p.display_color, u.created_at, COALESCE(t.turns,0) bonus
+            p.place_timer, p.delete_timer, p.display_color, u.created_at, COALESCE(t.turns,0) bonus,
+            m.ban_until, m.ban_reason, COALESCE(m.hidden,0) hidden
        FROM sessions s
        JOIN users u ON u.account_id = s.account_id
        LEFT JOIN profiles p ON p.account_id = u.account_id
        LEFT JOIN bonus_turns t ON t.account_id = u.account_id
+       LEFT JOIN mod_state m ON m.account_id = u.account_id
       WHERE s.token_hash = ? AND s.expires_at > ?`
   )
     .bind(await digest("SHA-256", token), Date.now())
@@ -278,6 +282,11 @@ async function authToken(env, token) {
   // "owner" = listed in ADMIN_USERS (wrangler.jsonc). Owners are always admins and can't be demoted/banned from the panel.
   row.owner = isOwner(env, row.account_id, row.username);
   row.admin = !!row.is_admin || row.owner;
+  // a timed ban that is over lifts itself
+  if (row.banned && row.ban_until && row.ban_until <= Date.now()) {
+    await env.DB.prepare("UPDATE profiles SET banned = 0 WHERE account_id = ?").bind(row.account_id).run();
+    row.banned = 0;
+  }
   await applyEvents(env, row, await getSettings(env));
   return row;
 }
@@ -427,7 +436,8 @@ async function state(req, env) {
     level: { width: st.levelWidth, height: st.levelHeight, startMode: st.levelStartMode, startSpeed: st.levelStartSpeed, name: st.levelName, channels: st.levelChannels },
     reloadId: st.reloadId,
     colors: { BG_CHANGES: st.BG_CHANGES, GROUND_CHANGES: st.GROUND_CHANGES },
-    me: user ? { ...publicUser(user), badge: ownBadge } : null,
+    zones: await getZones(env),
+    me: user ? { ...publicUser(user), badge: ownBadge, ...(await playerNotes(env, user)) } : null,
   });
 }
 
@@ -504,7 +514,7 @@ async function live(req, env) {
   if (!sameOrigin(req)) return err(403, "Cross-site request blocked");
   if (!env.LIVE) return err(503, "Multiplayer is not available");
   const u = await auth(req, env);
-  const info = { account: u ? u.account_id : 0, player: !!u && !u.banned };
+  const info = { account: u ? u.account_id : 0, player: !!u && !u.banned && !u.hidden };
   if (info.player) {
     await ensureBadges(env);
     const badge = await env.DB.prepare("SELECT badge FROM badges WHERE account_id = ?").bind(u.account_id).first();
@@ -690,6 +700,8 @@ const NO_COOLDOWN_FLOOD = 300;
 
 // A request may arrive a little early (clock / network jitter): up to 5 s, but never more than half of the timer.
 // (A fixed 5 s made every cooldown of 5 s or less meaningless: the player could act without any wait.)
+const LOCKED = "This area is locked by an admin";
+
 const cooldownGrace = (timer) => Math.min(5, Math.floor(timer / 2));
 
 // Objects per chunk, for the "too many objects" limit. Counting a nearly full chunk reads up to ~1500 index rows on every
@@ -831,6 +843,7 @@ async function place(req, env, ctx) {
   const bad = validateObject(props, st, !!u.admin);
   if (bad) return err(400, bad);
   if (await anyProfane(env, [objectWords(text)])) return err(400, "That text is not allowed");
+  if (!u.admin && (await inLockedZone(env, [text]))) return err(403, LOCKED);
 
   const now = Date.now();
   const g = gate(u, st, now);
@@ -914,6 +927,7 @@ async function placeBatch(req, env, ctx) {
   }
 
   if (await anyProfane(env, texts.map(objectWords))) return err(400, "That text is not allowed");
+  if (!u.admin && (await inLockedZone(env, texts))) return err(403, LOCKED);
 
   if (!u.admin) {
     for (const [chunk, addCount] of countsByChunk) {
@@ -1005,6 +1019,7 @@ async function remove(req, env, ctx) {
 
   const obj = await env.DB.prepare("SELECT data FROM objects WHERE id = ? AND chunk = ?").bind(id, chunkId).first();
   if (!obj) return err(404, "Object not found (maybe someone already deleted it)");
+  if (!u.admin && (await inLockedZone(env, [obj.data]))) return err(403, LOCKED);
 
   if (!u.admin) {
     const timer = u.delete_timer || st.deleteTimer;
@@ -1053,9 +1068,10 @@ async function removeBatch(req, env, ctx) {
 
   const ids = [...wanted.keys()];
   const marks = ids.map(() => "?").join(",");
-  const found = (await env.DB.prepare(`SELECT id, chunk FROM objects WHERE id IN (${marks})`).bind(...ids).all()).results || [];
+  const found = (await env.DB.prepare(`SELECT id, chunk, data FROM objects WHERE id IN (${marks})`).bind(...ids).all()).results || [];
   const valid = found.filter((r) => wanted.get(r.id) === r.chunk);
   if (!valid.length) return err(404, "Object not found (maybe someone already deleted it)");
+  if (!u.admin && (await inLockedZone(env, valid.map((r) => r.data)))) return err(403, LOCKED);
 
   let claimed = false;
   if (!u.admin) {
@@ -1184,6 +1200,7 @@ async function updateBatch(req, env, ctx) {
     )
       return err(400, w.transform ? "Only position, rotation, flip and scale can be changed" : "Only the colours can be changed");
     if (row.data === w.text) continue;
+    if (!u.admin && (await inLockedZone(env, [row.data, w.text]))) return err(403, LOCKED); // neither out of nor into a locked area
     if (!(w.props && [...newP.keys(), ...oldP.keys()].every((i) => (COLOUR_TRIGGER_IDS.has(oldP[0]) ? COLOUR_TRIGGER_FREE_FIELDS : FREE_EDIT_FIELDS).has(i) || (oldP[i] ?? "0") === (newP[i] ?? "0") || (!COLOUR_TRIGGER_IDS.has(oldP[0]) && sameButExtras(i, oldP[i], newP[i]))))) costly = true;
     const key = String(row.id);
     const newChunk = w.transform && !w.props ? `${Math.floor(parseFloat(newP[1]) / CHUNK)},${Math.floor(parseFloat(newP[2]) / CHUNK)}` : row.chunk;
@@ -1306,7 +1323,7 @@ async function bulk(env, u, b) {
   const who = pick(b.target);
   if (who.error) return err(400, who.error);
   const todo = String(b.todo);
-  if (!["ban", "unban", "makeAdmin", "removeAdmin", "badge", "color"].includes(todo)) return err(400, "Unknown action");
+  if (!["ban", "unban", "makeAdmin", "removeAdmin", "badge", "color", "warn", "hide", "show", "reset"].includes(todo)) return err(400, "Unknown action");
   if (todo.endsWith("Admin") && !u.owner) return err(403, "Only owners can add or remove admins");
   if (todo === "makeAdmin" && b.target.everyone) return err(400, "Choose the new admins one by one");
   const color = String(b.color || "").trim().toLowerCase();
@@ -1319,6 +1336,12 @@ async function bulk(env, u, b) {
     if (!(badge >= 0 && badge <= 4)) return err(400, "Invalid badge");
     await ensureBadges(env);
   }
+  await ensureMod(env);
+  const message = String(b.text ?? "").trim().slice(0, 300);
+  if (todo === "warn" && !message) return err(400, "Write the warning first");
+  const minutes = Math.floor(+b.minutes || 0); // 0 = until unbanned
+  if (todo === "ban" && !(minutes >= 0 && minutes <= 525600)) return err(400, "A ban lasts at most a year");
+  if (todo === "reset") await ensureBadges(env);
   const { results } = await env.DB.prepare(
     `SELECT users.account_id, users.username, COALESCE(p.is_admin,0) is_admin FROM users LEFT JOIN profiles p ON p.account_id = users.account_id WHERE ${who.sql}`
   ).bind(...who.binds).all();
@@ -1327,34 +1350,46 @@ async function bulk(env, u, b) {
       const owner = isOwner(env, t.account_id, t.username);
       const self = t.account_id === u.account_id;
       const admin = owner || !!t.is_admin;
-      if (todo === "ban") return !self && !owner && (!admin || u.owner);
-      if (todo === "unban") return !admin || u.owner;
+      if (todo === "ban" || todo === "hide" || todo === "reset" || todo === "warn") return !self && !owner && (!admin || u.owner);
+      if (todo === "unban" || todo === "show") return !admin || u.owner;
       if (todo === "removeAdmin") return !self && !owner;
       if (todo === "makeAdmin") return !owner;
       return true;
     })
     .map((t) => t.account_id);
   if (!ids.length) return err(404, "Nobody to change (owners, admins and yourself are protected)");
-  const sql = {
-    ban: (marks) => env.DB.prepare(`UPDATE profiles SET banned = 1 WHERE account_id IN (${marks})`),
-    unban: (marks) => env.DB.prepare(`UPDATE profiles SET banned = 0 WHERE account_id IN (${marks})`),
-    makeAdmin: (marks) => env.DB.prepare(`UPDATE profiles SET is_admin = 1 WHERE account_id IN (${marks})`),
-    removeAdmin: (marks) => env.DB.prepare(`UPDATE profiles SET is_admin = 0 WHERE account_id IN (${marks})`),
-    color: (marks) => env.DB.prepare(`UPDATE profiles SET display_color = ? WHERE account_id IN (${marks})`),
-    badge: (marks) =>
-      badge === 0
-        ? env.DB.prepare(`DELETE FROM badges WHERE account_id IN (${marks})`)
-        : env.DB.prepare(`INSERT INTO badges (account_id, badge) SELECT account_id, ? FROM users WHERE account_id IN (${marks}) ON CONFLICT(account_id) DO UPDATE SET badge = excluded.badge`),
-  }[todo];
-  const first = todo === "color" ? [color || null] : todo === "badge" && badge ? [badge] : [];
+  const run = (text) => (marks) => env.DB.prepare(text.replace("?ids", marks));
+  const now = Date.now();
+  const where = "WHERE account_id IN (?ids)";
+  const users = "SELECT account_id";
+  const setState = (cols, values, update) => (marks) =>
+    env.DB.prepare(`INSERT INTO mod_state(account_id,${cols}) SELECT account_id, ${values.map(() => "?").join(",")} FROM users WHERE account_id IN (${marks}) ON CONFLICT(account_id) DO UPDATE SET ${update}`);
+  const steps = [];
+  const add = (make, ...first) => steps.push({ make, first });
+  if (todo === "ban" || todo === "unban") {
+    add(run(`UPDATE profiles SET banned = ${todo === "ban" ? 1 : 0} ${where}`));
+    const until = todo === "ban" && minutes ? now + minutes * 60000 : null;
+    const reason = todo === "ban" ? message || null : null;
+    add(setState("ban_until,ban_reason", [until, reason], "ban_until = excluded.ban_until, ban_reason = excluded.ban_reason"), until, reason);
+  }
+  if (todo === "hide" || todo === "show") add(setState("hidden", [1], "hidden = excluded.hidden"), todo === "hide" ? 1 : 0);
+  if (todo === "makeAdmin" || todo === "removeAdmin") add(run(`UPDATE profiles SET is_admin = ${todo === "makeAdmin" ? 1 : 0} ${where}`));
+  if (todo === "color") add(run(`UPDATE profiles SET display_color = ? ${where}`), color || null);
+  if (todo === "badge" && badge === 0) add(run(`DELETE FROM badges ${where}`));
+  if (todo === "badge" && badge) add(run(`INSERT INTO badges (account_id, badge) ${users}, ? FROM users ${where} ON CONFLICT(account_id) DO UPDATE SET badge = excluded.badge`), badge);
+  if (todo === "reset") {
+    add(run(`UPDATE profiles SET display_color = NULL ${where}`));
+    add(run(`DELETE FROM badges ${where}`));
+  }
+  if (todo === "warn") add(run(`INSERT INTO warnings(account_id,text,at) ${users}, ?, ? FROM users ${where}`), message, now);
   const batch = [];
   for (let i = 0; i < ids.length; i += 90) {
     const part = ids.slice(i, i + 90);
-    batch.push(sql(part.map(() => "?").join(",")).bind(...first, ...part));
+    for (const step of steps) batch.push(step.make(part.map(() => "?").join(",")).bind(...step.first, ...part));
   }
   await env.DB.batch(batch);
   // take banned players out of the live playtest right away
-  if (todo === "ban" && env.LIVE) await liveRoom(env).fetch(`https://live/kick?account=${ids.join(",")}`);
+  if ((todo === "ban" || todo === "hide") && env.LIVE) await liveRoom(env).fetch(`https://live/kick?account=${ids.join(",")}`);
   return json({ ok: true, count: ids.length });
 }
 
@@ -1387,7 +1422,15 @@ async function admin(req, env) {
   if (u.banned) return err(403, "You are banned");
   const b = await req.json().catch(() => ({}));
 
+  const res = await adminAction(env, u, b);
+  // everything that changed something is written to the admin log
+  if (res.ok) await logAction(env, u.username, b).catch((e) => console.error("admin log failed", e));
+  return res;
+}
+
+async function adminAction(env, u, b) {
   if (GIFT_ACTIONS.has(b.action)) return giftAction(env, b);
+  if (MOD_ACTIONS.has(b.action)) return modAction(env, u, b);
   if (b.action === "bulk") return bulk(env, u, b);
   switch (b.action) {
     case "set": {
@@ -1574,6 +1617,12 @@ async function handle(req, env, ctx) {
       if (p === "/api/delete" && post) return await remove(req, env, ctx);
       if (p === "/api/delete-batch" && post) return await removeBatch(req, env, ctx);
       if (p === "/api/update-batch" && post) return await updateBatch(req, env, ctx);
+      if (p === "/api/warning-seen" && post) {
+        const u = await auth(req, env);
+        if (!u) return unauth(req);
+        await closeWarning(env, u.account_id, (await req.json().catch(() => ({}))).id);
+        return json({ ok: true });
+      }
       if (p === "/api/admin" && post) {
         const res = await admin(req, env);
         settingsCache.at = 0; // an admin may have changed a setting: re-read it on the next request of this instance

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
     import { notices, toast } from "./notify"
-    import { gdPopIn, gdPopOut } from "./gdAnim"
+    import { gdPopIn } from "./gdAnim"
     import GDText from "./GDText.svelte"
     import GDButton from "./GDButton.svelte"
 
@@ -18,7 +18,7 @@
 
     const close = () => {
         if (!current) return
-        current.answer?.(false)
+        current.answer?.(!!current.single)
         toast.pop(current.id)
     }
     const accept = () => {
@@ -39,15 +39,16 @@
     on:keydown={(e) => {
         if (current && (e.key === "Enter" || e.key === "Escape")) {
             e.preventDefault()
-            if (e.key === "Enter" && current.answer) accept()
+            if (e.key === "Enter" && current.answer && !current.single) accept()
             else close()
         }
     }}
 />
 
+<!-- no closing animation: a notice that follows at once (confirm -> "Saved") left an invisible screen over everything -->
 {#if current}
     {#key current.id}
-        <div class="backdrop" transition:fade={{ duration: 160 }}>
+        <div class="backdrop" in:fade={{ duration: 160 }}>
             <!-- Use the provided square01_001-hd Geometry Dash notification frame -->
             <div
                 class="notif {current.kind}"
@@ -56,7 +57,6 @@
                 role="alertdialog"
                 style="--nk: {k}"
                 in:gdPopIn
-                out:gdPopOut
             >
                 <GDText font="gold" text={current.title} size={titleSize} />
                 {#if current.lines}
@@ -74,7 +74,7 @@
                         align="center"
                     />
                 {/if}
-                {#if current.answer}
+                {#if current.answer && !current.single}
                     <div class="answers">
                         <GDButton label="Yes" color="green" textSize={btnSize} on:click={accept} />
                         <GDButton label="No" color="red" textSize={btnSize} on:click={close} />

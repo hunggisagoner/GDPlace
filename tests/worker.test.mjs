@@ -281,6 +281,54 @@ console.log("--- bonus turns, group timers, events ---");
   t("bulk name colour", (await admin({ action: "bulk", todo: "color", color: "ff0000", target: all })).json.count === 3);
 }
 
+console.log("--- moderation, locked areas, backups, log ---");
+{
+  const env = await makeEnv({ LOGIN_LIMITER: { limit: async () => ({ success: true }) } });
+  const boss = await client(worker, env), ann = await client(worker, env);
+  await boss.login("Owner"); await ann.login("Alice");
+  const admin = (b) => boss.call("/api/admin", b);
+  const alice = { names: ["Alice"] };
+  const put = (c, x) => c.call("/api/place", { text: `1;${x};105;0;0;1;0;ffffff;0;1;ffffff;0;1` });
+  const count = () => env.db.prepare("SELECT COUNT(*) n FROM objects").get().n;
+  await admin({ action: "groupTimer", target: alice, placeTimer: "0", deleteTimer: "" });
+
+  await admin({ action: "bulk", todo: "ban", target: alice, minutes: 60, text: "spam" });
+  const banned = await me(ann);
+  t("a timed ban has a reason and an end", banned.banned && banned.banReason === "spam" && banned.banUntil > Date.now());
+  env.db.exec("UPDATE mod_state SET ban_until = 1");
+  t("and lifts itself", (await me(ann)).banned === false);
+
+  await admin({ action: "bulk", todo: "warn", target: alice, text: "Be nice" });
+  const w = (await me(ann)).warning;
+  t("a warning reaches only that player", w?.text === "Be nice" && !(await me(boss)).warning);
+  await ann.call("/api/warning-seen", { id: w.id });
+  t("and stays closed", !(await me(ann)).warning);
+
+  await put(boss, 10);
+  await put(ann, 100); await put(ann, 130);
+  const act = await admin({ action: "activity", username: "alice" });
+  t("activity of a player", act.json.placed === 2 && act.json.recent.length === 2 && act.json.recent[0].x === 130, act.text);
+
+  await admin({ action: "backup", name: "safe" });
+  await admin({ action: "zoneAdd", name: "z", x1: 0, y1: 0, x2: 10, y2: 10 });
+  t("players cannot build in a locked area", (await put(ann, 100)).status === 403 && (await put(ann, 900)).status === 200);
+  await admin({ action: "groupTimer", target: { names: ["Owner"] }, placeTimer: "0", deleteTimer: "" });
+  t("admins can", (await put(boss, 100)).status === 200);
+  const zones = (await ann.call("/api/state")).json.zones;
+  await admin({ action: "zoneRemove", id: zones[0].id });
+  t("until it is removed", zones.length === 1 && (await put(ann, 100)).status === 200);
+
+  const list = (await admin({ action: "backups" })).json.backups;
+  const before = count();
+  const r = await admin({ action: "restore", id: list[0].id });
+  t("a backup is restored", r.status === 200 && count() === list[0].count && !!env.db.prepare("SELECT 1 FROM objects WHERE data LIKE '1;100;%'").get(), r.text);
+  const after = (await admin({ action: "backups" })).json.backups;
+  t("and what was there is kept", after.length === 2 && after[0].count === before);
+  const log = (await admin({ action: "audit" })).json.log;
+  t("admin actions are logged", log.some((l) => l.action === "ban" && l.detail.includes("Alice")) && log.some((l) => l.action === "restore") && !log.some((l) => l.action === "activity"));
+  t("players cannot use the tools", (await ann.call("/api/admin", { action: "audit" })).status === 403);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 
 fs.rmSync(TMP, { recursive: true, force: true });

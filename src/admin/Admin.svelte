@@ -22,6 +22,7 @@
     import GDGreyButton from "../ui/GDGreyButton.svelte"
     import ColourWheel from "../ui/ColourWheel.svelte"
     import PlayerPicker from "./PlayerPicker.svelte"
+    import LevelTools from "./LevelTools.svelte"
     import { exportLevel } from "../editor/exportGmd"
     import { RefreshGroups } from "../editor/groupNames"
     import { levelStringFromFile, parseGroupNames, parseLevelString } from "../editor/importLevel"
@@ -40,24 +41,43 @@
     // the admin menu is a window of big buttons; each one opens its own popup
     const MENU = [
         { id: "players", label: "Players", icon: "GJ_profileButton_001" },
-        { id: "gifts", label: "Gifts", icon: "GJ_bigDiamond_001" },
         { id: "events", label: "Events", icon: "GJ_bigStar_001" },
-        { id: "colour", label: "Name colour", icon: "GJ_paintBtn_001" },
         { id: "timers", label: "Timers", icon: "GJ_timeIcon_001" },
         { id: "message", label: "Message", icon: "GJ_chatBtn_001" },
-        { id: "level", label: "Level", icon: "GJ_creatorBtn_001" },
         { id: "stream", label: "Stream", icon: "gj_twitchIcon_001" },
+        { id: "level", label: "Level", icon: "GJ_creatorBtn_001" },
+        { id: "zones", label: "Lock areas", icon: "GJ_safeBtn_001" },
+        { id: "backups", label: "Backups", icon: "GJ_manageBackupBtn_001" },
+        { id: "log", label: "Log", icon: "GJ_listsBtn_001" },
     ]
     let tab = "" // "" = the menu itself
+    // what to do with the chosen players
+    const SUBS = [
+        { id: "mod", label: "Moderate" },
+        { id: "gifts", label: "Gifts" },
+        { id: "look", label: "Look" },
+        { id: "activity", label: "Activity" },
+    ]
+    let sub = "mod"
+    const BANS = [
+        { minutes: "60", label: "1 hour" },
+        { minutes: "1440", label: "1 day" },
+        { minutes: "10080", label: "7 days" },
+        { minutes: "0", label: "Forever" },
+    ]
+    let banMinutes = "1440"
+    let banReason = ""
+    let warnText = ""
     const HELP: Record<string, string[]> = {
-        gifts: ["A turn places one object without waiting. Turns add up.", "Chosen: tick players in the list. Until now / Before date leaves newer accounts out.", "Take back removes all unused turns.", "Set timers with both boxes empty resets them to normal."],
+        players: ["Tick players in the list, or pick Everyone, then choose what to do below. Owners, and yourself, are protected.", "Moderate: ban for a while with a reason, warn, hide from the live playtest, reset name colour and badge.", "Gifts: a turn places one object without waiting. Set timers with both boxes empty resets them.", "Look: badge and name colour. Activity: what one player did."],
         events: ["An event shortens the wait for a while, then ends by itself.", "Leave a timer empty to keep it as it is.", "Any time includes accounts created during the event."],
-        players: ["Tick players in the list, or pick Everyone. Owners, and yourself for Ban, are protected.", "The green badge is the one the player has now.", "Personal timers: empty = default. Place 0 = no wait."],
-        colour: ["Tick players in the list, or pick Everyone.", "One colour = solid name.", "Spin turns the gradient all the time. 0 = still."],
         timers: ["Seconds a player waits between two placements or deletions.", "Players with a personal timer ignore the place timer.", "Objects per chunk: most objects one 20x20 block area can hold. Empty = default."],
         message: ["The message is shown to everyone (max 300 characters).", "Reload after an update so everyone gets the latest version. Their camera, selected object and menu are kept."],
         level: ["The size is applied when you leave the field. Everyone's page reloads.", "Objects outside a smaller area are kept but cannot be placed."],
         stream: ["Saved once it is a complete http:// or https:// link.", "Leave empty to remove it. It shows at the top of the editor for everyone."],
+        zones: ["Only admins can place, delete or edit inside a locked area.", "Numbers are grid cells. Use what is on screen fills them in."],
+        backups: ["The 10 newest backups are kept.", "Restore replaces the whole level and reloads everyone."],
+        log: ["The last 100 admin actions."],
     }
 
     // the name colour type is picked with two arrows
@@ -403,7 +423,7 @@
         </button>
 
         {#if open && !page}
-            <GDDialog title="Admin" nested={false} width={860} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
+            <GDDialog title="Admin" nested={false} width={980} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
                 <div class="menu_grid">
                     {#each MENU as m}
                         <button type="button" class="tile invis_button wiggle_button" on:click={() => (tab = m.id)}>
@@ -499,13 +519,21 @@
                             </div>
                         {/if}
 
-                        {#if tab === "gifts" || tab === "events" || tab === "players" || tab === "colour"}
+                        {#if tab === "events" || tab === "players"}
                             {#key tab}
                                 <PlayerPicker bind:this={picker} bind:events bind:serverOffset bind:chosen bind:everyone />
                             {/key}
                         {/if}
 
-                        {#if tab === "gifts"}
+                        {#if tab === "players"}
+                            <div class="btns subs">
+                                {#each SUBS as t}
+                                    <GDGreyButton label={t.label} width={130} height={52} size={22} selected={sub === t.id} on:click={() => (sub = t.id)} />
+                                {/each}
+                            </div>
+                        {/if}
+
+                        {#if tab === "players" && sub === "gifts"}
                             <label class="field">
                                 <GDText font="gold" text="Place turns" size={26} />
                                 <input class="gdbox" type="number" min="1" max="1000" bind:value={turns} />
@@ -562,15 +590,39 @@
                             </div>
                         {/if}
 
-                        {#if tab === "players"}
+                        {#if tab === "players" && sub === "mod"}
+                            <div class="field wide">
+                                <GDText font="gold" text="Ban" size={26} />
+                                <div class="btns">
+                                    {#each BANS as l}
+                                        <GDGreyButton label={l.label} width={100} height={46} size={20} selected={banMinutes === l.minutes} on:click={() => (banMinutes = l.minutes)} />
+                                    {/each}
+                                </div>
+                                <input class="gdbox" type="text" maxlength="300" placeholder="Reason (shown to them)" bind:value={banReason} />
+                            </div>
                             <div class="btns">
-                                <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "ban" }, (who) => `Ban ${who}?`, "Banned")} />
+                                <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "ban", minutes: banMinutes, text: banReason }, (who) => `Ban ${who}?`, "Banned")} />
                                 <GDButton label="Unban" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "unban" }, (who) => `Unban ${who}?`, "Unbanned")} />
                             </div>
                             <div class="btns">
                                 <GDButton label="Make admin" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "makeAdmin" }, (who) => `Give admin rights to ${who}?`, "Admin added")} />
                                 <GDButton label="Remove admin" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "removeAdmin" }, (who) => `Remove admin rights from ${who}?`, "Admin removed")} />
                             </div>
+                            <div class="field wide">
+                                <GDText font="gold" text="Warning" size={26} />
+                                <input class="gdbox" type="text" maxlength="300" placeholder="Only they see it" bind:value={warnText} />
+                                <div class="btns">
+                                    <GDButton label="Send warning" color="green" textSize={24} on:click={() => forPlayers("bulk", { todo: "warn", text: warnText }, (who) => `Send this warning to ${who}?`, "Warning sent")} />
+                                </div>
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Hide in playtest" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "hide" }, (who) => `Hide ${who} from other players in playtest?`, "Hidden")} />
+                                <GDButton label="Show in playtest" color="green" textSize={22} on:click={() => forPlayers("bulk", { todo: "show" }, () => "", "Shown again")} />
+                                <GDButton label="Reset look" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "reset" }, (who) => `Remove the name colour and badge of ${who}?`, "Look reset")} />
+                            </div>
+                        {/if}
+
+                        {#if tab === "players" && sub === "look"}
                             <div class="field wide">
                                 <GDText font="gold" text="Badge" size={26} />
                                 <div class="btns">
@@ -581,20 +633,9 @@
                                     {/each}
                                 </div>
                             </div>
-                            <label class="field">
-                                <GDText font="gold" text="Place timer" size={26} />
-                                <input class="gdbox" type="number" min="0" placeholder="Default" bind:value={userPlaceTimer} />
-                            </label>
-                            <label class="field">
-                                <GDText font="gold" text="Delete timer" size={26} />
-                                <input class="gdbox" type="number" min="1" placeholder="Default" bind:value={userDeleteTimer} />
-                            </label>
-                            <div class="btns">
-                                <GDButton label="Set timers" color="green" textSize={24}  on:click={() => forPlayers("groupTimer", { placeTimer: userPlaceTimer, deleteTimer: userDeleteTimer }, (who) => `Change the timers of ${who}?`, "Timers set")} />
-                            </div>
                         {/if}
 
-                        {#if tab === "colour"}
+                        {#if tab === "players" && sub === "look"}
                             <div class="preview_box">
                                 <span class="preview_name" style={nameCss(style)}>{single || "Preview"}</span>
                             </div>
@@ -669,6 +710,15 @@
                                 <GDButton label="Load current" color="green" textSize={24}  on:click={loadCurrent} />
                                 <GDButton label="Reset colour" color="red" textSize={24}  on:click={() => forPlayers("bulk", { todo: "color", color: "" }, (who) => `Reset the name colour of ${who}?`, "Colour reset")} />
                             </div>
+                        {/if}
+
+                        {#if tab === "players" && sub === "activity"}
+                            <LevelTools tool="activity" player={single} on:jump={() => (open = false)} />
+                        {/if}
+                        {#if tab === "zones" || tab === "backups" || tab === "log"}
+                            {#key tab}
+                                <LevelTools tool={tab} on:jump={() => (open = false)} />
+                            {/key}
                         {/if}
 
                     </div>
@@ -756,7 +806,7 @@
         position: absolute;
         inset: 110px 40px 36px;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(5, 1fr);
         grid-template-rows: repeat(2, 1fr);
         gap: 22px;
     }

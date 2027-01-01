@@ -15,6 +15,25 @@ export const editorState = writable<EditorState | null>(null)
 export const placeTimerMaxCommon = writable<number>(0)
 export const deleteTimerMaxCommon = writable<number>(0)
 export type GlobalMessage = { id: string; text: string }
+// locked areas in grid cells (everybody sees them); editorView lets a window look around the level
+export type Zone = { id: number; name: string; x1: number; y1: number; x2: number; y2: number }
+export const zones = writable<Zone[]>([])
+export const editorView: { go?: (x: number, y: number) => void; cells?: () => { x1: number; y1: number; x2: number; y2: number } } = {}
+
+// a warning from an admin, and why you are banned: each shown once
+let shownWarning = 0
+let shownBan = ""
+function tellPlayer(me: any) {
+    if (me?.warning && me.warning.id !== shownWarning) {
+        const id = (shownWarning = me.warning.id)
+        toast.tell("Warning", me.warning.text).then(() => api("warning-seen", { id })).catch(() => {})
+    }
+    const key = me?.banned ? `${me.uid} ${me.banUntil} ${me.banReason}` : ""
+    if (key && key !== shownBan)
+        toast.tell("Banned", `${me.banReason || "You can't build right now."}${me.banUntil ? ` (until ${new Date(me.banUntil).toLocaleString()})` : ""}`)
+    shownBan = key
+}
+
 export const globalMessage = writable<GlobalMessage | null>(null)
 export const adminSettings = writable<{ chunkObjectLimit: number | null } | null>(null)
 // build area size in grid cells (set by admins)
@@ -105,6 +124,8 @@ export async function refreshState() {
         userCount.set(s.userCount)
         totals.set({ placed: s.totalPlaced, deleted: s.totalDeleted })
         colorChanges.set(s.colors)
+        zones.set(s.zones ?? [])
+        if (epoch === authEpoch) tellPlayer(s.me)
         if (epoch === authEpoch) applyMe(s.me) // not if a login / logout happened while this request was in flight
         stateFailures = 0
     } catch (e) {

@@ -9,6 +9,7 @@ export type Notice = {
     msg: string
     lines?: HelpLine[] // a Help box: each line is made of coloured parts
     answer?: (Accepted: boolean) => void
+    single?: boolean // only an OK button
 }
 
 export type HelpLine = { text: string; color?: string }[]
@@ -41,6 +42,13 @@ export const toast = {
         const id = nextId++
         return new Promise((resolve) => {
             notices.update((list) => [...list, { id, kind: "info", title: "Confirm", msg, answer: resolve }])
+        })
+    },
+    // a notice that resolves once the player has closed it
+    tell(title: string, msg: string): Promise<boolean> {
+        const id = nextId++
+        return new Promise((resolve) => {
+            notices.update((list) => [...list, { id, kind: "info", title, msg, answer: resolve, single: true }])
         })
     },
     // pop(id) closes one notification, pop() closes all of them

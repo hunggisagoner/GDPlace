@@ -18,6 +18,9 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Timed events can shorten the wait between placements for a while.",
 			"On wide screens the category tabs no longer run into the layer buttons.",
 			"The close button of pop-up windows sits right on the corner.",
+			"Some areas of the level can be locked: they show in red and can't be built in.",
+			"Warnings and ban reasons now show up in a pop-up, and bans can end by themselves.",
+			"Fixed an invisible layer that could block the screen after confirming a pop-up.",
 		],
 	},
 	{

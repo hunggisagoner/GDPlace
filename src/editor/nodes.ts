@@ -20,6 +20,7 @@ import { clamp, wrap } from "../utils/math"
 
 import { MAX_ZOOM, MIN_ZOOM, toastErrorTheme, toastSuccessTheme } from "../const"
 import { api } from "../backend/init"
+import { editorView, zones } from "../backend/state"
 import { getTexture, pixiApp, rgbToHexnum, selectedObject } from "./app"
 import { settings } from "../settings/settings"
 import HITBOXES from "../hitboxes.json"
@@ -796,6 +797,26 @@ export class EditorNode extends PIXI.Container {
         this.selectableWorld = new PIXI.Container()
         this.addChild(this.selectableWorld)
         this.selectableWorld.sortableChildren = true
+
+        // areas an admin has locked: a red box over them
+        const locked = new PIXI.Graphics()
+        locked.name = "locked-areas"
+        this.addChild(locked)
+        zones.subscribe((list) => {
+            locked.clear()
+            for (const z of list) locked.lineStyle(3, 0xff3b3b, 0.9).beginFill(0xff3b3b, 0.12).drawRect(z.x1 * 30, z.y1 * 30, (z.x2 - z.x1) * 30, (z.y2 - z.y1) * 30).endFill()
+        })
+        editorView.go = (x, y) => (this.cameraPos = vec(x, y))
+        editorView.cells = () => {
+            const w = window.innerWidth / this.zoom() / 2
+            const h = window.innerHeight / this.zoom() / 2
+            return {
+                x1: Math.max(Math.floor((this.cameraPos.x - w) / 30), 0),
+                y1: Math.max(Math.floor((this.cameraPos.y - h) / 30), 0),
+                x2: Math.ceil((this.cameraPos.x + w) / 30),
+                y2: Math.ceil((this.cameraPos.y + h) / 30),
+            }
+        }
 
         this.groundTiling = new PIXI.TilingSprite(
             PIXI.Texture.from("/world/ground.png"),
