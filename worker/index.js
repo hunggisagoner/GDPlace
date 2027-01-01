@@ -1,7 +1,7 @@
 import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
-import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS } from "./gifts.js"
+import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick } from "./gifts.js"
 import OBJECTS from "../src/objects.json";
 import DEFAULT_COLORS from "../src/defaultColors.json";
 
@@ -526,8 +526,8 @@ export class LiveRoom {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === "/kick") {
-      const account = Number(url.searchParams.get("account"));
-      for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment().account === account) this.drop(ws);
+      const accounts = new Set(String(url.searchParams.get("account")).split(",").map(Number));
+      for (const ws of this.ctx.getWebSockets()) if (accounts.has(ws.deserializeAttachment().account)) this.drop(ws);
       return new Response("ok");
     }
     const info = JSON.parse(decodeURIComponent(req.headers.get("x-live")));
@@ -1300,6 +1300,64 @@ function validateNameStyle(c) {
   return null;
 }
 
+// Ban, admin rights, badge or name colour for many players at once: { todo, target: { everyone, names, before } }.
+// The rules are the same as for one player; whoever they protect is skipped.
+async function bulk(env, u, b) {
+  const who = pick(b.target);
+  if (who.error) return err(400, who.error);
+  const todo = String(b.todo);
+  if (!["ban", "unban", "makeAdmin", "removeAdmin", "badge", "color"].includes(todo)) return err(400, "Unknown action");
+  if (todo.endsWith("Admin") && !u.owner) return err(403, "Only owners can add or remove admins");
+  if (todo === "makeAdmin" && b.target.everyone) return err(400, "Choose the new admins one by one");
+  const color = String(b.color || "").trim().toLowerCase();
+  const badge = Math.floor(+b.badge);
+  if (todo === "color") {
+    const bad = validateNameStyle(color);
+    if (bad) return err(400, bad);
+  }
+  if (todo === "badge") {
+    if (!(badge >= 0 && badge <= 4)) return err(400, "Invalid badge");
+    await ensureBadges(env);
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT users.account_id, users.username, COALESCE(p.is_admin,0) is_admin FROM users LEFT JOIN profiles p ON p.account_id = users.account_id WHERE ${who.sql}`
+  ).bind(...who.binds).all();
+  const ids = (results || [])
+    .filter((t) => {
+      const owner = isOwner(env, t.account_id, t.username);
+      const self = t.account_id === u.account_id;
+      const admin = owner || !!t.is_admin;
+      if (todo === "ban") return !self && !owner && (!admin || u.owner);
+      if (todo === "unban") return !admin || u.owner;
+      if (todo === "removeAdmin") return !self && !owner;
+      if (todo === "makeAdmin") return !owner;
+      return true;
+    })
+    .map((t) => t.account_id);
+  if (!ids.length) return err(404, "Nobody to change (owners, admins and yourself are protected)");
+  const sql = {
+    ban: (marks) => env.DB.prepare(`UPDATE profiles SET banned = 1 WHERE account_id IN (${marks})`),
+    unban: (marks) => env.DB.prepare(`UPDATE profiles SET banned = 0 WHERE account_id IN (${marks})`),
+    makeAdmin: (marks) => env.DB.prepare(`UPDATE profiles SET is_admin = 1 WHERE account_id IN (${marks})`),
+    removeAdmin: (marks) => env.DB.prepare(`UPDATE profiles SET is_admin = 0 WHERE account_id IN (${marks})`),
+    color: (marks) => env.DB.prepare(`UPDATE profiles SET display_color = ? WHERE account_id IN (${marks})`),
+    badge: (marks) =>
+      badge === 0
+        ? env.DB.prepare(`DELETE FROM badges WHERE account_id IN (${marks})`)
+        : env.DB.prepare(`INSERT INTO badges (account_id, badge) SELECT account_id, ? FROM users WHERE account_id IN (${marks}) ON CONFLICT(account_id) DO UPDATE SET badge = excluded.badge`),
+  }[todo];
+  const first = todo === "color" ? [color || null] : todo === "badge" && badge ? [badge] : [];
+  const batch = [];
+  for (let i = 0; i < ids.length; i += 90) {
+    const part = ids.slice(i, i + 90);
+    batch.push(sql(part.map(() => "?").join(",")).bind(...first, ...part));
+  }
+  await env.DB.batch(batch);
+  // take banned players out of the live playtest right away
+  if (todo === "ban" && env.LIVE) await liveRoom(env).fetch(`https://live/kick?account=${ids.join(",")}`);
+  return json({ ok: true, count: ids.length });
+}
+
 // Target of an admin action with the flags needed for the permission rules.
 async function findTarget(env, username) {
   const r = await env.DB.prepare(
@@ -1330,6 +1388,7 @@ async function admin(req, env) {
   const b = await req.json().catch(() => ({}));
 
   if (GIFT_ACTIONS.has(b.action)) return giftAction(env, b);
+  if (b.action === "bulk") return bulk(env, u, b);
   switch (b.action) {
     case "set": {
       if (!SETTING_KEYS.has(b.key)) return err(400, "Unknown setting");

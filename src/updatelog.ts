@@ -17,6 +17,7 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Bonus place turns: place without waiting while you have some. The number shows on the Place button.",
 			"Timed events can shorten the wait between placements for a while.",
 			"On wide screens the category tabs no longer run into the layer buttons.",
+			"The close button of pop-up windows sits right on the corner.",
 		],
 	},
 	{

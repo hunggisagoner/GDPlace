@@ -17,6 +17,7 @@
 	export let titleFont: "gold" | "white" = "gold"
 	export let infoAt: "left" | "title" | "right" = "left"
 	export let sideRoom = 0 // room for buttons that stick out to the right
+	export let nested = true // false: never sized down to a window that is (still) open behind it
 	export let helpLines: { text: string; color?: string }[][] = []
 
 	const dispatch = createEventDispatcher<{ close: void }>()
@@ -27,7 +28,7 @@
 	let ViewportWidth = 1280
 	let ViewportHeight = 720
 	// a window opened from another window is always drawn smaller than it (read before this one is in the page)
-	const Parent = Array.from(document.querySelectorAll(".overlay .gdpanel")).pop()?.getBoundingClientRect()
+	const Parent = nested && Array.from(document.querySelectorAll(".overlay .gdpanel")).pop()?.getBoundingClientRect()
 	$: Room = Math.min(1, (ViewportWidth - 40) / (width + 40 + sideRoom * 2), (ViewportHeight - 40) / (height + 110))
 	$: Limit = Parent ? Math.min((Parent.width * 0.9) / width, (Parent.height * 0.9) / height) : 1
 	$: Scale = Math.max(0.2, Math.floor(Math.min(Room, Limit) * 20) / 20)
@@ -117,8 +118,8 @@
 	}
 	.closex {
 		position: absolute;
-		left: 19px;
-		top: 31px;
+		left: 8px; /* the middle of the X sits on the rounded corner */
+		top: 8px;
 		width: 78px;
 		height: 78px;
 		translate: -50% -50%;

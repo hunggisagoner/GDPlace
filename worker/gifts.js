@@ -61,7 +61,7 @@ export async function claimPlace(env, user, now, timer, grace) {
 }
 
 // { everyone, names, before } -> SQL over users. `before` keeps accounts made earlier than that moment.
-function pick(target) {
+export function pick(target) {
 	const where = [], binds = []
 	if (!target?.everyone) {
 		const names = [...new Set((Array.isArray(target?.names) ? target.names : []).map((n) => String(n).trim().toLowerCase()).filter(Boolean))]

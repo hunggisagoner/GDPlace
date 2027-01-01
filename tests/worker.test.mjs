@@ -268,6 +268,17 @@ console.log("--- bonus turns, group timers, events ---");
   t("an event for chosen players", (await me(ben)).deleteTimer === 7 && (await me(ann)).deleteTimer === null);
   env.db.exec("UPDATE timer_events SET until = 1");
   t("the list drops ended events", (await admin({ action: "players" })).json.events.length === 0);
+
+  const all = { everyone: true };
+  const banned = (n) => env.db.prepare("SELECT p.banned b FROM users u JOIN profiles p ON p.account_id = u.account_id WHERE u.username = ?").get(n).b;
+  const r = await admin({ action: "bulk", todo: "ban", target: all });
+  t("banning everyone spares yourself and owners", r.status === 200 && r.json.count === 2 && banned("Owner") === 0 && banned("Alice") === 1 && banned("Bob") === 1, r.text);
+  await admin({ action: "bulk", todo: "unban", target: all });
+  t("and unban", banned("Bob") === 0);
+  t("everyone cannot be made admin", (await admin({ action: "bulk", todo: "makeAdmin", target: all })).status === 400);
+  t("bulk badge", (await admin({ action: "bulk", todo: "badge", badge: 2, target: all })).json.count === 3);
+  t("bulk badge removed", (await admin({ action: "bulk", todo: "badge", badge: 0, target: { names: ["Bob"] } })).json.count === 1);
+  t("bulk name colour", (await admin({ action: "bulk", todo: "color", color: "ff0000", target: all })).json.count === 3);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

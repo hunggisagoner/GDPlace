@@ -52,8 +52,8 @@
     const HELP: Record<string, string[]> = {
         gifts: ["A turn places one object without waiting. Turns add up.", "Chosen: tick players in the list. Until now / Before date leaves newer accounts out.", "Take back removes all unused turns.", "Set timers with both boxes empty resets them to normal."],
         events: ["An event shortens the wait for a while, then ends by itself.", "Leave a timer empty to keep it as it is.", "Any time includes accounts created during the event."],
-        players: ["The player must have logged in once.", "The green badge is the one the player has now.", "Personal timers: empty = default. Place 0 = no wait."],
-        colour: ["The player must have logged in once.", "One colour = solid name.", "Spin turns the gradient all the time. 0 = still."],
+        players: ["Tick players in the list, or pick Everyone. Owners, and yourself for Ban, are protected.", "The green badge is the one the player has now.", "Personal timers: empty = default. Place 0 = no wait."],
+        colour: ["Tick players in the list, or pick Everyone.", "One colour = solid name.", "Spin turns the gradient all the time. 0 = still."],
         timers: ["Seconds a player waits between two placements or deletions.", "Players with a personal timer ignore the place timer.", "Objects per chunk: most objects one 20x20 block area can hold. Empty = default."],
         message: ["The message is shown to everyone (max 300 characters).", "Reload after an update so everyone gets the latest version. Their camera, selected object and menu are kept."],
         level: ["The size is applied when you leave the field. Everyone's page reloads.", "Objects outside a smaller area are kept but cannot be placed."],
@@ -99,7 +99,7 @@
     function forPlayers(action: string, extra: object, words: (who: string) => string, done: string) {
         const t = picker.target()
         if ("error" in t) return toast.push(t.error, toastErrorTheme)
-        run({ action, target: t.value, ...extra }, words(t.words), done)
+        return run({ action, target: t.value, ...extra }, words(t.words), done)
     }
     const stopEvent = (id: number) => run({ action: "eventStop", id }, "Stop this event now?", "Event stopped")
     const eventLine = (e) =>
@@ -123,7 +123,6 @@
     let levelHeight = ""
 
     // --- per-user tools + global message (drafts, kept across page refreshes) ---
-    let target = ""
     // name colour / gradient being edited (see src/utils/nameStyle.ts)
     let style: NameStyle = defaultStyle()
     let userPlaceTimer = ""
@@ -133,7 +132,6 @@
     const DRAFT_KEY = "gdplace_admin_draft"
     try {
         const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}")
-        target = d.target ?? ""
         style = parseNameStyle(d.color) ?? defaultStyle()
         userPlaceTimer = d.userPlaceTimer ?? ""
         userDeleteTimer = d.userDeleteTimer ?? ""
@@ -144,18 +142,16 @@
             localStorage.setItem(
                 DRAFT_KEY,
                 JSON.stringify({
-                    target: v[0],
-                    color: v[1],
-                    userPlaceTimer: v[2],
-                    userDeleteTimer: v[3],
-                    messageText: v[4],
+                    color: v[0],
+                    userPlaceTimer: v[1],
+                    userDeleteTimer: v[2],
+                    messageText: v[3],
                 })
             )
         } catch {}
     }
     $: colorRaw = encodeNameStyle(style)
     $: saveDraft(
-        String(target ?? ""),
         String(colorRaw ?? ""),
         String(userPlaceTimer ?? ""),
         String(userDeleteTimer ?? ""),
@@ -257,36 +253,26 @@
         { n: 3, label: "Leaderboard Mod" },
         { n: 4, label: "Rate Advisor" },
     ]
-    let targetBadge = -1 // the typed player's current badge (-1 = unknown)
-    let badgeFor = ""
-    $: if (target.trim() !== badgeFor) {
-        badgeFor = target.trim()
+    // Players and Name colour act on the players chosen in the list, too
+    let chosen: string[] = []
+    let everyone = false
+    $: single = !everyone && chosen.length === 1 ? chosen[0] : ""
+    let targetBadge = -1 // the badge of the one chosen player (-1 = unknown or several)
+    $: readBadge(single)
+    async function readBadge(who: string) {
         targetBadge = -1
-        if (badgeFor) {
-            const who = badgeFor
-            forgetUserLook(who)
-            getUsernameBadge(who).then((n) => {
-                if (who === badgeFor) targetBadge = n
-            })
-        }
+        if (!who) return
+        forgetUserLook(who)
+        const n = await getUsernameBadge(who)
+        if (who === single) targetBadge = n
     }
     async function giveBadge(bd: { n: number; label: string }) {
-        await call({ action: "badge", username: target, badge: bd.n }, "")
-        forgetUserLook(target.trim())
-        targetBadge = await getUsernameBadge(target.trim())
+        await forPlayers("bulk", { todo: "badge", badge: bd.n }, (who) => (single ? "" : `Change the badge of ${who}?`), "Badge set")
+        chosen.forEach(forgetUserLook)
+        readBadge(single)
     }
 
     async function call(body: any, okMsg: string) {
-        // player actions need a name; dangerous ones ask first
-        if ("username" in body && !String(body.username ?? "").trim()) {
-            toast.push("Type the GD username first", toastErrorTheme)
-            return
-        }
-        if (
-            (body.action === "ban" || body.action === "removeAdmin") &&
-            !(await toast.ask(`${body.action === "ban" ? "Ban" : "Remove admin rights from"} ${body.username}?`))
-        )
-            return
         try {
             await api("admin", body)
             if (okMsg) toast.push(okMsg, toastSuccessTheme) // no popup when there is no message (the badge buttons)
@@ -376,12 +362,12 @@
         }
     }
     async function loadCurrent() {
-        if (!target.trim()) {
-            toast.push("Type the GD username first", toastErrorTheme)
+        if (!single) {
+            toast.push("Choose one player first", toastErrorTheme)
             return
         }
         try {
-            const r = await api<{ color: string | null }>(`color?u=${encodeURIComponent(target.trim())}`)
+            const r = await api<{ color: string | null }>(`color?u=${encodeURIComponent(single)}`)
             style = parseNameStyle(r.color) ?? defaultStyle()
             toast.push(r.color ? "Loaded the current colour" : "This player has no colour yet", toastSuccessTheme)
         } catch (err) {
@@ -417,7 +403,7 @@
         </button>
 
         {#if open && !page}
-            <GDDialog title="Admin" width={860} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
+            <GDDialog title="Admin" nested={false} width={860} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
                 <div class="menu_grid">
                     {#each MENU as m}
                         <button type="button" class="tile invis_button wiggle_button" on:click={() => (tab = m.id)}>
@@ -513,8 +499,10 @@
                             </div>
                         {/if}
 
-                        {#if tab === "gifts" || tab === "events"}
-                            <PlayerPicker bind:this={picker} bind:events bind:serverOffset />
+                        {#if tab === "gifts" || tab === "events" || tab === "players" || tab === "colour"}
+                            {#key tab}
+                                <PlayerPicker bind:this={picker} bind:events bind:serverOffset bind:chosen bind:everyone />
+                            {/key}
                         {/if}
 
                         {#if tab === "gifts"}
@@ -574,21 +562,14 @@
                             </div>
                         {/if}
 
-                        {#if tab === "players" || tab === "colour"}
-                            <label class="field wide">
-                                <GDText font="gold" text="GD username" size={26} />
-                                <input class="gdbox" type="text" placeholder="Username" bind:value={target} />
-                            </label>
-                        {/if}
-
                         {#if tab === "players"}
                             <div class="btns">
-                                <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => call({ action: "ban", username: target }, "Banned")} />
-                                <GDButton label="Unban" color="green" textSize={24} fixedWidth={220} on:click={() => call({ action: "unban", username: target }, "Unbanned")} />
+                                <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "ban" }, (who) => `Ban ${who}?`, "Banned")} />
+                                <GDButton label="Unban" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "unban" }, (who) => `Unban ${who}?`, "Unbanned")} />
                             </div>
                             <div class="btns">
-                                <GDButton label="Make admin" color="green" textSize={24} fixedWidth={220} on:click={() => call({ action: "makeAdmin", username: target }, "Admin added")} />
-                                <GDButton label="Remove admin" color="red" textSize={24} fixedWidth={220} on:click={() => call({ action: "removeAdmin", username: target }, "Admin removed")} />
+                                <GDButton label="Make admin" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "makeAdmin" }, (who) => `Give admin rights to ${who}?`, "Admin added")} />
+                                <GDButton label="Remove admin" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "removeAdmin" }, (who) => `Remove admin rights from ${who}?`, "Admin removed")} />
                             </div>
                             <div class="field wide">
                                 <GDText font="gold" text="Badge" size={26} />
@@ -609,13 +590,13 @@
                                 <input class="gdbox" type="number" min="1" placeholder="Default" bind:value={userDeleteTimer} />
                             </label>
                             <div class="btns">
-                                <GDButton label="Set timers" color="green" textSize={24}  on:click={() => call({ action: "userTimer", username: target, placeTimer: userPlaceTimer, deleteTimer: userDeleteTimer }, "Timers set")} />
+                                <GDButton label="Set timers" color="green" textSize={24}  on:click={() => forPlayers("groupTimer", { placeTimer: userPlaceTimer, deleteTimer: userDeleteTimer }, (who) => `Change the timers of ${who}?`, "Timers set")} />
                             </div>
                         {/if}
 
                         {#if tab === "colour"}
                             <div class="preview_box">
-                                <span class="preview_name" style={nameCss(style)}>{target.trim() || "Preview"}</span>
+                                <span class="preview_name" style={nameCss(style)}>{single || "Preview"}</span>
                             </div>
                             <div class="btns">
                                 {#each PRESETS as p}
@@ -684,9 +665,9 @@
                                 <GDButton label="Space evenly" color="green" textSize={22}  on:click={evenStops} />
                             </div>
                             <div class="btns">
-                                <GDButton label="Set colour" color="green" textSize={24}  on:click={() => call({ action: "color", username: target, color: colorRaw }, "Colour set")} />
+                                <GDButton label="Set colour" color="green" textSize={24}  on:click={() => forPlayers("bulk", { todo: "color", color: colorRaw }, (who) => `Set this name colour for ${who}?`, "Colour set")} />
                                 <GDButton label="Load current" color="green" textSize={24}  on:click={loadCurrent} />
-                                <GDButton label="Reset colour" color="red" textSize={24}  on:click={() => call({ action: "color", username: target, color: "" }, "Colour reset")} />
+                                <GDButton label="Reset colour" color="red" textSize={24}  on:click={() => forPlayers("bulk", { todo: "color", color: "" }, (who) => `Reset the name colour of ${who}?`, "Colour reset")} />
                             </div>
                         {/if}
 
@@ -758,8 +739,9 @@
     .gd_close {
         --g: min(1dvh, 0.563vw);
         position: absolute;
-        top: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
-        left: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
+        /* the middle of the X sits on the rounded corner of the frame */
+        top: calc(var(--bw, 24px) * -0.8 - 4.9 * var(--g));
+        left: calc(var(--bw, 24px) * -0.8 - 4.75 * var(--g));
         width: calc(9.5 * var(--g));
         height: calc(9.8 * var(--g));
         z-index: 3;

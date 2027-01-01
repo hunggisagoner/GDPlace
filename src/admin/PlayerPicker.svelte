@@ -12,8 +12,8 @@
 	export let events: Event_[] = []
 	export let serverOffset = 0
 
-	let everyone = false
-	let chosen: string[] = []
+	export let everyone = false
+	export let chosen: string[] = []
 	let cutoff: "any" | "now" | "date" = "any"
 	let date = ""
 	let query = ""
@@ -60,7 +60,7 @@
 
 	const toggle = (name: string) => (chosen = chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name])
 	const note = (p: Player) =>
-		[p.turns ? `+${p.turns} turns` : "", p.placeTimer != null ? `place ${p.placeTimer}s` : "", p.deleteTimer != null ? `delete ${p.deleteTimer}s` : "", p.banned ? "banned" : ""].filter(Boolean).join(", ")
+		[p.turns ? `+${p.turns} turns` : "", p.placeTimer != null ? `place ${p.placeTimer}s` : "", p.deleteTimer != null ? `delete ${p.deleteTimer}s` : "", p.admin ? "admin" : "", p.banned ? "banned" : ""].filter(Boolean).join(", ")
 
 	onMount(() => reload())
 </script>
