@@ -226,6 +226,50 @@ for (let i = 0; i < 14; i++) { const c = await client(worker, envS); await c.log
 const nSess = envS.db.prepare("SELECT COUNT(*) n FROM sessions WHERE account_id = 3").get().n;
 t("move trigger with free values is accepted", (await aliceH.call("/api/place", { text: trigBase(901, "-90.5,45,1.25") })).status === 200);
 t("at most 10 sessions per account", nSess === 10, nSess);
+console.log("--- bonus turns, group timers, events ---");
+{
+  const env = await makeEnv({ LOGIN_LIMITER: { limit: async () => ({ success: true }) } });
+  const boss = await client(worker, env), ann = await client(worker, env), ben = await client(worker, env);
+  for (const [c, n] of [[boss, "Owner"], [ann, "Alice"], [ben, "Bob"]]) { const r = await c.login(n); if (r.status !== 200) console.log("login", n, r.status, r.text) }
+  const admin = (b) => boss.call("/api/admin", b);
+  const put = (c, x) => c.call("/api/place", { text: `1;${x};105;0;0;1;0;ffffff;0;1;ffffff;0;1` });
+  const turns = async (c) => (await me(c)).bonusTurns;
+  env.db.exec("UPDATE users SET created_at = 1000 WHERE account_id = 2"); // Alice is an old account
+
+  t("players cannot use the gift actions", (await ann.call("/api/admin", { action: "grant", turns: 5, target: { everyone: true } })).status === 403);
+  t("first object uses the cooldown", (await put(ann, 100)).status === 200);
+  t("second object has to wait", (await put(ann, 130)).status === 429);
+  const g = await admin({ action: "grant", turns: 2, target: { names: ["alice"] } });
+  t("turns are given by name", g.json?.count === 1 && (await turns(ann)) === 2 && (await turns(ben)) === 0, g.text);
+  const p1 = await put(ann, 130);
+  t("a bonus turn places during the cooldown", p1.status === 200 && p1.json.bonusTurns === 1, p1.text);
+  await put(ann, 160);
+  t("no turns left = wait again", (await put(ann, 190)).status === 429 && (await turns(ann)) === 0);
+  await admin({ action: "grant", turns: 3, target: { everyone: true, before: 5000 } });
+  t("a cut-off date leaves newer accounts out", (await turns(ann)) === 3 && (await turns(ben)) === 0);
+  await admin({ action: "grant", turns: 1, target: { everyone: true } });
+  t("turns add up", (await turns(ann)) === 4 && (await turns(ben)) === 1);
+  await admin({ action: "revoke", target: { everyone: true } });
+  t("turns can be taken back", (await turns(ann)) === 0 && (await turns(ben)) === 0);
+  t("bad amounts are refused", (await admin({ action: "grant", turns: 0, target: { everyone: true } })).status === 400 && (await admin({ action: "grant", turns: 5, target: { names: [] } })).status === 400);
+
+  await admin({ action: "groupTimer", target: { names: ["Alice", "Bob"] }, placeTimer: "40", deleteTimer: "50" });
+  t("a group timer is set", (await me(ann)).placeTimer === 40 && (await me(ben)).deleteTimer === 50);
+  await admin({ action: "groupTimer", target: { everyone: true }, placeTimer: "", deleteTimer: "" });
+  t("and reset", (await me(ann)).placeTimer === null && (await me(ben)).deleteTimer === null);
+
+  const ev = await admin({ action: "event", target: { everyone: true, before: 5000 }, placeTimer: "10", minutes: 30 });
+  t("an event shortens the wait for old accounts only", ev.status === 200 && (await me(ann)).placeTimer === 10 && (await me(ben)).placeTimer === null, ev.text);
+  const list = await admin({ action: "players" });
+  t("the player list has turns and events", list.json.players.length === 3 && list.json.events.length === 1 && list.json.total === 3, list.text);
+  await admin({ action: "eventStop", id: list.json.events[0].id });
+  t("a stopped event ends", (await me(ann)).placeTimer === null);
+  await admin({ action: "event", target: { names: ["Bob"] }, deleteTimer: "7", minutes: 5 });
+  t("an event for chosen players", (await me(ben)).deleteTimer === 7 && (await me(ann)).deleteTimer === null);
+  env.db.exec("UPDATE timer_events SET until = 1");
+  t("the list drops ended events", (await admin({ action: "players" })).json.events.length === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 
 fs.rmSync(TMP, { recursive: true, force: true });

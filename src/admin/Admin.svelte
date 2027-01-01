@@ -17,6 +17,11 @@
     import UserBadge from "../ui/UserBadge.svelte"
     import { getUsernameBadge, forgetUserLook } from "../backend/database"
     import GDPanel from "../ui/GDPanel.svelte"
+    import GDDialog from "../ui/GDDialog.svelte"
+    import GDSlider from "../ui/GDSlider.svelte"
+    import GDGreyButton from "../ui/GDGreyButton.svelte"
+    import ColourWheel from "../ui/ColourWheel.svelte"
+    import PlayerPicker from "./PlayerPicker.svelte"
     import { exportLevel } from "../editor/exportGmd"
     import { RefreshGroups } from "../editor/groupNames"
     import { levelStringFromFile, parseGroupNames, parseLevelString } from "../editor/importLevel"
@@ -32,14 +37,81 @@
 
     let open = false
 
-    // the panel is split into tabs so it is not one very long list
-    const TABS = [
-        { id: "general", label: "General" },
-        { id: "broadcast", label: "Message & Sync" },
-        { id: "players", label: "Players" },
-        { id: "colour", label: "Name colour" },
+    // the admin menu is a window of big buttons; each one opens its own popup
+    const MENU = [
+        { id: "players", label: "Players", icon: "GJ_profileButton_001" },
+        { id: "gifts", label: "Gifts", icon: "GJ_bigDiamond_001" },
+        { id: "events", label: "Events", icon: "GJ_bigStar_001" },
+        { id: "colour", label: "Name colour", icon: "GJ_paintBtn_001" },
+        { id: "timers", label: "Timers", icon: "GJ_timeIcon_001" },
+        { id: "message", label: "Message", icon: "GJ_chatBtn_001" },
+        { id: "level", label: "Level", icon: "GJ_creatorBtn_001" },
+        { id: "stream", label: "Stream", icon: "gj_twitchIcon_001" },
     ]
-    let tab = "general"
+    let tab = "" // "" = the menu itself
+    const HELP: Record<string, string[]> = {
+        gifts: ["A turn places one object without waiting. Turns add up.", "Chosen: tick players in the list. Until now / Before date leaves newer accounts out.", "Take back removes all unused turns.", "Set timers with both boxes empty resets them to normal."],
+        events: ["An event shortens the wait for a while, then ends by itself.", "Leave a timer empty to keep it as it is.", "Any time includes accounts created during the event."],
+        players: ["The player must have logged in once.", "The green badge is the one the player has now.", "Personal timers: empty = default. Place 0 = no wait."],
+        colour: ["The player must have logged in once.", "One colour = solid name.", "Spin turns the gradient all the time. 0 = still."],
+        timers: ["Seconds a player waits between two placements or deletions.", "Players with a personal timer ignore the place timer.", "Objects per chunk: most objects one 20x20 block area can hold. Empty = default."],
+        message: ["The message is shown to everyone (max 300 characters).", "Reload after an update so everyone gets the latest version. Their camera, selected object and menu are kept."],
+        level: ["The size is applied when you leave the field. Everyone's page reloads.", "Objects outside a smaller area are kept but cannot be placed."],
+        stream: ["Saved once it is a complete http:// or https:// link.", "Leave empty to remove it. It shows at the top of the editor for everyone."],
+    }
+
+    // the name colour type is picked with two arrows
+    const TYPE_NAMES: Record<string, string> = { linear: "Linear", radial: "Radial", conic: "Sweep" }
+    const stepType = (By: number) => {
+        const Types = ["linear", "radial", "conic"] as const
+        style.t = Types[(Types.indexOf(style.t) + By + Types.length) % Types.length]
+    }
+    let Picking = -1 // the gradient colour whose wheel is open
+
+    // Gifts and Events act on the players chosen in the list
+    let picker: PlayerPicker
+    let events = []
+    let serverOffset = 0
+    let turns = "5"
+    let groupPlace = ""
+    let groupDelete = ""
+    let eventPlace = ""
+    let eventDelete = ""
+    let eventMinutes = "60"
+    const LENGTHS = [
+        { minutes: "15", label: "15 min" },
+        { minutes: "60", label: "1 hour" },
+        { minutes: "360", label: "6 hours" },
+        { minutes: "1440", label: "1 day" },
+    ]
+    async function run(body: any, question: string, done: string) {
+        if (question && !(await toast.ask(question))) return
+        try {
+            const r = await api<any>("admin", body)
+            toast.push(r?.count != null ? `${done} (${r.count})` : done, toastSuccessTheme)
+            await picker?.reload()
+            await refreshState()
+        } catch (err) {
+            toast.push(`Failed! (${err?.message ?? "error"})`, toastErrorTheme)
+        }
+    }
+    // words(who) is the confirm question: "" = no need to ask
+    function forPlayers(action: string, extra: object, words: (who: string) => string, done: string) {
+        const t = picker.target()
+        if ("error" in t) return toast.push(t.error, toastErrorTheme)
+        run({ action, target: t.value, ...extra }, words(t.words), done)
+    }
+    const stopEvent = (id: number) => run({ action: "eventStop", id }, "Stop this event now?", "Event stopped")
+    const eventLine = (e) =>
+        [e.placeTimer != null ? `place ${e.placeTimer}s` : "", e.deleteTimer != null ? `delete ${e.deleteTimer}s` : ""].filter(Boolean).join(", ") +
+        `, ${e.players != null ? `${e.players} players` : e.createdBefore ? `registered before ${new Date(e.createdBefore).toLocaleDateString()}` : "everyone"}` +
+        `, ${Math.max(Math.ceil((e.until - (Date.now() + serverOffset)) / 60000), 0)} min left`
+
+    async function reloadEveryone() {
+        if (await toast.ask("Reload the page for everyone online? Their position, selected object and menu are kept."))
+            call({ action: "reloadAll" }, "Reload sent to everyone")
+    }
+    $: page = MENU.find((m) => m.id === tab)
 
     // --- general settings (always loaded from the server when the panel opens) ---
     let placeTimer = ""
@@ -106,6 +178,7 @@
     }
 
     async function openPanel() {
+        tab = ""
         open = true
         syncFromServer() // instant, from what the page already has
         await refreshState() // then the freshest values
@@ -146,7 +219,7 @@
             const { texts, unknown, total } = parseLevelString(level, objectInfo)
             if (!texts.length) throw new Error(`No usable objects (${total} read, ${unknown} unknown)`)
             const warn = replaceLevel ? "\n\nThis REPLACES the whole current level. This cannot be undone." : ""
-            if (!confirm(`Import ${texts.length} objects from ${file.name}?${unknown ? ` (${unknown} unknown objects are skipped)` : ""}${warn}`)) return
+            if (!(await toast.ask(`Import ${texts.length} objects from ${file.name}?${unknown ? ` (${unknown} unknown objects are skipped)` : ""}${warn}`))) return
             let imported = 0
             let skipped = 0
             for (let i = 0; i < texts.length; i += 95) {
@@ -211,7 +284,7 @@
         }
         if (
             (body.action === "ban" || body.action === "removeAdmin") &&
-            !confirm(`${body.action === "ban" ? "Ban" : "Remove admin rights from"} ${body.username}?`)
+            !(await toast.ask(`${body.action === "ban" ? "Ban" : "Remove admin rights from"} ${body.username}?`))
         )
             return
         try {
@@ -327,7 +400,8 @@
 
 <svelte:window
     on:keydown={(e) => {
-        if (e.key === "Escape") open = false
+        // the menu window closes itself; Escape in a popup goes back to the menu
+        if (e.key === "Escape" && open && tab && Picking < 0) tab = ""
     }}
 />
 
@@ -342,505 +416,291 @@
             <img draggable="false" src="/ui/corner/admin.png" alt="" />
         </button>
 
-        {#if open}
+        {#if open && !page}
+            <GDDialog title="Admin" width={860} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
+                <div class="menu_grid">
+                    {#each MENU as m}
+                        <button type="button" class="tile invis_button wiggle_button" on:click={() => (tab = m.id)}>
+                            <span class="tile_icon"><img draggable="false" src="/frames/GJ_GameSheet03/{m.icon}.png" alt="" /></span>
+                            <GDText font="gold" text={m.label} size={32} />
+                        </button>
+                    {/each}
+                </div>
+            </GDDialog>
+        {:else if open}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
-            <div class="overlay" on:click|self={() => (open = false)}>
-                <GDPanel variant="blue" fit={true} width="min(760px, 100%)">
+            <div class="overlay" on:click|self={() => (tab = "")}>
+                <GDPanel variant="brown" fit={true} width="min(760px, 100%)">
                     <div class="admin_panel">
-                        <div class="gd_tabs" role="tablist">
-                            {#each TABS as t}
-                                <button class:wiggle_button={true}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === t.id}
-                                    class="gd_tabbtn wiggle_button"
-                                    class:active={tab === t.id}
-                                    on:click={() => (tab = t.id)}>{t.label}</button
-                                >
-                            {/each}
+                        <button type="button" class="help_btn invis_button wiggle_button" aria-label="Help" on:click={() => toast.help(HELP[tab].map((Line) => [{ text: Line }]), page.label)}>
+                            <img draggable="false" src="/editor/btn/GJ_infoIcon_001.png" alt="" />
+                        </button>
+                        <div class="title">
+                            <GDText font="gold" text={page.label} size={36} />
                         </div>
 
-                        {#if tab === "general"}
-                        <div class="section">
-                            <GDText font="gold" text="Settings" size={28} />
-                        </div>
-
-                        <label class="field">
-                            <GDText font="chat" text="Place timer (seconds)" size={22} />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="1"
-                                bind:value={placeTimer}
-                                on:input={(e) => apply("placeTimer", e.currentTarget.value)}
-                                on:change={(e) => apply("placeTimer", e.currentTarget.value, true)}
-                            />
-                            <span class="field_hint">Seconds a player waits between two placements. Players with a personal timer ignore this.</span>
-                        </label>
-                        <label class="field">
-                            <GDText font="chat" text="Delete timer (seconds)" size={22} />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="1"
-                                bind:value={deleteTimer}
-                                on:input={(e) => apply("deleteTimer", e.currentTarget.value)}
-                                on:change={(e) => apply("deleteTimer", e.currentTarget.value, true)}
-                            />
-                            <span class="field_hint">Seconds a player waits between two deletions.</span>
-                        </label>
-                        <label class="field">
-                            <GDText
-                                font="chat"
-                                text="Object limit per chunk (empty = default)"
-                                size={22}
-                            />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="1"
-                                bind:value={chunkLimit}
-                                on:input={(e) => apply("chunkObjectLimit", e.currentTarget.value)}
-                                on:change={(e) => apply("chunkObjectLimit", e.currentTarget.value, true)}
-                            />
-                            <span class="field_hint">Most objects one 20x20 block area can hold. Leave empty to use the default.</span>
-                        </label>
-                        <div class="section">
-                            <GDText font="gold" text="Build area" size={28} />
-                        </div>
-                        <label class="field">
-                            <GDText font="chat" text="Width (grid cells)" size={22} />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="10"
-                                max="20000"
-                                bind:value={levelWidth}
-                                on:change={(e) => apply("levelWidth", e.currentTarget.value, true)}
-                            />
-                        </label>
-                        <label class="field">
-                            <GDText font="chat" text="Height (grid cells)" size={22} />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="10"
-                                max="2000"
-                                bind:value={levelHeight}
-                                on:change={(e) => apply("levelHeight", e.currentTarget.value, true)}
-                            />
-                            <span class="field_hint">Applied when you leave the field. Everyone's page reloads to use the new size. Objects outside a smaller area are kept but cannot be placed.</span>
-                        </label>
-
-                        <label class="field">
-                            <GDText font="chat" text="Stream link" size={22} />
-                            <input
-                                class="gd_input"
-                                type="url"
-                                maxlength="300"
-                                inputmode="url"
-                                autocomplete="url"
-                                placeholder="https://example.com/stream"
-                                bind:value={stream}
-                                on:input={(e) => apply("streamLink", e.currentTarget.value)}
-                                on:change={(e) => apply("streamLink", e.currentTarget.value, true)}
-                            />
-                            <span class="field_hint">Saved automatically once it is a complete http:// or https:// link. Leave empty to remove it. It shows at the top of the editor for everyone.</span>
-                        </label>
-                        <div class="btns">
-                            <GDButton
-                                label="Save link"
-                                color="green"
-                                textSize={22}
-                                on:click={() => apply("streamLink", stream, true)}
-                            />
-                            <GDButton
-                                label="Remove link"
-                                color="red"
-                                textSize={22}
-                                on:click={() => {
-                                    stream = ""
-                                    apply("streamLink", "", true)
-                                }}
-                            />
-                        </div>
-                        <div class="check">
-                            <GDCheckbox
-                                label="Editing enabled"
-                                checked={editingEnabled}
-                                on:toggle={(e) => {
-                                    editingEnabled = e.detail
-                                    apply("canEdit", e.detail ? "1" : "0", true)
-                                }}
-                            />
-                        </div>
-
+                        {#if tab === "timers"}
+                            <label class="field">
+                                <GDText font="gold" text="Place timer" size={26} />
+                                <input class="gdbox" type="number" min="1" bind:value={placeTimer} on:input={(e) => apply("placeTimer", e.currentTarget.value)} on:change={(e) => apply("placeTimer", e.currentTarget.value, true)} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Delete timer" size={26} />
+                                <input class="gdbox" type="number" min="1" bind:value={deleteTimer} on:input={(e) => apply("deleteTimer", e.currentTarget.value)} on:change={(e) => apply("deleteTimer", e.currentTarget.value, true)} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Objects per chunk" size={26} />
+                                <input class="gdbox" type="number" min="1" placeholder="Default" bind:value={chunkLimit} on:input={(e) => apply("chunkObjectLimit", e.currentTarget.value)} on:change={(e) => apply("chunkObjectLimit", e.currentTarget.value, true)} />
+                            </label>
                         {/if}
 
-                        {#if tab === "broadcast"}
-                        <div class="section">
-                            <GDText font="gold" text="Sync" size={28} />
-                        </div>
-                        <div class="btns">
-                            <GDButton
-                                label="Reload everyone's page"
-                                color="red"
-                                width={320}
-                                textSize={22}
-                                on:click={() => {
-                                    if (
-                                        confirm(
-                                            "Reload the page for everyone online? Their current progress (position, selected object, menu) is kept."
-                                        )
-                                    )
-                                        call({ action: "reloadAll" }, "Reload sent to everyone")
-                                }}
-                            />
-                        </div>
-                        <div class="btns">
-                            <GDButton
-                                color="green"
-                                label={exporting ? "Exporting..." : "Export .gdlvl"}
-                                disabled={exporting}
-                                textSize={22}
-                                on:click={() => doExport("gdlvl")}
-                            />
-                            <GDButton
-                                color="green"
-                                label={exporting ? "Exporting..." : "Export .gmd"}
-                                disabled={exporting}
-                                textSize={22}
-                                on:click={() => doExport("gmd")}
-                            />
-                        </div>
-                        <div class="btns">
-                            <GDButton
-                                color="purple"
-                                label={importing ? `Importing ${importProgress}` : "Import .gdlvl / .gmd"}
-                                disabled={importing}
-                                textSize={22}
-                                on:click={() => importInput.click()}
-                            />
-                            <input
-                                bind:this={importInput}
-                                type="file"
-                                accept=".gdlvl,.gmd,.txt"
-                                style="display:none"
-                                on:change={doImport}
-                            />
-                        </div>
-                        <div class="btns">
-                            <GDCheckbox
-                                label="Replace the current level"
-                                checked={replaceLevel}
-                                on:toggle={(e) => (replaceLevel = e.detail)}
-                            />
-                        </div>
-                        <div class="field">
-                            <span class="field_hint">Use this after an update so everyone gets the latest version. Each player keeps their camera position, selected object and menu.</span>
-                        </div>
-
-                        <div class="section">
-                            <GDText font="gold" text="Global message" size={28} />
-                        </div>
-
-                        <label class="field">
-                            <GDText
-                                font="chat"
-                                text="Message shown to everyone (max 300 characters)"
-                                size={22}
-                                maxWidth={460}
-                            />
-                            <textarea
-                                class="gd_input gd_textarea"
-                                rows="4"
-                                maxlength="300"
-                                placeholder="Type a message..."
-                                bind:value={messageText}
-                            />
-                        </label>
-                        {#if $globalMessage}
-                            <div class="field">
-                                <GDText
-                                    font="chat"
-                                    text={`Active now: ${$globalMessage.text}`}
-                                    size={18}
-                                    color="#9fe870"
-                                />
+                        {#if tab === "level"}
+                            <label class="field">
+                                <GDText font="gold" text="Width (grid cells)" size={26} />
+                                <input class="gdbox" type="number" min="10" max="20000" bind:value={levelWidth} on:change={(e) => apply("levelWidth", e.currentTarget.value, true)} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Height (grid cells)" size={26} />
+                                <input class="gdbox" type="number" min="10" max="2000" bind:value={levelHeight} on:change={(e) => apply("levelHeight", e.currentTarget.value, true)} />
+                            </label>
+                            <div class="check">
+                                <GDCheckbox labelFont="white" label="Editing enabled" checked={editingEnabled} on:toggle={(e) => { editingEnabled = e.detail; apply("canEdit", e.detail ? "1" : "0", true) }} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label={exporting ? "Exporting..." : "Export .gdlvl"} color="green" textSize={24} disabled={exporting} on:click={() => doExport("gdlvl")} />
+                                <GDButton label={exporting ? "Exporting..." : "Export .gmd"} color="green" textSize={24} disabled={exporting} on:click={() => doExport("gmd")} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label={importing ? `Importing ${importProgress}` : "Import .gdlvl / .gmd"} color="green" textSize={24} disabled={importing} on:click={() => importInput.click()} />
+                                <input
+                                                            bind:this={importInput}
+                                                            type="file"
+                                                            accept=".gdlvl,.gmd,.txt"
+                                                            style="display:none"
+                                                            on:change={doImport}
+                                                        />
+                            </div>
+                            <div class="check">
+                                <GDCheckbox labelFont="white" label="Replace the current level" checked={replaceLevel} on:toggle={(e) => (replaceLevel = e.detail)} />
                             </div>
                         {/if}
-                        <div class="btns">
-                            <GDButton
-                                label="Send message"
-                                color="green"
-                                width={230}
-                                textSize={24}
-                                on:click={sendMessage}
-                            />
-                            <GDButton
-                                label="Clear message"
-                                color="red"
-                                width={230}
-                                textSize={22}
-                                on:click={() =>
-                                    call({ action: "clearBroadcast" }, "Message cleared")}
-                            />
-                        </div>
 
+                        {#if tab === "stream"}
+                            <label class="field wide">
+                                <GDText font="gold" text="Stream link" size={26} />
+                                <input class="gdbox" type="url" maxlength="300" inputmode="url" autocomplete="url" placeholder="https://example.com/stream" bind:value={stream} on:input={(e) => apply("streamLink", e.currentTarget.value)} on:change={(e) => apply("streamLink", e.currentTarget.value, true)} />
+                            </label>
+                            <div class="btns">
+                                <GDButton label="Save" color="green" textSize={30} fixedWidth={170} on:click={() => apply("streamLink", stream, true)} />
+                                <GDButton label="Remove" color="red" textSize={30} fixedWidth={170} on:click={() => { stream = ""; apply("streamLink", "", true) }} />
+                            </div>
+                        {/if}
+
+                        {#if tab === "message"}
+                            <label class="field wide">
+                                <GDText font="gold" text="Message to everyone" size={26} />
+                                <textarea class="gdbox area" rows="4" maxlength="300" placeholder="Type a message..." bind:value={messageText} />
+                            </label>
+                            {#if $globalMessage}
+                                <div class="field wide"><GDText font="chat" text={`Active now: ${$globalMessage.text}`} size={20} color="#9fe870" maxWidth={520} /></div>
+                            {/if}
+                            <div class="btns">
+                                <GDButton label="Send" color="green" textSize={30} fixedWidth={170} on:click={sendMessage} />
+                                <GDButton label="Clear" color="red" textSize={30} fixedWidth={170} on:click={() => call({ action: "clearBroadcast" }, "Message cleared")} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Reload everyone's page" color="green" textSize={24}  on:click={reloadEveryone} />
+                            </div>
+                        {/if}
+
+                        {#if tab === "gifts" || tab === "events"}
+                            <PlayerPicker bind:this={picker} bind:events bind:serverOffset />
+                        {/if}
+
+                        {#if tab === "gifts"}
+                            <label class="field">
+                                <GDText font="gold" text="Place turns" size={26} />
+                                <input class="gdbox" type="number" min="1" max="1000" bind:value={turns} />
+                            </label>
+                            <div class="btns">
+                                <GDButton label="Give turns" color="green" textSize={24} on:click={() => forPlayers("grant", { turns }, (who) => `Give ${turns} turns to ${who}?`, "Turns given")} />
+                                <GDButton label="Take back" color="red" textSize={24} on:click={() => forPlayers("revoke", {}, (who) => `Take the unused turns back from ${who}?`, "Turns taken back")} />
+                            </div>
+                            <label class="field">
+                                <GDText font="gold" text="Place timer" size={26} />
+                                <input class="gdbox" type="number" min="0" placeholder="Default" bind:value={groupPlace} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Delete timer" size={26} />
+                                <input class="gdbox" type="number" min="1" placeholder="Default" bind:value={groupDelete} />
+                            </label>
+                            <div class="btns">
+                                <GDButton label="Set timers" color="green" textSize={24} on:click={() => forPlayers("groupTimer", { placeTimer: groupPlace, deleteTimer: groupDelete }, (who) => `Change the timers of ${who}?`, "Timers set")} />
+                                <GDButton label="Reset timers" color="red" textSize={24} on:click={() => forPlayers("groupTimer", { placeTimer: "", deleteTimer: "" }, (who) => `Reset the timers of ${who}?`, "Timers reset")} />
+                            </div>
+                        {/if}
+
+                        {#if tab === "events"}
+                            <label class="field">
+                                <GDText font="gold" text="Place timer" size={26} />
+                                <input class="gdbox" type="number" min="1" placeholder="No change" bind:value={eventPlace} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Delete timer" size={26} />
+                                <input class="gdbox" type="number" min="1" placeholder="No change" bind:value={eventDelete} />
+                            </label>
+                            <label class="field wide">
+                                <GDText font="gold" text="Minutes" size={26} />
+                                <input class="gdbox short" type="number" min="1" max="10080" bind:value={eventMinutes} />
+                            </label>
+                            <div class="btns">
+                                {#each LENGTHS as l}
+                                    <GDGreyButton label={l.label} width={100} height={46} size={20} selected={String(eventMinutes) === l.minutes} on:click={() => (eventMinutes = l.minutes)} />
+                                {/each}
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Start event" color="green" textSize={26} on:click={() => forPlayers("event", { placeTimer: eventPlace, deleteTimer: eventDelete, minutes: eventMinutes }, (who) => `Start the event for ${who}?`, "Event started")} />
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text="Running events" size={26} />
+                                {#each events as e (e.id)}
+                                    <div class="event_row">
+                                        <span class="event_text">{eventLine(e)}</span>
+                                        <GDButton label="Stop" color="red" textSize={18} on:click={() => stopEvent(e.id)} />
+                                    </div>
+                                {:else}
+                                    <span class="event_text">None</span>
+                                {/each}
+                            </div>
                         {/if}
 
                         {#if tab === "players" || tab === "colour"}
-                        <div class="section">
-                            <GDText font="gold" text="Player" size={28} />
-                        </div>
-
-                        <label class="field">
-                            <GDText
-                                font="chat"
-                                text="GD username (must have logged in once)"
-                                size={22}
-                            />
-                            <input
-                                class="gd_input"
-                                type="text"
-                                bind:value={target}
-                            />
-                        </label>
+                            <label class="field wide">
+                                <GDText font="gold" text="GD username" size={26} />
+                                <input class="gdbox" type="text" placeholder="Username" bind:value={target} />
+                            </label>
                         {/if}
 
                         {#if tab === "players"}
-                        <div class="btns">
-                            <GDButton
-                                label="Ban"
-                                color="red"
-                                width={180}
-                                textSize={24}
-                                on:click={() =>
-                                    call({ action: "ban", username: target }, "Banned")}
-                            />
-                            <GDButton
-                                label="Unban"
-                                color="green"
-                                width={180}
-                                textSize={24}
-                                on:click={() =>
-                                    call({ action: "unban", username: target }, "Unbanned")}
-                            />
-                            <GDButton
-                                label="Make admin"
-                                color="green"
-                                width={180}
-                                textSize={24}
-                                on:click={() =>
-                                    call({ action: "makeAdmin", username: target }, "Admin added")}
-                            />
-                            <GDButton
-                                label="Remove admin"
-                                color="red"
-                                width={180}
-                                textSize={22}
-                                on:click={() =>
-                                    call({ action: "removeAdmin", username: target }, "Admin removed")}
-                            />
-                        </div>
-
-                        <div class="field">
-                            <GDText font="chat" text="Badge next to the name (the green one is the player's current badge)" size={22} />
-                            <div class="badge_row">
-                                {#each BADGES as bd}
-                                    <button class:wiggle_button={true}
-                                        type="button"
-                                        class="gd_tabbtn badge_btn"
-                                        class:active={targetBadge === bd.n}
-                                        aria-pressed={targetBadge === bd.n}
-                                        on:click={() => giveBadge(bd)}
-                                    >
-                                        {#if bd.n}<UserBadge badge={bd.n} size={1.6} />{/if}{bd.label}
-                                    </button>
-                                {/each}
+                            <div class="btns">
+                                <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => call({ action: "ban", username: target }, "Banned")} />
+                                <GDButton label="Unban" color="green" textSize={24} fixedWidth={220} on:click={() => call({ action: "unban", username: target }, "Unbanned")} />
                             </div>
-                        </div>
-
-                        <label class="field">
-                            <GDText
-                                font="chat"
-                                text="Personal place timer (empty = default, 0 = none)"
-                                size={22}
-                            />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="0"
-                                bind:value={userPlaceTimer}
-                            />
-                        </label>
-                        <label class="field">
-                            <GDText
-                                font="chat"
-                                text="Personal delete timer (empty = default)"
-                                size={22}
-                            />
-                            <input
-                                class="gd_input"
-                                type="number"
-                                min="1"
-                                bind:value={userDeleteTimer}
-                            />
-                        </label>
-                        <div class="btns">
-                            <GDButton
-                                label="Set timers"
-                                color="green"
-                                width={200}
-                                textSize={24}
-                                on:click={() =>
-                                    call(
-                                        {
-                                            action: "userTimer",
-                                            username: target,
-                                            placeTimer: userPlaceTimer,
-                                            deleteTimer: userDeleteTimer,
-                                        },
-                                        "Timers set"
-                                    )}
-                            />
-                        </div>
-
+                            <div class="btns">
+                                <GDButton label="Make admin" color="green" textSize={24} fixedWidth={220} on:click={() => call({ action: "makeAdmin", username: target }, "Admin added")} />
+                                <GDButton label="Remove admin" color="red" textSize={24} fixedWidth={220} on:click={() => call({ action: "removeAdmin", username: target }, "Admin removed")} />
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text="Badge" size={26} />
+                                <div class="btns">
+                                    {#each BADGES as bd}
+                                        <button type="button" class="badge_btn wiggle_button" class:active={targetBadge === bd.n} aria-pressed={targetBadge === bd.n} on:click={() => giveBadge(bd)}>
+                                            {#if bd.n}<UserBadge badge={bd.n} size={1.6} />{/if}<GDText font="white" text={bd.label} size={20} />
+                                        </button>
+                                    {/each}
+                                </div>
+                            </div>
+                            <label class="field">
+                                <GDText font="gold" text="Place timer" size={26} />
+                                <input class="gdbox" type="number" min="0" placeholder="Default" bind:value={userPlaceTimer} />
+                            </label>
+                            <label class="field">
+                                <GDText font="gold" text="Delete timer" size={26} />
+                                <input class="gdbox" type="number" min="1" placeholder="Default" bind:value={userDeleteTimer} />
+                            </label>
+                            <div class="btns">
+                                <GDButton label="Set timers" color="green" textSize={24}  on:click={() => call({ action: "userTimer", username: target, placeTimer: userPlaceTimer, deleteTimer: userDeleteTimer }, "Timers set")} />
+                            </div>
                         {/if}
 
                         {#if tab === "colour"}
-                        <div class="section">
-                            <GDText font="gold" text="Name colour" size={28} />
-                        </div>
-                        <div class="preview_box">
-                            <span class="preview_name" style={nameCss(style)}>{target.trim() || "Preview"}</span>
-                        </div>
-
-                        <div class="btns">
-                            {#each PRESETS as p}
-                                <GDButton label={p.name} color="purple" textSize={18} on:click={() => applyPreset(p)} />
-                            {/each}
-                        </div>
-
-                        <div class="grad_grid">
-                            <label class="field">
-                                <GDText font="chat" text="Type" size={20} />
-                                <select class="gd_input" bind:value={style.t}>
-                                    <option value="linear">Linear</option>
-                                    <option value="radial">Radial</option>
-                                    <option value="conic">Conic (sweep)</option>
-                                </select>
-                            </label>
-
-                            {#if style.t !== "radial"}
-                                <label class="field">
-                                    <GDText font="chat" text={`Rotation: ${Math.round(style.a)}°`} size={20} />
-                                    <div class="row">
-                                        <input class="range" type="range" min="0" max="360" step="1" bind:value={style.a} />
-                                        <input class="gd_input num" type="number" step="1" bind:value={style.a} on:change={() => (style.a = clamp(style.a, -3600, 3600))} />
-                                    </div>
-                                    <div class="btns small">
-                                        {#each [0, 45, 90, 135, 180, 225, 270, 315] as a}
-                                            <button class:wiggle_button={true} type="button" class="chip" class:on={Math.round(style.a) % 360 === a} on:click={() => (style.a = a)}>{a}°</button>
-                                        {/each}
-                                    </div>
-                                </label>
-
-                                <label class="field">
-                                    <GDText font="chat" text={`Spin: ${style.s === 0 ? "off" : `${style.s}°/s`}`} size={20} />
-                                    <div class="row">
-                                        <input class="range" type="range" min="-360" max="360" step="5" bind:value={style.s} />
-                                        <input class="gd_input num" type="number" step="5" bind:value={style.s} on:change={() => (style.s = clamp(style.s, -720, 720))} />
-                                    </div>
-                                    <span class="field_hint">Rotates the gradient all the time. Negative = the other way, 0 = still.</span>
-                                </label>
-                            {/if}
-
-                            {#if style.t !== "linear"}
-                                <label class="field">
-                                    <GDText font="chat" text={`Centre X: ${Math.round(style.x)}%`} size={20} />
-                                    <input class="range" type="range" min="0" max="100" step="1" bind:value={style.x} />
-                                </label>
-                                <label class="field">
-                                    <GDText font="chat" text={`Centre Y: ${Math.round(style.y)}%`} size={20} />
-                                    <input class="range" type="range" min="0" max="100" step="1" bind:value={style.y} />
-                                </label>
-                            {/if}
-
-                            <div class="field">
-                                <GDCheckbox
-                                    label="Repeat the gradient"
-                                    checked={style.r}
-                                    on:toggle={(e) => (style.r = e.detail)}
-                                />
-                                {#if style.r}
-                                    <GDText font="chat" text={`Length of one repeat: ${Math.round(style.l)}%`} size={20} />
-                                    <input class="range" type="range" min="2" max="200" step="1" bind:value={style.l} />
-                                {/if}
+                            <div class="preview_box">
+                                <span class="preview_name" style={nameCss(style)}>{target.trim() || "Preview"}</span>
                             </div>
-                        </div>
-
-                        <div class="field">
-                            <GDText font="chat" text={`Colours (${style.st.length}/${MAX_STOPS}). One colour = solid name.`} size={20} />
-                            {#each style.st as stop, i}
-                                <div class="stop_row">
-                                    <input
-                                        class="color_pick"
-                                        type="color"
-                                        value={`#${stop.c}`}
-                                        on:input={(e) => setHex(i, e.currentTarget.value)}
-                                    />
-                                    <input
-                                        class="gd_input hex"
-                                        type="text"
-                                        maxlength="7"
-                                        value={stop.c}
-                                        on:change={(e) => {
-                                            setHex(i, e.currentTarget.value)
-                                            e.currentTarget.value = style.st[i].c
-                                        }}
-                                    />
-                                    {#if style.st.length > 1}
-                                        <input class="range" type="range" min="0" max="100" step="0.5" bind:value={stop.p} />
-                                        <input class="gd_input num" type="number" min="0" max="100" step="0.5" bind:value={stop.p} on:change={() => (stop.p = clamp(stop.p, 0, 100))} />
-                                        <span class="pct">%</span>
-                                    {/if}
-                                    <button class:wiggle_button={true} type="button" class="chip" disabled={style.st.length <= 1} aria-label="Remove colour" on:click={() => removeStop(i)}>✕</button>
+                            <div class="btns">
+                                {#each PRESETS as p}
+                                    <GDButton label={p.name} color="green" textSize={22} on:click={() => applyPreset(p)} />
+                                {/each}
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text="Gradient type" size={26} />
+                                <div class="stepper">
+                                    <button type="button" class="invis_button wiggle_button" aria-label="Previous type" on:click={() => stepType(-1)}><img draggable="false" src="/editor/btn/edit_leftBtn_001.png" alt="" /></button>
+                                    <span class="step_value"><GDText font="white" text={TYPE_NAMES[style.t]} size={30} /></span>
+                                    <button type="button" class="invis_button wiggle_button flip" aria-label="Next type" on:click={() => stepType(1)}><img draggable="false" src="/editor/btn/edit_leftBtn_001.png" alt="" /></button>
                                 </div>
-                            {/each}
-                        </div>
-                        <div class="btns">
-                            <GDButton label="Add colour" color="green" textSize={20} on:click={addStop} />
-                            <GDButton label="Reverse" color="purple" textSize={20} on:click={reverseStops} />
-                            <GDButton label="Space evenly" color="purple" textSize={20} on:click={evenStops} />
-                        </div>
-
-                        <div class="btns">
-                            <GDButton
-                                label="Set colour"
-                                color="green"
-                                textSize={24}
-                                on:click={() =>
-                                    call({ action: "color", username: target, color: colorRaw }, "Colour set")}
-                            />
-                            <GDButton label="Load current" color="purple" textSize={22} on:click={loadCurrent} />
-                            <GDButton
-                                label="Reset colour"
-                                color="red"
-                                textSize={22}
-                                on:click={() =>
-                                    call({ action: "color", username: target, color: "" }, "Colour reset")}
-                            />
-                        </div>
-
+                            </div>
+                            {#if style.t !== "radial"}
+                            <div class="field wide">
+                                <GDText font="gold" text={`Rotation: ${Math.round(style.a)}`} size={26} />
+                                <div class="slide"><GDSlider height={26} value={((style.a % 360) + 360) % 360 / 360} on:input={(e) => (style.a = Math.round(e.detail * 359))} /></div>
+                            </div>
+                            <div class="btns">
+                                {#each [0, 45, 90, 135, 180, 225, 270, 315] as a}
+                                    <GDGreyButton label={String(a)} width={64} height={46} size={20} selected={Math.round(style.a) % 360 === a} on:click={() => (style.a = a)} />
+                                {/each}
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text={`Spin: ${style.s === 0 ? "off" : style.s}`} size={26} />
+                                <div class="slide"><GDSlider height={26} value={(style.s + 360) / 720} on:input={(e) => (style.s = Math.round((e.detail * 720 - 360) / 5) * 5)} /></div>
+                            </div>
+                            {/if}
+                            {#if style.t !== "linear"}
+                            <div class="field wide">
+                                <GDText font="gold" text={`Centre X: ${Math.round(style.x)}%`} size={26} />
+                                <div class="slide"><GDSlider height={26} value={style.x / 100} on:input={(e) => (style.x = Math.round(e.detail * 100))} /></div>
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text={`Centre Y: ${Math.round(style.y)}%`} size={26} />
+                                <div class="slide"><GDSlider height={26} value={style.y / 100} on:input={(e) => (style.y = Math.round(e.detail * 100))} /></div>
+                            </div>
+                            {/if}
+                            <div class="check">
+                                <GDCheckbox labelFont="white" label="Repeat the gradient" checked={style.r} on:toggle={(e) => (style.r = e.detail)} />
+                            </div>
+                            {#if style.r}
+                            <div class="field wide">
+                                <GDText font="gold" text={`Repeat length: ${Math.round(style.l)}%`} size={26} />
+                                <div class="slide"><GDSlider height={26} value={(style.l - 2) / 198} on:input={(e) => (style.l = Math.round(2 + e.detail * 198))} /></div>
+                            </div>
+                            {/if}
+                            <div class="field wide">
+                                <GDText font="gold" text={`Colours ${style.st.length}/${MAX_STOPS}`} size={26} />
+                                {#each style.st as stop, i}
+                                    <div class="stop_row">
+                                        <button type="button" class="swatch wiggle_button" aria-label="Pick colour" style="background: #{stop.c}" on:click={() => (Picking = i)}></button>
+                                        <input class="gdbox hex" type="text" maxlength="7" value={stop.c} on:change={(e) => { setHex(i, e.currentTarget.value); e.currentTarget.value = style.st[i].c }} />
+                                        {#if style.st.length > 1}
+                                            <div class="stop_slider"><GDSlider height={22} value={stop.p / 100} on:input={(e) => { stop.p = Math.round(e.detail * 200) / 2; style = style }} /></div>
+                                            <span class="pct"><GDText font="white" text={`${stop.p}%`} size={20} /></span>
+                                            <button type="button" class="trash invis_button wiggle_button" aria-label="Remove colour" on:click={() => removeStop(i)}><img draggable="false" src="/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
+                                        {/if}
+                                    </div>
+                                {/each}
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Add colour" color="green" textSize={22}  on:click={addStop} />
+                                <GDButton label="Reverse" color="green" textSize={22}  on:click={reverseStops} />
+                                <GDButton label="Space evenly" color="green" textSize={22}  on:click={evenStops} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Set colour" color="green" textSize={24}  on:click={() => call({ action: "color", username: target, color: colorRaw }, "Colour set")} />
+                                <GDButton label="Load current" color="green" textSize={24}  on:click={loadCurrent} />
+                                <GDButton label="Reset colour" color="red" textSize={24}  on:click={() => call({ action: "color", username: target, color: "" }, "Colour reset")} />
+                            </div>
                         {/if}
 
                     </div>
-                    <button slot="corner" class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (open = false)}>
-                        <img draggable="false" src="/ui/Close.png" alt="" />
+                    <button slot="corner" class="gd_close invis_button wiggle_button" aria-label="Back to the admin menu" on:click={() => (tab = "")}>
+                        <img draggable="false" src="/ui/panel/GJ_closeBtn_001.png" alt="" />
                     </button>
                 </GDPanel>
             </div>
+            {#if Picking >= 0 && style.st[Picking]}
+                <GDDialog title="Select Color" width={520} height={520} showInfo={false} on:close={() => (Picking = -1)}>
+                    <div class="wheel"><ColourWheel hex={style.st[Picking].c} on:colour={(e) => setHex(Picking, e.detail)} /></div>
+                </GDDialog>
+            {/if}
         {/if}
     </div>
 {/if}
@@ -879,7 +739,7 @@
         box-sizing: border-box;
         overflow: hidden;
         z-index: 60;
-        background: transparent;
+        background: rgba(0, 0, 0, 0.45);
         display: flex;
         justify-content: center;
         align-items: center;
@@ -910,6 +770,27 @@
         height: 100%;
         object-fit: contain;
     }
+    .menu_grid {
+        position: absolute;
+        inset: 110px 40px 36px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 22px;
+    }
+    .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 0;
+        border-radius: 18px;
+        background: rgba(0, 0, 0, 0.25);
+        cursor: pointer;
+    }
+    .tile_icon { height: 100px; display: flex; align-items: center; }
+    .tile_icon img { width: 96px; height: 96px; object-fit: contain; }
     .admin_panel {
         --g: min(1dvh, 0.563vw);
         position: relative;
@@ -935,75 +816,7 @@
         display: flex;
         justify-content: center;
     }
-    /* section heading: gold title with a thin divider, like a GD menu header */
-    .section {
-        margin-top: 8px;
-        padding-bottom: 6px;
-        border-bottom: 2px solid rgba(255, 255, 255, 0.16);
-    }
-    .field {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 10px 12px;
-        box-sizing: border-box;
-        border-radius: 12px;
-        background: rgba(0, 0, 0, 0.22);
-        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.07);
-    }
-    @media (min-width: 760px) {
-        .admin_panel > .field:has(input.gd_input:not(.gd_textarea)),
-        .admin_panel > .field:has(select.gd_input) {
-            flex: 1 1 calc(50% - 6px);
-            max-width: calc(50% - 6px);
-        }
-    }
-    .check {
-        width: 100%;
-    }
-    .btns {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px 10px;
-    }
 
-    /* same look as the login inputs */
-    .field_hint {
-        display: block;
-        color: #d7dfef;
-        font: 12px/1.35 ChatFont, sans-serif;
-        opacity: 0.78;
-        padding-top: 3px;
-    }
-    .gd_input {
-        min-width: 0;
-        width: 100%;
-        box-sizing: border-box;
-        border-radius: 10px;
-        background-color: #00000073;
-        border: 2px solid #7d869f;
-        color: white;
-        font-family: ChatFont, "Helvetica Neue", Helvetica, sans-serif;
-        font-size: 18px;
-        padding: 10px 12px;
-        outline: none;
-        transition: border-color 0.12s, box-shadow 0.12s;
-    }
-    .gd_input:focus {
-        border-color: #22dcdc;
-        box-shadow: 0 0 0 3px rgba(34, 220, 220, 0.25);
-    }
-    .preview_box {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 14px 10px;
-        border-radius: 8px;
-        background: #000a;
-        text-align: center;
-    }
     .preview_name {
         display: inline-block;
         font-family: Pusab, Cabin, sans-serif;
@@ -1012,125 +825,64 @@
         padding: 0 4px;
         filter: drop-shadow(0 2px 3px #000a);
     }
-    .grad_grid {
+
+    /* Geometry Dash look: gold titles, dark rounded boxes, no cards */
+    .field { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+    .admin_panel > .field { flex: 0 1 260px; }
+    .admin_panel > .field.wide { flex: 1 1 100%; }
+    .check { display: flex; justify-content: center; }
+    .btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; width: 100%; }
+    .gdbox {
+        box-sizing: border-box;
         width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+        min-width: 0;
+        height: 54px;
+        border: 0;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.43);
+        color: #fff;
+        font-family: chatFont, Pusab, sans-serif;
+        font-size: 24px;
+        text-align: center;
+        outline: none;
+        appearance: textfield;
+        -moz-appearance: textfield;
     }
-    .row,
-    .stop_row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-    }
-    .stop_row {
-        flex-wrap: wrap;
-    }
-    .range {
-        flex: 1 1 120px;
-        min-width: 80px;
-        accent-color: #9fe870;
-    }
-    .gd_input.num {
-        flex: 0 0 84px;
-        width: 84px;
-        padding: 6px 8px;
-        font-size: 16px;
-    }
-    .gd_input.hex {
-        flex: 0 0 96px;
-        width: 96px;
-        padding: 6px 8px;
-        font-size: 16px;
-        text-transform: lowercase;
-    }
-    .color_pick {
-        flex: 0 0 44px;
-        width: 44px;
-        height: 36px;
-        padding: 0;
-        border: 2px solid #bbb;
-        border-radius: 8px;
-        background: transparent;
-        cursor: pointer;
-    }
-    .pct {
-        color: #d7dfef;
-        font: 14px ChatFont, sans-serif;
-    }
-    .badge_row {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-    }
+    .gdbox::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .gdbox:focus { background: rgba(0, 0, 0, 0.62); }
+    .gdbox::placeholder { color: #f0c9a8; }
+    .gdbox.area { height: 130px; padding: 10px 14px; text-align: left; resize: none; }
+    .gdbox.hex { width: 110px; height: 44px; font-size: 20px; text-transform: lowercase; }
+    .title { box-sizing: border-box; width: 100%; padding: 4px 50px 0; }
+    .slide { width: 100%; max-width: 440px; }
+    .help_btn { position: absolute; right: 0; top: 0; width: 44px; height: 44px; padding: 0; }
+    .help_btn img { width: 100%; height: 100%; }
+    .preview_box { width: 100%; box-sizing: border-box; padding: 14px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.43); text-align: center; }
+    .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
+    .stepper button { width: 34px; padding: 0; }
+    .stepper img { width: 100%; display: block; }
+    .stepper .flip img { transform: scaleX(-1); }
+    .step_value { min-width: 150px; display: flex; justify-content: center; }
+    .stop_row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+    .stop_slider { flex: 1 1 140px; }
+    .pct { min-width: 56px; }
+    .swatch { width: 44px; height: 44px; border: 3px solid #fff; border-radius: 8px; padding: 0; cursor: pointer; }
+    .trash { width: 38px; height: 38px; padding: 0; }
+    .trash img { width: 100%; height: 100%; object-fit: contain; }
     .badge_btn {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-    }
-    .btns.small {
-        gap: 4px;
-        justify-content: flex-start;
-    }
-    /* category buttons: the same 9-slice buttons as the Settings window */
-    .gd_tabs {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: calc(1.4 * var(--g));
-        padding: calc(0.6 * var(--g)) 0 calc(0.8 * var(--g));
-    }
-    .gd_tabbtn {
-        --bw: calc(2.4 * var(--g));
-        padding: calc(0.3 * var(--g)) calc(1.2 * var(--g)) 0;
-        min-height: calc(5.6 * var(--g));
-        font-family: Pusab, Cabin, sans-serif;
-        font-size: max(11px, calc(2.7 * var(--g)));
-        line-height: 1.2;
-        color: #fff;
-        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000;
+        padding: 0 4px;
         background: none;
-        border: var(--bw) solid transparent;
-        border-image: url(/ui/panel/GJ_button_05.png) 24 fill / var(--bw) stretch;
         cursor: pointer;
+        border: 12px solid transparent;
+        border-image: url(/ui/GJ_button_04-clean.png) 52 fill / 12px stretch;
     }
-    .gd_tabbtn.active {
-        border-image-source: url(/ui/panel/GJ_button_02.png);
-    }
-    .chip {
-        min-width: 38px;
-        padding: 4px 8px;
-        border-radius: 8px;
-        border: 2px solid #bbb;
-        background: #00000066;
-        color: white;
-        font: 14px ChatFont, sans-serif;
-        cursor: pointer;
-    }
-    .chip.on {
-        border-color: #9fe870;
-        background: #9fe87033;
-    }
-    .chip:disabled {
-        opacity: 0.35;
-        cursor: default;
-    }
-    select.gd_input {
-        cursor: pointer;
-    }
-    select.gd_input option {
-        color: black;
-    }
-    .gd_textarea {
-        resize: vertical;
-        min-height: 90px;
-        line-height: 1.3;
-    }
-    .gd_input::placeholder {
-        color: #ffffff77;
-    }
+    .badge_btn.active,
+    .admin_panel :global(.grey.selected) { border-image-source: url(/ui/GreenButton.png); border-image-slice: 20 fill; }
+    .gdbox.short { max-width: 200px; }
+    .event_row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.3); }
+    .event_text { color: #fff; font: 18px chatFont, sans-serif; }
+    .wheel { position: absolute; left: 0; right: 0; top: 95px; display: flex; justify-content: center; }
 </style>

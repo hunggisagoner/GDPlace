@@ -226,7 +226,7 @@ export const initChunkBehavior = (
 export const addObjectToLevel = async (obj: GDObject) => {
     const data = obj.toDatabaseString()
     const r = await placeObject({ text: data })
-    patchUser({ lastPlaced: serverToLocal(r.lastPlaced) })
+    patchUser({ lastPlaced: serverToLocal(r.lastPlaced), bonusTurns: r.bonusTurns || 0 })
     pollChangesNow()
     return r
 }
@@ -239,7 +239,7 @@ export const addObjectsToLevel = async (objects: GDObject[]) => {
 
     const texts = objects.map((obj) => obj.toDatabaseString())
     const r = await placeObjects({ texts })
-    patchUser({ lastPlaced: serverToLocal(r.lastPlaced) })
+    patchUser({ lastPlaced: serverToLocal(r.lastPlaced), bonusTurns: r.bonusTurns || 0 })
 
     // Display committed objects immediately on this client rather than waiting for polling.
     for (const item of r.objects ?? []) {
@@ -269,7 +269,7 @@ export const updateObjectsInLevel = async (
     items: { objId: string; chunkId: string; text: string; transform?: boolean; props?: boolean }[]
 ) => {
     const r = await updateObjects({ items })
-    if (r?.lastPlaced) patchUser({ lastPlaced: serverToLocal(r.lastPlaced) })
+    if (r?.lastPlaced != null) patchUser({ lastPlaced: serverToLocal(r.lastPlaced), bonusTurns: r.bonusTurns || 0 })
     pollChangesNow()
     return r
 }

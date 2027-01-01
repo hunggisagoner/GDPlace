@@ -908,6 +908,7 @@
     $: tabList = categoryList.filter((c) => menuObjects.some((x) => inTab(x, c)))
 
     let lastPlaced = 0
+    let bonusTurns = 0 // place turns an admin gave: used while the cooldown runs
     let lastDeleted = 0
 
     let placeTimeLeft = 6969696969
@@ -929,7 +930,8 @@
 
     const updateTimeLeft = () => {
         const now = Date.now()
-        placeTimeLeft = Math.max(placeTimerMax - (now - lastPlaced) / 1000, 0)
+        // a bonus turn skips the wait
+        placeTimeLeft = bonusTurns > 0 ? 0 : Math.max(placeTimerMax - (now - lastPlaced) / 1000, 0)
         deleteTimeLeft = Math.max(
             deleteTimerMax - (now - lastDeleted) / 1000,
             0
@@ -949,6 +951,7 @@
             if (typeof value.data != "string" && value.data != null) {
                 lastDeleted = value.data.lastDeleted
                 lastPlaced = value.data.lastPlaced
+                bonusTurns = value.data.bonusTurns || 0
                 if (placeTimerMax * 1000 - (Date.now() - lastPlaced) > 0) {
                     let t = setTimeout(() => {
                         placeTimerSound.play()
@@ -3277,6 +3280,10 @@
                             : ""}
                     </div>
 
+                    {#if bonusTurns > 0}
+                        <div class="bonus_turns">+{bonusTurns}</div>
+                    {/if}
+
                     <div
                         class="timer"
                         style="font-size:{placeTimeLeft == 0
@@ -3604,7 +3611,7 @@
             height: min(var(--menu-height), 40vh) !important;
         }
 
-        .place_button,
+    .place_button,
         .delete_button {
             width: min(20vw, 220px) !important;
             min-width: 116px !important;
@@ -5733,4 +5740,25 @@
     .cp_slider { margin: 0 calc(8 * var(--u)); --slider-h: calc(20 * var(--u)); }
     .cp_reset { position: absolute; right: calc(10 * var(--u)); top: calc(10 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); padding: 0; }
     .cp_reset img { width: 100%; height: 100%; object-fit: contain; }
+	/* the word moves left to leave room for the pill */
+	:global(.place_button:has(.bonus_turns) > div:not(.bonus_turns)) {
+		position: relative;
+		left: -16px;
+	}
+	/* place turns an admin gave: a pill at the right end of the Place button */
+	:global(.place_button .bonus_turns) {
+		position: absolute;
+		right: 5px;
+		top: 50%;
+		transform: translateY(-50%);
+		padding: 0 6px;
+		border-radius: 9px;
+		background: rgba(0, 0, 0, 0.7);
+		color: #ffd84d;
+		font-size: 14px;
+		line-height: 1.5;
+		-webkit-text-stroke: 0;
+		pointer-events: none;
+		z-index: 1;
+	}
 </style>

@@ -12,8 +12,10 @@ export const UPDATE_LOG: UpdateEntry[] = [
 	{
 		version: "2.1.25",
 		date: "Jan 1, 2027",
-		title: "Tab row fix",
+		title: "Bonus turns and events",
 		changes: [
+			"Bonus place turns: place without waiting while you have some. The number shows on the Place button.",
+			"Timed events can shorten the wait between placements for a while.",
 			"On wide screens the category tabs no longer run into the layer buttons.",
 		],
 	},

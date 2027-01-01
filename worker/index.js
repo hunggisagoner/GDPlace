@@ -1,6 +1,7 @@
 import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
+import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS } from "./gifts.js"
 import OBJECTS from "../src/objects.json";
 import DEFAULT_COLORS from "../src/defaultColors.json";
 
@@ -259,14 +260,16 @@ async function auth(req, env) {
 }
 async function authToken(env, token) {
   if (!token) return null;
+  await ensureGifts(env);
   const row = await env.DB.prepare(
     `SELECT u.account_id, u.username,
             COALESCE(p.last_placed,0) last_placed, COALESCE(p.last_deleted,0) last_deleted,
             COALESCE(p.banned,0) banned, COALESCE(p.is_admin,0) is_admin,
-            p.place_timer, p.delete_timer, p.display_color
+            p.place_timer, p.delete_timer, p.display_color, u.created_at, COALESCE(t.turns,0) bonus
        FROM sessions s
        JOIN users u ON u.account_id = s.account_id
        LEFT JOIN profiles p ON p.account_id = u.account_id
+       LEFT JOIN bonus_turns t ON t.account_id = u.account_id
       WHERE s.token_hash = ? AND s.expires_at > ?`
   )
     .bind(await digest("SHA-256", token), Date.now())
@@ -275,6 +278,7 @@ async function authToken(env, token) {
   // "owner" = listed in ADMIN_USERS (wrangler.jsonc). Owners are always admins and can't be demoted/banned from the panel.
   row.owner = isOwner(env, row.account_id, row.username);
   row.admin = !!row.is_admin || row.owner;
+  await applyEvents(env, row, await getSettings(env));
   return row;
 }
 
@@ -286,6 +290,7 @@ const publicUser = (u) => ({
   lastDeleted: u.last_deleted,
   placeTimer: u.place_timer ?? null, // 0 is a real value: no cooldown (enables the secret swipe tool)
   deleteTimer: u.delete_timer || null,
+  bonusTurns: u.bonus || 0,
   admin: !!u.admin,
   banned: !!u.banned,
   displayColor: u.display_color || null,
@@ -843,11 +848,10 @@ async function place(req, env, ctx) {
   // A personal timer of 0 means "no cooldown".
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;
+  let turn = null;
   if (hasCooldown) {
-    const claim = await env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?")
-      .bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000)
-      .run();
-    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
+    turn = await claimPlace(env, u, now, timer, cooldownGrace(timer));
+    if (!turn) return err(429, "Object placed before cooldown");
   } else {
     // no cooldown (personal timer 0 / swipe): still cap the speed so nobody can flood the database
     const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind = 'add' AND by = ? AND at > ?")
@@ -871,11 +875,11 @@ async function place(req, env, ctx) {
       ),
     ]);
   } catch (e) {
-    if (hasCooldown) await env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?").bind(u.last_placed, u.account_id).run();
+    if (turn) await turn.refund();
     return err(500, "Database error");
   }
   if (Math.random() < 0.02) ctx.waitUntil(pruneChanges(env));
-  return json({ ok: true, key, serverTime: now, lastPlaced: hasCooldown ? now : u.last_placed });
+  return json({ ok: true, key, serverTime: now, lastPlaced: turn ? turn.lastPlaced : u.last_placed, bonusTurns: turn ? turn.bonusTurns : u.bonus });
 }
 
 
@@ -922,11 +926,10 @@ async function placeBatch(req, env, ctx) {
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;
   if (hasCooldown && texts.length > 1) return err(403, "You can only place one object at a time");
+  let turn = null;
   if (hasCooldown) {
-    const claim = await env.DB.prepare(
-      "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
-    ).bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000).run();
-    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
+    turn = await claimPlace(env, u, now, timer, cooldownGrace(timer));
+    if (!turn) return err(429, "Object placed before cooldown");
   } else {
     const recent = await env.DB.prepare(
       "SELECT COUNT(*) n FROM changes WHERE kind = 'add' AND by = ? AND at > ?"
@@ -972,10 +975,7 @@ async function placeBatch(req, env, ctx) {
       await env.DB.prepare(`DELETE FROM objects WHERE id IN (${marks})`)
         .bind(...inserted.map((r) => r.id)).run().catch(() => {});
     }
-    if (hasCooldown) {
-      await env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?")
-        .bind(u.last_placed, u.account_id).run().catch(() => {});
-    }
+    if (turn) await turn.refund();
     console.error("Batch placement failed", e);
     return err(500, "Database error");
   }
@@ -984,7 +984,8 @@ async function placeBatch(req, env, ctx) {
   return json({
     ok: true,
     serverTime: now,
-    lastPlaced: hasCooldown ? now : u.last_placed,
+    lastPlaced: turn ? turn.lastPlaced : u.last_placed,
+    bonusTurns: turn ? turn.bonusTurns : u.bonus,
     objects: inserted.map((row) => ({ key: String(row.id), chunk: row.chunk, text: row.data }))
   });
 }
@@ -1163,9 +1164,7 @@ async function updateBatch(req, env, ctx) {
     .first();
   if (recent.n + wanted.size > NO_COOLDOWN_FLOOD) return err(429, "Slow down! Too many objects too fast");
   let costly = false;
-  let claimed = false;
-  const RefundCooldown = () =>
-    claimed ? env.DB.prepare("UPDATE profiles SET last_placed = ? WHERE account_id = ?").bind(u.last_placed, u.account_id).run().catch(() => {}) : null;
+  let turn = null;
 
   const ids = [...wanted.keys()];
   const marks = ids.map(() => "?").join(",");
@@ -1211,23 +1210,20 @@ async function updateBatch(req, env, ctx) {
   }
   if (!found.length) return err(404, "Object not found (maybe someone already deleted it)");
   if (hasCooldown && costly && statements.length) {
-    const claim = await env.DB.prepare(
-      "UPDATE profiles SET last_placed = ? WHERE account_id = ? AND last_placed <= ?"
-    ).bind(now, u.account_id, now - (timer - cooldownGrace(timer)) * 1000).run();
-    if (!claim.meta.changes) return err(429, "Object placed before cooldown");
-    claimed = true;
+    turn = await claimPlace(env, u, now, timer, cooldownGrace(timer));
+    if (!turn) return err(429, "Object placed before cooldown");
   }
   if (statements.length) {
     try {
       await env.DB.batch(statements);
     } catch (e) {
       console.error("Batch update failed", e);
-      await RefundCooldown();
+      if (turn) await turn.refund();
       return err(500, "Database error");
     }
   }
   if (Math.random() < 0.02) ctx.waitUntil(pruneChanges(env));
-  return json({ ok: true, serverTime: now, updated, lastPlaced: claimed ? now : u.last_placed });
+  return json({ ok: true, serverTime: now, updated, lastPlaced: turn ? turn.lastPlaced : u.last_placed, bonusTurns: turn ? turn.bonusTurns : u.bonus });
 }
 
 const pruneChanges = (env) => env.DB.prepare("DELETE FROM changes WHERE at < ?").bind(Date.now() - 6 * 3600 * 1000).run();
@@ -1333,6 +1329,7 @@ async function admin(req, env) {
   if (u.banned) return err(403, "You are banned");
   const b = await req.json().catch(() => ({}));
 
+  if (GIFT_ACTIONS.has(b.action)) return giftAction(env, b);
   switch (b.action) {
     case "set": {
       if (!SETTING_KEYS.has(b.key)) return err(400, "Unknown setting");

@@ -6,6 +6,7 @@ export type UserProperties = {
     lastPlaced: number
     lastDeleted: number
     placeTimer: number | null
+    bonusTurns: number
     deleteTimer: number | null
     admin?: boolean
     banned?: boolean
@@ -41,6 +42,7 @@ export function applyMe(me: any | null) {
         lastPlaced: serverToLocal(me.lastPlaced),
         lastDeleted: serverToLocal(me.lastDeleted),
         placeTimer: me.placeTimer,
+        bonusTurns: me.bonusTurns || 0,
         deleteTimer: me.deleteTimer,
         admin: me.admin,
         banned: me.banned,
