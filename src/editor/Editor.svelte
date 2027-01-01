@@ -5455,6 +5455,13 @@
         /* every category fits in one row, like GD: shrink the tabs instead of scrolling */
         --tab-size: calc(min(58 * var(--u), (100vw - 420 * var(--u)) / (1.6 * var(--tab-n, 9))));
     }
+    /* wide screens: the layer selector (bottom right) reaches down to the tab row, so the row stops before it */
+    @media (min-aspect-ratio: 184 / 100) {
+        .menu .tabs {
+            max-width: calc(100% - 540 * var(--u)) !important;
+            --tab-size: calc(min(58 * var(--u), (100vw - 540 * var(--u)) / (1.6 * var(--tab-n, 9))));
+        }
+    }
     /* Place / Delete use the same sprites (Place: green, Delete: red), text only is ours */
     .menu .place_button,
     .menu .delete_button {

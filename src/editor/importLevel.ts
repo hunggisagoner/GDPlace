@@ -121,6 +121,21 @@ function resolveChannel(channels: Map<string, Channel>, id: string, depth = 0): 
 	return { hex, blending: c.blending, opacity: c.copyOpacity ? base.opacity : c.opacity }
 }
 
+// base64url UTF-8 -> the URI-encoded form an object string holds; cut to what the server accepts (40 characters, 200 encoded)
+const TextOf = (Raw: string | undefined) => {
+	if (!Raw) return ""
+	let Text = ""
+	try {
+		const Bytes = atob(Raw.replace(/-/g, "+").replace(/_/g, "/"))
+		Text = new TextDecoder().decode(Uint8Array.from(Bytes, (Char) => Char.charCodeAt(0)))
+	} catch {
+		return ""
+	}
+	const Chars = [...Text.replace(/[\u0000-\u001f]/g, "")]
+	while (Chars.join("").length > 40 || encodeURIComponent(Chars.join("")).length > 200) Chars.pop()
+	return encodeURIComponent(Chars.join(""))
+}
+
 const TriggerNumber = (Raw: string | undefined, Fallback: number) => {
 	const Parsed = parseFloat(Raw ?? "")
 	return clamp(Number.isFinite(Parsed) ? Parsed : Fallback, -99999, 99999)
@@ -309,11 +324,14 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const Material = clamp(parseInt(p["446"] ?? "0") || 0, 0, 9999)
 		const Parents = (p["274"] ?? "").split(".").map((Part) => parseInt(Part)).filter((Part) => Part > 0 && (Part === GroupId || MoreGroups.includes(Part)))
 		const ControlId = clamp(parseInt(p["534"] ?? "0") || 0, 0, 9999)
+		// a text object: key 31 is the text (base64url), key 488 its kerning (kept where triggers keep their values)
+		const Text = id === 914 ? TextOf(p["31"]) : ""
+		const Kerning = id === 914 ? clamp(Math.round(TriggerNumber(p["488"], 0)), -10, 20) : 0
+		const TrigText = Trigger ? Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(",") : Kerning ? String(Kerning) : ""
 		const Extra = MoreGroups.length || Layer2 || EnterChannel || Material || Parents.length || ControlId ? `0,0,0,${MoreGroups.join(".")},${Layer2},${EnterChannel},${Material}${Parents.length || ControlId ? "," + Parents.join(".") : ""}${ControlId ? "," + ControlId : ""}` : ""
-		if (Extra) {
-			const Fields = Trigger ? [Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(",")] : [0, 0, GroupId, 0, "", ""]
-			Base.push(layer, ...Fields, Extra)
-		} else if (Trigger) Base.push(layer, Trigger.startMode, Trigger.startSpeed ?? 0, GroupId, 0, "", Trigger.trig.map((Entry) => String(Number(Entry.toFixed(2)))).join(","))
+		const Fields = [Trigger?.startMode ?? 0, Trigger?.startSpeed ?? 0, GroupId, 0, Text, TrigText]
+		if (Extra) Base.push(layer, ...Fields, Extra)
+		else if (Trigger || Text || TrigText) Base.push(layer, ...Fields)
 		else if (GroupId) Base.push(layer, 0, 0, GroupId)
 		else if (layer) Base.push(layer)
 		texts.push(Base.join(";"))

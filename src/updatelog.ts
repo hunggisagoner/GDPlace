@@ -10,6 +10,14 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
 	{
+		version: "2.1.25",
+		date: "Jan 1, 2027",
+		title: "Tab row fix",
+		changes: [
+			"On wide screens the category tabs no longer run into the layer buttons.",
+		],
+	},
+	{
 		version: "2.1.24",
 		date: "Dec 31, 2026",
 		title: "Edit Object menu",

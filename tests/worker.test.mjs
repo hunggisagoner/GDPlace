@@ -17,6 +17,8 @@ fs.writeFileSync(
   path.join(TMP, "worker/index.js"),
   fs.readFileSync(path.join(ROOT, "worker/index.js"), "utf8").replace(/^(import .* from "\.\.\/src\/[^"]+\.json");?/gm, '$1 with { type: "json" };')
 );
+// the other worker modules index.js imports
+for (const f of fs.readdirSync(path.join(ROOT, "worker"))) if (f.endsWith(".js") && f !== "index.js") fs.copyFileSync(path.join(ROOT, "worker", f), path.join(TMP, "worker", f));
 const worker = (await import(pathToFileURL(path.join(TMP, "worker/index.js")).href)).default;
 async function makeEnv(extra = {}) {
   const db = new DatabaseSync(":memory:");
