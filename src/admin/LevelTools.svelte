@@ -83,6 +83,7 @@
 	}
 	$: if (tool === "stats") loadStats()
 	$: most = Math.max(1, ...(stats?.perHour ?? []))
+	$: top = Math.ceil(most / 4) * 4 // y axis: four whole-number steps
 
 	// ---- backups ----
 	let backups: any[] = []
@@ -183,13 +184,28 @@
 					<div class="num"><GDText font="gold" text={String(label)} size={20} /><GDText font="white" text={String(n)} size={34} /></div>
 				{/each}
 			</div>
-			<GDText font="gold" text="Placed per hour, last 24 hours" size={22} />
-			<div class="bars">
-				{#each stats.perHour as n, i}
-					<div class="bar" style="height: {Math.max((n / most) * 100, 2)}%" title="{23 - i}h ago: {n}"></div>
-				{/each}
+			<div class="chart">
+				<div class="title"><GDText font="gold" text="Placed Per Hour" size={22} /></div>
+				<div class="axisname"><GDText font="gold" text="Blocks" size={15} /></div>
+				<div class="plot">
+					{#each [4, 3, 2, 1, 0] as t}
+						<div class="tick" style="bottom: {t * 25}%"><span>{(top / 4) * t}</span></div>
+					{/each}
+					<div class="bars">
+						{#each stats.perHour as n, i}
+							<div class="col" title="{23 - i}h ago: {n}">
+								{#if n}
+									<div class="bar" style="height: {(n / top) * 100}%; --hue: {n === most ? 120 : 30 + (n / most) * 45}">
+										<div class="value"><GDText font="white" text={String(n)} size={15} /></div>
+									</div>
+								{/if}
+								<span class="hour" class:odd={(23 - i) % 2}>{23 - i}</span>
+							</div>
+						{/each}
+					</div>
+				</div>
+				<div class="axisfoot"><GDText font="gold" text="Hours Ago" size={18} /></div>
 			</div>
-			<span class="text">Busiest hour: {Math.max(0, ...stats.perHour)}</span>
 		{/if}
 	{:else}
 		<div class="list tall">
@@ -207,14 +223,27 @@
 <style>
 	.tools { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 	.line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
-	.num { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 110px; }
+	.num { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1 0 auto; min-width: 72px; max-width: 150px; }
+	.num :global(*) { flex-wrap: nowrap; white-space: nowrap; }
 	.gdbox { box-sizing: border-box; width: 100%; height: 46px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.43); color: #fff; font-family: chatFont, Pusab, sans-serif; font-size: 20px; text-align: center; outline: none; }
 	.gdbox::placeholder { color: #f0c9a8; }
 	.list { box-sizing: border-box; width: 100%; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
 	.list.tall { max-height: 460px; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
 	.text { color: #fff; font: 17px chatFont, sans-serif; text-align: center; }
-	.bars { display: flex; align-items: flex-end; gap: 3px; width: 100%; height: 140px; padding: 8px; box-sizing: border-box; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
-	.bar { flex: 1; border-radius: 3px 3px 0 0; background: #7ade2d; }
+	/* GD level-stats chart: dark inset panel, dashed grid, outlined gradient bars */
+	.chart { box-sizing: border-box; width: min(660px, 100vw); max-width: 100%; padding: 0 12px 6px; border: 4px solid #000; border-radius: 16px; background: #532d1c; box-shadow: 0 0 0 3px #c57a47; display: flex; flex-direction: column; }
+	.title { align-self: center; padding: 6px 24px; border-radius: 0 0 10px 10px; background: #2e1810; }
+	.axisname { align-self: flex-start; margin-top: -8px; }
+	.plot { position: relative; height: clamp(90px, 27vh, 200px); margin: 16px 0 24px 40px; border-left: 3px solid #a8744a; border-bottom: 3px solid #a8744a; }
+	.tick { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(190, 130, 80, 0.45); height: 0; }
+	.tick span { position: absolute; right: 100%; top: -10px; margin-right: 8px; color: #ffc57a; font: 15px Arial, sans-serif; }
+	.bars { position: absolute; inset: 0; display: flex; gap: 3px; padding: 0 3px; }
+	.col { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; }
+	.bar { position: relative; box-sizing: border-box; width: 100%; min-height: 8px; border: 3px solid #000; border-bottom: 0; border-radius: 3px 3px 0 0; background: linear-gradient(hsl(var(--hue), 100%, 68%), hsl(var(--hue), 100%, 50%) 30%, hsl(var(--hue), 90%, 45%)); }
+	.value { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; }
+	.hour { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 7px; color: #ffc57a; font: 14px Arial, sans-serif; }
+	.axisfoot { align-self: center; }
+	@media (max-width: 900px) { .value { zoom: 0.8; } .hour.odd { display: none; } }
 	.grow { flex: 1 1 200px; text-align: left; }
 </style>
