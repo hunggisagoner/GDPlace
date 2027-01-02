@@ -1,5 +1,5 @@
 <script lang="ts">
-	// activity of one player, locked areas, backups and the admin log
+	// activity of one player, locked areas, backups, the admin log, reports and server numbers
 	import { createEventDispatcher } from "svelte"
 	import { api } from "../backend/init"
 	import { editorView, refreshState, zones } from "../backend/state"
@@ -8,7 +8,7 @@
 	import GDText from "../ui/GDText.svelte"
 	import GDButton from "../ui/GDButton.svelte"
 
-	export let tool: "activity" | "zones" | "backups" | "log"
+	export let tool: "activity" | "zones" | "backups" | "log" | "reports" | "stats"
 	export let player = "" // activity: whose
 
 	const dispatch = createEventDispatcher<{ jump: void }>()
@@ -52,6 +52,37 @@
 			failed(err)
 		}
 	}
+
+	// ---- reports ----
+	let reports: any[] = []
+	async function loadReports() {
+		try {
+			reports = (await api<any>("admin", { action: "reports" })).reports
+		} catch (err) {
+			failed(err)
+		}
+	}
+	$: if (tool === "reports") loadReports()
+	async function closeReport(id: number) {
+		try {
+			await api("admin", { action: "reportDone", id })
+			await loadReports()
+		} catch (err) {
+			failed(err)
+		}
+	}
+
+	// ---- server numbers ----
+	let stats: any = null
+	async function loadStats() {
+		try {
+			stats = await api<any>("admin", { action: "stats" })
+		} catch (err) {
+			failed(err)
+		}
+	}
+	$: if (tool === "stats") loadStats()
+	$: most = Math.max(1, ...(stats?.perHour ?? []))
 
 	// ---- backups ----
 	let backups: any[] = []
@@ -133,6 +164,33 @@
 				<span class="text">No backups yet</span>
 			{/each}
 		</div>
+	{:else if tool === "reports"}
+		<div class="list tall">
+			{#each reports as r (r.id)}
+				<div class="row">
+					<span class="text grow"><b>{r.username}</b> at {Math.floor(r.x / 30)}, {Math.floor(r.y / 30)} · {date(r.at)}<br />{r.text}</span>
+					<GDButton label="Go" color="green" textSize={18} on:click={() => jump(r.x, r.y)} />
+					<GDButton label="Done" color="red" textSize={18} on:click={() => closeReport(r.id)} />
+				</div>
+			{:else}
+				<span class="text">No open reports</span>
+			{/each}
+		</div>
+	{:else if tool === "stats"}
+		{#if stats}
+			<div class="line">
+				{#each [["Online", stats.online], ["Players", stats.players], ["New today", stats.newToday], ["Objects", stats.objects], ["Reports", stats.reports]] as [label, n]}
+					<div class="num"><GDText font="gold" text={String(label)} size={20} /><GDText font="white" text={String(n)} size={34} /></div>
+				{/each}
+			</div>
+			<GDText font="gold" text="Placed per hour, last 24 hours" size={22} />
+			<div class="bars">
+				{#each stats.perHour as n, i}
+					<div class="bar" style="height: {Math.max((n / most) * 100, 2)}%" title="{23 - i}h ago: {n}"></div>
+				{/each}
+			</div>
+			<span class="text">Busiest hour: {Math.max(0, ...stats.perHour)}</span>
+		{/if}
 	{:else}
 		<div class="list tall">
 			{#each log as l}
@@ -156,5 +214,7 @@
 	.list.tall { max-height: 460px; }
 	.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
 	.text { color: #fff; font: 17px chatFont, sans-serif; text-align: center; }
+	.bars { display: flex; align-items: flex-end; gap: 3px; width: 100%; height: 140px; padding: 8px; box-sizing: border-box; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
+	.bar { flex: 1; border-radius: 3px 3px 0 0; background: #7ade2d; }
 	.grow { flex: 1 1 200px; text-align: left; }
 </style>

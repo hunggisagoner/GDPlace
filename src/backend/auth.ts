@@ -9,6 +9,7 @@ export type UserProperties = {
     bonusTurns: number
     deleteTimer: number | null
     admin?: boolean
+    moderator?: boolean
     banned?: boolean
     displayColor?: string | null
     badge?: number
@@ -45,6 +46,7 @@ export function applyMe(me: any | null) {
         bonusTurns: me.bonusTurns || 0,
         deleteTimer: me.deleteTimer,
         admin: me.admin,
+        moderator: !!me.moderator,
         banned: me.banned,
         displayColor: me.displayColor,
         badge: me.badge || 0,

@@ -8,6 +8,7 @@
     import Playtest from "./ui/Playtest.svelte"
     import LoadingScreen from "./ui/LoadingScreen.svelte"
     import NotificationHost from "./ui/NotificationHost.svelte"
+    import Community from "./ui/Community.svelte"
     import FloatingText from "./ui/FloatingText.svelte"
     import { currentUserData } from "./backend/auth"
 </script>
@@ -20,6 +21,7 @@
 <UpdateLog />
 <Playtest />
 <Admin />
+<Community />
 <FloatingText />
 <LoadingScreen />
 <RotateNotice />

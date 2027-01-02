@@ -329,6 +329,59 @@ console.log("--- moderation, locked areas, backups, log ---");
   t("players cannot use the tools", (await ann.call("/api/admin", { action: "audit" })).status === 403);
 }
 
+console.log("--- chat, leaderboard, reports, planned events, moderators ---");
+{
+  const env = await makeEnv({ LOGIN_LIMITER: { limit: async () => ({ success: true }) } });
+  const boss = await client(worker, env), ann = await client(worker, env), ben = await client(worker, env), guest = await client(worker, env);
+  await boss.login("Owner"); await ann.login("Alice"); await ben.login("Bob");
+  const admin = (b) => boss.call("/api/admin", b);
+  const alice = { names: ["Alice"] };
+
+  t("a player can chat", (await ann.call("/api/chat", { text: "hello" })).status === 200);
+  t("not too fast", (await ann.call("/api/chat", { text: "again" })).status === 429);
+  const list = await guest.call("/api/chat");
+  t("everyone can read it", list.json.messages.length === 1 && list.json.messages[0].username === "Alice", list.text);
+  t("guests cannot write", (await guest.call("/api/chat", { text: "x" })).status === 401);
+  await admin({ action: "bulk", todo: "mute", target: alice });
+  env.db.exec("UPDATE chat SET at = 0");
+  t("a muted player cannot", (await ann.call("/api/chat", { text: "hi" })).status === 403);
+  await admin({ action: "chatDelete", id: list.json.messages[0].id });
+  t("a message can be removed", (await guest.call("/api/chat")).json.messages.length === 0);
+
+  const key = (await ann.call("/api/place", { text: "1;100;105;0;0;1;0;ffffff;0;1;ffffff;0;1" })).json.key;
+  const board = (await guest.call("/api/leaderboard?span=day")).json.top;
+  t("leaderboard counts placements", board.length === 1 && board[0].username === "Alice" && board[0].n === 1);
+  const info = (await guest.call("/api/placed?key=" + key)).json;
+  t("block info has who, when and how many", info.username === "Alice" && info.at > 0 && info.blocks === 1);
+
+  await ben.call("/api/report", { text: "look here", x: 100, y: 105 });
+  const reports = (await admin({ action: "reports" })).json.reports;
+  t("a report reaches staff", reports.length === 1 && reports[0].username === "Bob" && reports[0].x === 100);
+  await admin({ action: "reportDone", id: reports[0].id });
+  t("and can be closed", (await admin({ action: "reports" })).json.reports.length === 0);
+  const stats = (await admin({ action: "stats" })).json;
+  t("server numbers", stats.players === 3 && stats.objects === 1 && stats.perHour[23] === 1, JSON.stringify(stats));
+
+  t("players are not staff", (await ben.call("/api/admin", { action: "reports" })).status === 403);
+  await admin({ action: "bulk", todo: "makeMod", target: { names: ["Bob"] } });
+  t("a moderator is marked", (await me(ben)).moderator === true && !(await me(ben)).admin);
+  t("can warn", (await ben.call("/api/admin", { action: "bulk", todo: "warn", target: alice, text: "hey" })).status === 200);
+  t("cannot change settings", (await ben.call("/api/admin", { action: "set", key: "placeTimer", value: "1" })).status === 403);
+  t("cannot give rights or turns", (await ben.call("/api/admin", { action: "bulk", todo: "makeAdmin", target: alice })).status === 403 && (await ben.call("/api/admin", { action: "grant", turns: 5, target: alice })).status === 403);
+  t("cannot touch the owner", (await ben.call("/api/admin", { action: "bulk", todo: "ban", target: { names: ["Owner"] } })).status === 404);
+
+  await admin({ action: "event", target: { everyone: true }, placeTimer: "10", minutes: 30, startAt: Date.now() + 3600000 });
+  const st = (await ann.call("/api/state")).json;
+  t("a planned event is announced but not active", st.event?.startsAt > Date.now() && st.me.placeTimer === null);
+  env.db.exec(`UPDATE event_plans SET start_at = ${Date.now() - 86400000 - 60000}, daily = 1`);
+  await admin({ action: "bulk", todo: "show", target: alice });
+  await new Promise((r) => setTimeout(r, 3100)); // events are cached for 3 s
+  t("a daily event runs again", (await me(ann)).placeTimer === 10);
+  const plans = (await admin({ action: "players" })).json.plans;
+  await admin({ action: "planStop", id: plans[0].id });
+  t("and can be removed", plans.length === 1 && (await me(ann)).placeTimer === null);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 
 fs.rmSync(TMP, { recursive: true, force: true });

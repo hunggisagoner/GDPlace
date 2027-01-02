@@ -23,6 +23,7 @@
     import ColourWheel from "../ui/ColourWheel.svelte"
     import PlayerPicker from "./PlayerPicker.svelte"
     import LevelTools from "./LevelTools.svelte"
+    import { staffOpen } from "../backend/state"
     import { exportLevel } from "../editor/exportGmd"
     import { RefreshGroups } from "../editor/groupNames"
     import { levelStringFromFile, parseGroupNames, parseLevelString } from "../editor/importLevel"
@@ -49,6 +50,8 @@
         { id: "zones", label: "Lock areas", icon: "GJ_safeBtn_001" },
         { id: "backups", label: "Backups", icon: "GJ_manageBackupBtn_001" },
         { id: "log", label: "Log", icon: "GJ_listsBtn_001" },
+        { id: "reports", label: "Reports", icon: "GJ_reportBtn_001" },
+        { id: "stats", label: "Stats", icon: "GJ_statsBtn_001" },
     ]
     let tab = "" // "" = the menu itself
     // what to do with the chosen players
@@ -59,6 +62,33 @@
         { id: "activity", label: "Activity" },
     ]
     let sub = "mod"
+    // moderators only get what looks after players
+    $: isAdmin = !!$currentUserData?.data?.admin
+    $: isStaff = isAdmin || !!$currentUserData?.data?.moderator
+    $: menu = isAdmin ? MENU : MENU.filter((m) => ["players", "reports", "stats"].includes(m.id))
+    $: subs = isAdmin ? SUBS : SUBS.filter((t) => t.id === "mod" || t.id === "activity")
+    // "Profile" on a block opens that player here
+    $: if ($staffOpen && isStaff) openPlayer($staffOpen)
+    function openPlayer(name: string) {
+        staffOpen.set("")
+        open = true
+        tab = "players"
+        everyone = false
+        chosen = [name]
+    }
+    // events planned for later
+    let eventStart = ""
+    let eventDaily = false
+    let plans = []
+    const planStop = (id: number) => run({ action: "planStop", id }, "Remove this planned event?", "Removed")
+    const planLine = (p) =>
+        [p.placeTimer != null ? `place ${p.placeTimer}s` : "", p.deleteTimer != null ? `delete ${p.deleteTimer}s` : ""].filter(Boolean).join(", ") +
+        `, ${p.daily ? "every day at " + new Date(p.startAt).toLocaleTimeString() : new Date(p.startAt).toLocaleString()}, ${p.minutes} min` +
+        (p.players != null ? `, ${p.players} players` : "")
+    function startEvent() {
+        const startAt = eventStart ? new Date(eventStart).getTime() + serverOffset : 0
+        forPlayers("event", { placeTimer: eventPlace, deleteTimer: eventDelete, minutes: eventMinutes, startAt, daily: eventDaily }, (who) => `${startAt || eventDaily ? "Plan" : "Start"} the event for ${who}?`, startAt || eventDaily ? "Event planned" : "Event started")
+    }
     const BANS = [
         { minutes: "60", label: "1 hour" },
         { minutes: "1440", label: "1 day" },
@@ -78,6 +108,8 @@
         zones: ["Only admins can place, delete or edit inside a locked area.", "Numbers are grid cells. Use what is on screen fills them in."],
         backups: ["The 10 newest backups are kept.", "Restore replaces the whole level and reloads everyone."],
         log: ["The last 100 admin actions."],
+        reports: ["Sent by players from the chat window. Go takes you there, Done closes it."],
+        stats: ["Online: players signed in with the page open in the last 2 minutes."],
     }
 
     // the name colour type is picked with two arrows
@@ -411,7 +443,7 @@
     }}
 />
 
-{#if $currentUserData?.data?.admin}
+{#if isStaff}
     <div class="all">
         <button
             class="corner_btn right admin_button invis_button wiggle_button"
@@ -423,12 +455,12 @@
         </button>
 
         {#if open && !page}
-            <GDDialog title="Admin" nested={false} width={980} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
+            <GDDialog title="Admin" nested={false} width={1100} height={560} showOk={false} showInfo={false} closeButton={true} on:close={() => (open = false)}>
                 <div class="menu_grid">
-                    {#each MENU as m}
-                        <button type="button" class="tile invis_button wiggle_button" on:click={() => (tab = m.id)}>
+                    {#each menu as m}
+                        <button type="button" class="tile invis_button wiggle_button" on:click={() => { everyone = false; tab = m.id }}>
                             <span class="tile_icon"><img draggable="false" src="/frames/GJ_GameSheet03/{m.icon}.png" alt="" /></span>
-                            <GDText font="gold" text={m.label} size={32} />
+                            <GDText font="gold" text={m.label} size={m.label.length > 8 ? 26 : 32} />
                         </button>
                     {/each}
                 </div>
@@ -521,13 +553,13 @@
 
                         {#if tab === "events" || tab === "players"}
                             {#key tab}
-                                <PlayerPicker bind:this={picker} bind:events bind:serverOffset bind:chosen bind:everyone />
+                                <PlayerPicker bind:this={picker} bind:events bind:plans bind:serverOffset bind:chosen bind:everyone />
                             {/key}
                         {/if}
 
                         {#if tab === "players"}
                             <div class="btns subs">
-                                {#each SUBS as t}
+                                {#each subs as t}
                                     <GDGreyButton label={t.label} width={130} height={52} size={22} selected={sub === t.id} on:click={() => (sub = t.id)} />
                                 {/each}
                             </div>
@@ -574,8 +606,15 @@
                                     <GDGreyButton label={l.label} width={100} height={46} size={20} selected={String(eventMinutes) === l.minutes} on:click={() => (eventMinutes = l.minutes)} />
                                 {/each}
                             </div>
+                            <label class="field wide">
+                                <GDText font="gold" text="Start at (empty = now)" size={24} />
+                                <input class="gdbox date" type="datetime-local" bind:value={eventStart} />
+                            </label>
+                            <div class="check">
+                                <GDCheckbox labelFont="white" label="Repeat every day" checked={eventDaily} on:toggle={(e) => (eventDaily = e.detail)} />
+                            </div>
                             <div class="btns">
-                                <GDButton label="Start event" color="green" textSize={26} on:click={() => forPlayers("event", { placeTimer: eventPlace, deleteTimer: eventDelete, minutes: eventMinutes }, (who) => `Start the event for ${who}?`, "Event started")} />
+                                <GDButton label={eventStart || eventDaily ? "Plan event" : "Start event"} color="green" textSize={26} on:click={startEvent} />
                             </div>
                             <div class="field wide">
                                 <GDText font="gold" text="Running events" size={26} />
@@ -583,6 +622,17 @@
                                     <div class="event_row">
                                         <span class="event_text">{eventLine(e)}</span>
                                         <GDButton label="Stop" color="red" textSize={18} on:click={() => stopEvent(e.id)} />
+                                    </div>
+                                {:else}
+                                    <span class="event_text">None</span>
+                                {/each}
+                            </div>
+                            <div class="field wide">
+                                <GDText font="gold" text="Planned events" size={26} />
+                                {#each plans as p (p.id)}
+                                    <div class="event_row">
+                                        <span class="event_text">{planLine(p)}</span>
+                                        <GDButton label="Remove" color="red" textSize={18} on:click={() => planStop(p.id)} />
                                     </div>
                                 {:else}
                                     <span class="event_text">None</span>
@@ -604,9 +654,19 @@
                                 <GDButton label="Ban" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "ban", minutes: banMinutes, text: banReason }, (who) => `Ban ${who}?`, "Banned")} />
                                 <GDButton label="Unban" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "unban" }, (who) => `Unban ${who}?`, "Unbanned")} />
                             </div>
+                            {#if isAdmin}
                             <div class="btns">
                                 <GDButton label="Make admin" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "makeAdmin" }, (who) => `Give admin rights to ${who}?`, "Admin added")} />
                                 <GDButton label="Remove admin" color="red" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "removeAdmin" }, (who) => `Remove admin rights from ${who}?`, "Admin removed")} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Make moderator" color="green" textSize={24} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "makeMod" }, (who) => `Make ${who} a moderator?`, "Moderator added")} />
+                                <GDButton label="Remove moderator" color="red" textSize={22} fixedWidth={220} on:click={() => forPlayers("bulk", { todo: "removeMod" }, (who) => `Remove ${who} as moderator?`, "Moderator removed")} />
+                            </div>
+                            {/if}
+                            <div class="btns">
+                                <GDButton label="Mute chat" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "mute" }, (who) => `Stop ${who} from using the chat?`, "Muted")} />
+                                <GDButton label="Unmute chat" color="green" textSize={22} on:click={() => forPlayers("bulk", { todo: "unmute" }, () => "", "Unmuted")} />
                             </div>
                             <div class="field wide">
                                 <GDText font="gold" text="Warning" size={26} />
@@ -618,7 +678,7 @@
                             <div class="btns">
                                 <GDButton label="Hide in playtest" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "hide" }, (who) => `Hide ${who} from other players in playtest?`, "Hidden")} />
                                 <GDButton label="Show in playtest" color="green" textSize={22} on:click={() => forPlayers("bulk", { todo: "show" }, () => "", "Shown again")} />
-                                <GDButton label="Reset look" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "reset" }, (who) => `Remove the name colour and badge of ${who}?`, "Look reset")} />
+                                {#if isAdmin}<GDButton label="Reset look" color="red" textSize={22} on:click={() => forPlayers("bulk", { todo: "reset" }, (who) => `Remove the name colour and badge of ${who}?`, "Look reset")} />{/if}
                             </div>
                         {/if}
 
@@ -715,7 +775,7 @@
                         {#if tab === "players" && sub === "activity"}
                             <LevelTools tool="activity" player={single} on:jump={() => (open = false)} />
                         {/if}
-                        {#if tab === "zones" || tab === "backups" || tab === "log"}
+                        {#if tab === "zones" || tab === "backups" || tab === "log" || tab === "reports" || tab === "stats"}
                             {#key tab}
                                 <LevelTools tool={tab} on:jump={() => (open = false)} />
                             {/key}
@@ -806,7 +866,7 @@
         position: absolute;
         inset: 110px 40px 36px;
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(6, 1fr);
         grid-template-rows: repeat(2, 1fr);
         gap: 22px;
     }
@@ -822,7 +882,7 @@
         cursor: pointer;
     }
     .tile_icon { height: 100px; display: flex; align-items: center; }
-    .tile_icon img { width: 96px; height: 96px; object-fit: contain; }
+    .tile_icon img { width: 88px; height: 88px; object-fit: contain; }
     .admin_panel {
         --g: min(1dvh, 0.563vw);
         position: relative;

@@ -21,6 +21,9 @@ export const UPDATE_LOG: UpdateEntry[] = [
 			"Some areas of the level can be locked: they show in red and can't be built in.",
 			"Warnings and ban reasons now show up in a pop-up, and bans can end by themselves.",
 			"Fixed an invisible layer that could block the screen after confirming a pop-up.",
+			"New chat button: chat with everyone, see the top builders and report a problem.",
+			"Selecting a block now shows when it was placed and how much its builder has placed.",
+			"A countdown shows when an event is running or about to start.",
 		],
 	},
 	{

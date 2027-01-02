@@ -1,6 +1,6 @@
 // Shared state fetched from /api/state (replaces Firebase's onValue listeners)
 import { writable } from "svelte/store"
-import { api, logOnce, syncClock } from "./init"
+import { api, logOnce, serverToLocal, syncClock } from "./init"
 import { applyMe, authEpoch } from "./auth"
 import defaultColors from "../defaultColors.json"
 import { toast } from "../ui/notify"
@@ -19,6 +19,11 @@ export type GlobalMessage = { id: string; text: string }
 export type Zone = { id: number; name: string; x1: number; y1: number; x2: number; y2: number }
 export const zones = writable<Zone[]>([])
 export const editorView: { go?: (x: number, y: number) => void; cells?: () => { x1: number; y1: number; x2: number; y2: number } } = {}
+
+// the running or coming event for everybody (times on this computer's clock)
+export const liveEvent = writable<{ startsAt: number; endsAt: number; placeTimer: number | null; deleteTimer: number | null } | null>(null)
+// a name set here opens that player in the admin menu
+export const staffOpen = writable("")
 
 // a warning from an admin, and why you are banned: each shown once
 let shownWarning = 0
@@ -125,6 +130,7 @@ export async function refreshState() {
         totals.set({ placed: s.totalPlaced, deleted: s.totalDeleted })
         colorChanges.set(s.colors)
         zones.set(s.zones ?? [])
+        liveEvent.set(s.event ? { ...s.event, startsAt: s.event.startsAt ? serverToLocal(s.event.startsAt) : 0, endsAt: serverToLocal(s.event.endsAt) } : null)
         if (epoch === authEpoch) tellPlayer(s.me)
         if (epoch === authEpoch) applyMe(s.me) // not if a login / logout happened while this request was in flight
         stateFailures = 0

@@ -46,6 +46,7 @@
         userCount,
     } from "../backend/database"
     import { canEdit, currentUserData } from "../backend/auth"
+    import { staffOpen } from "../backend/state"
     import {
         MAX_ZOOM,
         MIN_ZOOM,
@@ -2601,6 +2602,15 @@
                 {ZLayerName($selectedObject.obj.zLayer)}
                 {$selectedObject.obj.zOrder}
             </div>
+            {#await api(`placed?key=${encodeURIComponent($selectedObject.dbname)}`) then info}
+                {#if info.username}
+                    <div class="info_line"><b> Placed: </b> {new Date(info.at).toLocaleString()}</div>
+                    <div class="info_line"><b> Their blocks: </b> {info.blocks}{info.joined ? `, joined ${new Date(info.joined).toLocaleDateString()}` : ""}</div>
+                    {#if $currentUserData?.data?.admin || $currentUserData?.data?.moderator}
+                        <div class="info_line"><button type="button" class="profile_link" on:click={() => staffOpen.set(info.username)}>Open profile</button></div>
+                    {/if}
+                {/if}
+            {/await}
             {#await getPlacedUsername($selectedObject.dbname) then username}
                 {#await getUsernameStyle(username) then nameStyle}
                     <div class="info_line">
@@ -5765,4 +5775,5 @@
 		pointer-events: none;
 		z-index: 1;
 	}
+	.profile_link { border: 0; border-radius: 8px; padding: 3px 10px; background: #49851b; color: #fff; font: inherit; cursor: pointer; pointer-events: auto; }
 </style>

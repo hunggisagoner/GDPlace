@@ -186,7 +186,7 @@
             <div
                 class="username_display pos_move"
                 use:TrackNameWidth
-                class:with_admin={!!$currentUserData?.data?.admin}
+                class:with_admin={!!($currentUserData?.data?.admin || $currentUserData?.data?.moderator)}
                 style="{nameCss(OwnStyle)}-webkit-text-stroke: {complement(
                     styleColors(OwnStyle)
                 )};"

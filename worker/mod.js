@@ -18,6 +18,7 @@ export function ensureMod(env) {
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS backup_objects (backup_id INTEGER NOT NULL, id INTEGER NOT NULL, chunk TEXT NOT NULL, data TEXT NOT NULL, account_id INTEGER NOT NULL, username TEXT NOT NULL, placed_at INTEGER NOT NULL)"),
 		env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_backup_objects ON backup_objects(backup_id)"),
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, by TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL)"),
+		env.DB.prepare("CREATE TABLE IF NOT EXISTS mod_roles (account_id INTEGER PRIMARY KEY)"),
 		env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_history_account ON obj_history(account_id, at)"),
 	]).catch((e) => {
 		ready.delete(env.DB)
@@ -64,7 +65,7 @@ export const closeWarning = (env, accountId, id) =>
 	env.DB.prepare("UPDATE warnings SET seen = 1 WHERE id = ? AND account_id = ?").bind(Math.floor(+id) || 0, accountId).run()
 
 // ---------- admin log ----------
-const QUIET = new Set(["players", "activity", "audit", "backups", "exportLevel", "importGroupNames"])
+const QUIET = new Set(["players", "activity", "audit", "backups", "reports", "stats", "exportLevel", "importGroupNames"])
 export async function logAction(env, by, b) {
 	if (QUIET.has(b.action)) return
 	await ensureMod(env)

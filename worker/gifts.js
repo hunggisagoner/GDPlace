@@ -11,11 +11,24 @@ export function ensureGifts(env) {
 	if (!ready.has(env.DB)) ready.set(env.DB, env.DB.batch([
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS bonus_turns (account_id INTEGER PRIMARY KEY, turns INTEGER NOT NULL)"),
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS timer_events (id INTEGER PRIMARY KEY AUTOINCREMENT, place_timer INTEGER, delete_timer INTEGER, until INTEGER NOT NULL, created_before INTEGER, ids TEXT)"),
+		env.DB.prepare("CREATE TABLE IF NOT EXISTS event_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, place_timer INTEGER, delete_timer INTEGER, start_at INTEGER NOT NULL, minutes INTEGER NOT NULL, daily INTEGER NOT NULL DEFAULT 0, created_before INTEGER, ids TEXT)"),
 	]).catch((e) => {
 		ready.delete(env.DB)
 		throw e
 	}))
 	return ready.get(env.DB)
+}
+
+const DAY = 86400000
+// the next (or running) time span of a planned event, null when it is over
+export function planWindow(p, now) {
+	const length = p.minutes * 60000
+	let start = p.start_at
+	if (p.daily && now >= start) {
+		start += Math.floor((now - start) / DAY) * DAY
+		if (start + length <= now) start += DAY
+	}
+	return start + length > now ? { start, end: start + length } : null
 }
 
 const cache = new WeakMap()
@@ -24,16 +37,34 @@ async function activeEvents(env, now) {
 	let hit = cache.get(env.DB)
 	if (!hit || now - hit.at > 3000) {
 		const { results } = await env.DB.prepare("SELECT * FROM timer_events WHERE until > ?").bind(now).all()
-		hit = { at: now, events: (results || []).map((e) => ({ ...e, ids: e.ids ? new Set(JSON.parse(e.ids)) : null })) }
+		const plans = await env.DB.prepare("SELECT * FROM event_plans").all()
+		const parse = (e) => ({ ...e, ids: e.ids ? new Set(JSON.parse(e.ids)) : null })
+		hit = { at: now, events: (results || []).map(parse), plans: (plans.results || []).map(parse) }
 		cache.set(env.DB, hit)
 	}
-	return hit.events.filter((e) => e.until > now)
+	const planned = []
+	for (const p of hit.plans) {
+		const w = planWindow(p, now)
+		if (w) planned.push({ ...p, from: w.start, until: w.end })
+	}
+	return [...hit.events, ...planned].filter((e) => e.until > now)
+}
+
+// the soonest event for everybody (running or within a day), for the countdown players see
+export async function publicEvent(env) {
+	await ensureGifts(env)
+	const now = Date.now()
+	const open = (await activeEvents(env, now)).filter((e) => !e.ids && !e.created_before && (e.from ?? 0) < now + DAY)
+	open.sort((a, b) => (a.from ?? 0) - (b.from ?? 0) || a.until - b.until)
+	const e = open[0]
+	return e ? { startsAt: e.from ?? 0, endsAt: e.until, placeTimer: e.place_timer, deleteTimer: e.delete_timer } : null
 }
 
 // An event only ever shortens a wait: a player whose own timer is already shorter keeps it.
 export async function applyEvents(env, user, settings) {
 	const now = Date.now()
 	for (const e of await activeEvents(env, now)) {
+		if (e.from > now) continue // planned, not started yet
 		if (e.ids && !e.ids.has(user.account_id)) continue
 		if (e.created_before && !(user.created_at < e.created_before)) continue
 		if (e.place_timer != null) user.place_timer = Math.min(user.place_timer ?? settings.placeTimer, e.place_timer)
@@ -84,7 +115,7 @@ const seconds = (x, min) => {
 	return Number.isFinite(v) && v >= min ? Math.min(v, 604800) : null
 }
 
-export const GIFT_ACTIONS = new Set(["players", "grant", "revoke", "groupTimer", "event", "eventStop"])
+export const GIFT_ACTIONS = new Set(["players", "grant", "revoke", "groupTimer", "event", "eventStop", "planStop"])
 
 export async function giftAction(env, b) {
 	await ensureGifts(env)
@@ -101,7 +132,9 @@ export async function giftAction(env, b) {
 		).bind(q, q, offset).all()
 		const total = await env.DB.prepare("SELECT COUNT(*) n FROM users").first()
 		const events = await env.DB.prepare("SELECT id, place_timer placeTimer, delete_timer deleteTimer, until, created_before createdBefore, ids FROM timer_events WHERE until > ? ORDER BY until").bind(now).all()
+		const plans = await env.DB.prepare("SELECT id, place_timer placeTimer, delete_timer deleteTimer, start_at startAt, minutes, daily, ids FROM event_plans ORDER BY start_at").all()
 		return json({
+			plans: (plans.results || []).filter((p) => planWindow({ ...p, start_at: p.startAt }, now)).map(({ ids, ...p }) => ({ ...p, players: ids ? JSON.parse(ids).length : null })),
 			players: (results || []).slice(0, 30),
 			more: (results || []).length > 30,
 			total: total.n,
@@ -111,6 +144,11 @@ export async function giftAction(env, b) {
 	}
 	if (b.action === "eventStop") {
 		await env.DB.prepare("DELETE FROM timer_events WHERE id = ?").bind(Math.floor(+b.id) || 0).run()
+		forget(env)
+		return json({ ok: true })
+	}
+	if (b.action === "planStop") {
+		await env.DB.prepare("DELETE FROM event_plans WHERE id = ?").bind(Math.floor(+b.id) || 0).run()
 		forget(env)
 		return json({ ok: true })
 	}
@@ -147,6 +185,15 @@ export async function giftAction(env, b) {
 		const { results } = await env.DB.prepare(ids).bind(...who.binds).all()
 		if (!results?.length) return err(404, "No player matches")
 		list = JSON.stringify(results.map((r) => r.account_id))
+	}
+	const startAt = Math.floor(+b.startAt || 0)
+	const daily = b.daily === true
+	if (daily && minutes > 1440) return err(400, "A daily event lasts at most a day")
+	if (startAt > now + 60000 || daily) {
+		await env.DB.prepare("INSERT INTO event_plans(place_timer,delete_timer,start_at,minutes,daily,created_before,ids) VALUES(?,?,?,?,?,?,?)")
+			.bind(place, del, startAt || now, minutes, daily ? 1 : 0, who.before, list).run()
+		forget(env)
+		return json({ ok: true, planned: true })
 	}
 	await env.DB.prepare("DELETE FROM timer_events WHERE until <= ?").bind(now).run()
 	await env.DB.prepare("INSERT INTO timer_events(place_timer,delete_timer,until,created_before,ids) VALUES(?,?,?,?,?)")

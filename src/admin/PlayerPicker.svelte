@@ -11,6 +11,7 @@
 
 	export let events: Event_[] = []
 	export let serverOffset = 0
+	export let plans: any[] = []
 
 	export let everyone = false
 	export let chosen: string[] = []
@@ -33,6 +34,7 @@
 			more = r.more
 			total = r.total
 			events = r.events
+			plans = r.plans ?? []
 			serverOffset = r.serverTime - Date.now()
 			failed = ""
 		} catch (err) {

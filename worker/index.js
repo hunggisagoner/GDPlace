@@ -1,8 +1,9 @@
 import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
-import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick } from "./gifts.js"
+import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick, publicEvent } from "./gifts.js"
 import { ensureMod, getZones, inLockedZone, playerNotes, closeWarning, logAction, modAction, MOD_ACTIONS } from "./mod.js"
+import { ensureCommunity, markSeen, chatList, chatSend, leaderboard, report, placedInfo, communityAction, COMMUNITY_ACTIONS } from "./community.js"
 import OBJECTS from "../src/objects.json";
 import DEFAULT_COLORS from "../src/defaultColors.json";
 
@@ -268,7 +269,8 @@ async function authToken(env, token) {
             COALESCE(p.last_placed,0) last_placed, COALESCE(p.last_deleted,0) last_deleted,
             COALESCE(p.banned,0) banned, COALESCE(p.is_admin,0) is_admin,
             p.place_timer, p.delete_timer, p.display_color, u.created_at, COALESCE(t.turns,0) bonus,
-            m.ban_until, m.ban_reason, COALESCE(m.hidden,0) hidden
+            m.ban_until, m.ban_reason, COALESCE(m.hidden,0) hidden,
+            EXISTS(SELECT 1 FROM mod_roles r WHERE r.account_id = u.account_id) moderator
        FROM sessions s
        JOIN users u ON u.account_id = s.account_id
        LEFT JOIN profiles p ON p.account_id = u.account_id
@@ -282,6 +284,7 @@ async function authToken(env, token) {
   // "owner" = listed in ADMIN_USERS (wrangler.jsonc). Owners are always admins and can't be demoted/banned from the panel.
   row.owner = isOwner(env, row.account_id, row.username);
   row.admin = !!row.is_admin || row.owner;
+  row.moderator = !row.admin && !!row.moderator;
   // a timed ban that is over lifts itself
   if (row.banned && row.ban_until && row.ban_until <= Date.now()) {
     await env.DB.prepare("UPDATE profiles SET banned = 0 WHERE account_id = ?").bind(row.account_id).run();
@@ -302,6 +305,7 @@ const publicUser = (u) => ({
   bonusTurns: u.bonus || 0,
   admin: !!u.admin,
   banned: !!u.banned,
+  moderator: !!u.moderator,
   displayColor: u.display_color || null,
 });
 
@@ -413,6 +417,7 @@ async function state(req, env) {
   ]);
   let ownBadge = 0;
   if (user) {
+    await markSeen(env, user.account_id).catch(() => {});
     await ensureBadges(env).catch(() => {});
     const badgeRow = await env.DB.prepare("SELECT badge FROM badges WHERE account_id = ?").bind(user.account_id).first().catch(() => null);
     ownBadge = badgeRow ? badgeRow.badge : 0;
@@ -437,6 +442,7 @@ async function state(req, env) {
     reloadId: st.reloadId,
     colors: { BG_CHANGES: st.BG_CHANGES, GROUND_CHANGES: st.GROUND_CHANGES },
     zones: await getZones(env),
+    event: await publicEvent(env),
     me: user ? { ...publicUser(user), badge: ownBadge, ...(await playerNotes(env, user)) } : null,
   });
 }
@@ -474,8 +480,7 @@ async function changes(url, env) {
 async function placedBy(url, env) {
   const key = parseInt(url.searchParams.get("key"));
   if (!Number.isInteger(key)) return json({ username: null });
-  const r = await env.DB.prepare("SELECT username FROM objects WHERE id = ?").bind(key).first();
-  return json({ username: r ? r.username : null });
+  return placedInfo(env, key);
 }
 
 // The badges table is created on first use, so an existing database works without re-running schema.sql.
@@ -1323,7 +1328,9 @@ async function bulk(env, u, b) {
   const who = pick(b.target);
   if (who.error) return err(400, who.error);
   const todo = String(b.todo);
-  if (!["ban", "unban", "makeAdmin", "removeAdmin", "badge", "color", "warn", "hide", "show", "reset"].includes(todo)) return err(400, "Unknown action");
+  if (!["ban", "unban", "makeAdmin", "removeAdmin", "badge", "color", "warn", "hide", "show", "reset", "mute", "unmute", "makeMod", "removeMod"].includes(todo)) return err(400, "Unknown action");
+  if (todo.endsWith("Mod") && !u.admin) return err(403, "Admins only");
+  if (todo === "makeMod" && b.target.everyone) return err(400, "Choose the moderators one by one");
   if (todo.endsWith("Admin") && !u.owner) return err(403, "Only owners can add or remove admins");
   if (todo === "makeAdmin" && b.target.everyone) return err(400, "Choose the new admins one by one");
   const color = String(b.color || "").trim().toLowerCase();
@@ -1337,6 +1344,7 @@ async function bulk(env, u, b) {
     await ensureBadges(env);
   }
   await ensureMod(env);
+  await ensureCommunity(env);
   const message = String(b.text ?? "").trim().slice(0, 300);
   if (todo === "warn" && !message) return err(400, "Write the warning first");
   const minutes = Math.floor(+b.minutes || 0); // 0 = until unbanned
@@ -1350,7 +1358,7 @@ async function bulk(env, u, b) {
       const owner = isOwner(env, t.account_id, t.username);
       const self = t.account_id === u.account_id;
       const admin = owner || !!t.is_admin;
-      if (todo === "ban" || todo === "hide" || todo === "reset" || todo === "warn") return !self && !owner && (!admin || u.owner);
+      if (todo === "ban" || todo === "hide" || todo === "reset" || todo === "warn" || todo === "mute") return !self && !owner && (!admin || u.owner);
       if (todo === "unban" || todo === "show") return !admin || u.owner;
       if (todo === "removeAdmin") return !self && !owner;
       if (todo === "makeAdmin") return !owner;
@@ -1381,6 +1389,10 @@ async function bulk(env, u, b) {
     add(run(`UPDATE profiles SET display_color = NULL ${where}`));
     add(run(`DELETE FROM badges ${where}`));
   }
+  if (todo === "mute") add(run(`INSERT OR IGNORE INTO chat_mutes(account_id) ${users} FROM users ${where}`));
+  if (todo === "unmute") add(run(`DELETE FROM chat_mutes ${where}`));
+  if (todo === "makeMod") add(run(`INSERT OR IGNORE INTO mod_roles(account_id) ${users} FROM users ${where}`));
+  if (todo === "removeMod") add(run(`DELETE FROM mod_roles ${where}`));
   if (todo === "warn") add(run(`INSERT INTO warnings(account_id,text,at) ${users}, ?, ? FROM users ${where}`), message, now);
   const batch = [];
   for (let i = 0; i < ids.length; i += 90) {
@@ -1418,9 +1430,11 @@ async function findAccount(env, username) {
 async function admin(req, env) {
   const u = await auth(req, env);
   if (!u) return unauth(req);
-  if (!u.admin) return err(403, "Admins only");
+  if (!u.admin && !u.moderator) return err(403, "Admins only");
   if (u.banned) return err(403, "You are banned");
   const b = await req.json().catch(() => ({}));
+  // moderators look after players; everything else is for admins
+  if (!u.admin && !(MODERATOR_ACTIONS.has(b.action) || (b.action === "bulk" && MODERATOR_TODOS.has(b.todo)))) return err(403, "Admins only");
 
   const res = await adminAction(env, u, b);
   // everything that changed something is written to the admin log
@@ -1429,6 +1443,7 @@ async function admin(req, env) {
 }
 
 async function adminAction(env, u, b) {
+  if (COMMUNITY_ACTIONS.has(b.action)) return communityAction(env, b);
   if (GIFT_ACTIONS.has(b.action)) return giftAction(env, b);
   if (MOD_ACTIONS.has(b.action)) return modAction(env, u, b);
   if (b.action === "bulk") return bulk(env, u, b);
@@ -1577,6 +1592,9 @@ async function adminAction(env, u, b) {
   }
 }
 
+const MODERATOR_ACTIONS = new Set(["players", "activity", "reports", "reportDone", "chatDelete", "stats"]);
+const MODERATOR_TODOS = new Set(["ban", "unban", "warn", "hide", "show", "mute", "unmute"]);
+
 // ---------- router ----------
 export default {
   async fetch(req, env, ctx) {
@@ -1617,6 +1635,21 @@ async function handle(req, env, ctx) {
       if (p === "/api/delete" && post) return await remove(req, env, ctx);
       if (p === "/api/delete-batch" && post) return await removeBatch(req, env, ctx);
       if (p === "/api/update-batch" && post) return await updateBatch(req, env, ctx);
+      if (p === "/api/chat" && !post) {
+        await ensureBadges(env);
+        return await chatList(env);
+      }
+      if (p === "/api/chat" && post) {
+        const u = await auth(req, env);
+        if (!u) return unauth(req);
+        return await chatSend(env, u, (await req.json().catch(() => ({}))).text, (t) => anyProfane(env, [t]));
+      }
+      if (p === "/api/leaderboard") return await leaderboard(env, url.searchParams.get("span"));
+      if (p === "/api/report" && post) {
+        const u = await auth(req, env);
+        if (!u) return unauth(req);
+        return await report(env, u, await req.json().catch(() => ({})));
+      }
       if (p === "/api/warning-seen" && post) {
         const u = await auth(req, env);
         if (!u) return unauth(req);
