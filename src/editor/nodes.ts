@@ -807,6 +807,18 @@ export class EditorNode extends PIXI.Container {
             for (const z of list) locked.lineStyle(3, 0xff3b3b, 0.9).beginFill(0xff3b3b, 0.12).drawRect(z.x1 * 30, z.y1 * 30, (z.x2 - z.x1) * 30, (z.y2 - z.y1) * 30).endFill()
         })
         editorView.go = (x, y) => (this.cameraPos = vec(x, y))
+        editorView.cellAt = (px, py) => {
+            const w = this.toWorld(vec(px, py), vec(app.screen.width, app.screen.height))
+            return { x: Math.floor(w.x / 30), y: Math.floor(w.y / 30) }
+        }
+        editorView.pan = (dx, dy) => (this.cameraPos = vec(this.cameraPos.x - dx / this.zoom(), this.cameraPos.y + dy / this.zoom()))
+        const marked = new PIXI.Graphics()
+        marked.name = "marked-areas"
+        this.addChild(marked)
+        editorView.mark = (rects) => {
+            marked.clear()
+            for (const [x1, y1, x2, y2] of rects) marked.beginFill(0xffe000, 0.35).drawRect(x1 * 30, y1 * 30, (x2 - x1) * 30, (y2 - y1) * 30).endFill()
+        }
         editorView.cells = () => {
             const w = window.innerWidth / this.zoom() / 2
             const h = window.innerHeight / this.zoom() / 2

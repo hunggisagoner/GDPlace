@@ -520,7 +520,7 @@
         display: flex !important;
         align-items: center;
         justify-content: flex-end;
-        right: calc(182 * var(--u));
+        right: calc(269 * var(--u));
         max-width: calc(100vw - var(--corner-gap) * 2);
         padding: 2px 4px;
         display: block;

@@ -9,6 +9,8 @@
     import LoadingScreen from "./ui/LoadingScreen.svelte"
     import NotificationHost from "./ui/NotificationHost.svelte"
     import Community from "./ui/Community.svelte"
+    import AreaPicker from "./ui/AreaPicker.svelte"
+    import BlockInfo from "./ui/BlockInfo.svelte"
     import FloatingText from "./ui/FloatingText.svelte"
     import { currentUserData } from "./backend/auth"
 </script>
@@ -22,6 +24,8 @@
 <Playtest />
 <Admin />
 <Community />
+<BlockInfo />
+<AreaPicker />
 <FloatingText />
 <LoadingScreen />
 <RotateNotice />

@@ -17,14 +17,27 @@ export const placeTimerMaxCommon = writable<number>(0)
 export const deleteTimerMaxCommon = writable<number>(0)
 export type GlobalMessage = { id: string; text: string }
 // locked areas in grid cells (everybody sees them); editorView lets a window look around the level
-export type Zone = { id: number; name: string; x1: number; y1: number; x2: number; y2: number }
+export type Zone = { id: number; name: string; x1: number; y1: number; x2: number; y2: number; grp?: number | null }
 export const zones = writable<Zone[]>([])
-export const editorView: { go?: (x: number, y: number) => void; cells?: () => { x1: number; y1: number; x2: number; y2: number } } = {}
+export const editorView: {
+	go?: (x: number, y: number) => void
+	cells?: () => { x1: number; y1: number; x2: number; y2: number }
+	cellAt?: (pageX: number, pageY: number) => { x: number; y: number }
+	pan?: (dx: number, dy: number) => void // drag of that many screen pixels
+	mark?: (rects: [number, number, number, number][]) => void // highlighted areas
+} = {}
 
 // the running or coming event for everybody (times on this computer's clock)
 export const liveEvent = writable<{ startsAt: number; endsAt: number; placeTimer: number | null; deleteTimer: number | null } | null>(null)
 // a name set here opens that player in the admin menu
 export const staffOpen = writable("")
+
+// painting grid cells on the level: done() gets the rectangles, or null when cancelled
+export const areaPicker = writable<{ title: string; done: (rects: [number, number, number, number][] | null) => void } | null>(null)
+// "Report" pressed on a player somewhere: the report window opens with them filled in
+export const reportFor = writable<{ username: string; x?: number; y?: number } | null>(null)
+// the "Placed by" window of one placed block
+export const blockInfo = writable<{ key: string; x: number; y: number } | null>(null)
 
 // a warning from an admin, and why you are banned: each shown once
 let shownWarning = 0

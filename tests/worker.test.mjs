@@ -384,6 +384,26 @@ console.log("--- chat, leaderboard, reports, planned events, moderators ---");
   await admin({ action: "planStop", id: plans[0].id });
   t("and can be removed", plans.length === 1 && (await me(ann)).placeTimer === null);
 
+  await admin({ action: "zoneAdd", name: "Art", rects: [[500, 0, 502, 1], [500, 1, 501, 3]] });
+  let zs = (await ann.call("/api/state")).json.zones.filter((z) => z.name === "Art");
+  t("a painted area is one group of rectangles", zs.length === 2 && zs.every((z) => (z.grp ?? z.id) === zs[0].id), JSON.stringify(zs));
+  await admin({ action: "zoneRemove", id: zs[0].id });
+  t("and is unlocked as a whole", !(await ann.call("/api/state")).json.zones.some((z) => z.name === "Art"));
+  t("bad rectangles are refused", (await admin({ action: "zoneAdd", rects: [[5, 5, 1, 1]] })).status === 400);
+
+  await ann.call("/api/report", { text: "bad art", target: "bob", rects: [[1, 2, 3, 4]] });
+  const rep = (await admin({ action: "reports" })).json.reports[0];
+  t("a report names the player and the area", rep.target === "Bob" && rep.rects[0].join() === "1,2,3,4" && rep.x === 30, JSON.stringify(rep));
+  t("nobody reports themselves", (await ann.call("/api/report", { text: "x", target: "Alice" })).status === 400);
+
+  env.db.exec("INSERT INTO objects(chunk,data,account_id,username,placed_at) VALUES('0,0','',2,'Alice'," + Date.now() + ")");
+  const made = { key: env.db.prepare("SELECT MAX(id) id FROM objects").get().id };
+  let who = (await ann.call(`/api/placed?key=${made.key}`)).json;
+  t("a new block has its builder and no editor", who.username === "Alice" && who.editedBy === null, JSON.stringify(who));
+  env.db.prepare("INSERT INTO obj_history(kind,key,chunk,data,account_id,username,at) VALUES('recolor',?,'0,0','',3,'Bob',?)").run(String(made.key), Date.now() + 1);
+  who = (await ann.call(`/api/placed?key=${made.key}`)).json;
+  t("then the last editor too", who.username === "Alice" && who.editedBy === "Bob", JSON.stringify(who));
+
   t("a planned message needs a future time", (await admin({ action: "noticePlan", text: "hi", at: Date.now() - 1000 })).status === 400);
   await admin({ action: "noticePlan", text: "later", at: Date.now() + 3600000, daily: true });
   t("it waits for its time", (await ann.call("/api/state")).json.message?.text !== "later");

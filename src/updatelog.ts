@@ -15,6 +15,8 @@ export const UPDATE_LOG: UpdateEntry[] = [
 		title: "Chat button and notices",
 		changes: [
 			"The chat button moved to the top row.",
+			"Report a player from a block, the chat or the top list, and paint the area with the problem.",
+			"Tap Placed by on a block to see who built it and who edited it last.",
 			"The event countdown is hidden while playtesting.",
 			"When building is paused, a notice at the top says why.",
 		],

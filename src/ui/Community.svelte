@@ -3,7 +3,7 @@
 	import { onDestroy } from "svelte"
 	import { api } from "../backend/init"
 	import { currentUserData } from "../backend/auth"
-	import { editorView, liveEvent, editorState } from "../backend/state"
+	import { editorView, liveEvent, editorState, areaPicker, reportFor } from "../backend/state"
 	import { getUsernameBadge } from "../backend/database"
 	import { nameCss, parseNameStyle } from "../utils/nameStyle"
 	import { toast } from "./notify"
@@ -80,14 +80,42 @@
 		}
 	}
 
-	// ---- report: the middle of the screen is the place ----
+	// ---- report: a player, an area painted on the level, or both ----
 	let what = ""
+	let target = ""
+	let spot: { x: number; y: number } | null = null // the reported block
+	let rects: [number, number, number, number][] = []
+	$: if ($reportFor) openReport($reportFor)
+	function openReport(r: { username: string; x?: number; y?: number }) {
+		target = r.username
+		spot = r.x != null ? { x: r.x, y: r.y } : null
+		rects = []
+		tab = "report"
+		open = true
+		reportFor.set(null)
+	}
+	function pickArea() {
+		open = false
+		areaPicker.set({
+			title: "Paint the area",
+			done: (picked) => {
+				if (picked) rects = picked
+				open = true
+			},
+		})
+	}
+	const clearReport = () => {
+		target = ""
+		spot = null
+		rects = []
+	}
 	async function sendReport() {
-		const v = editorView.cells?.()
-		if (!v) return
+		if (!target && !rects.length) return toast.push("Paint an area first", toastErrorTheme)
 		try {
-			await api("report", { text: what, x: ((v.x1 + v.x2) / 2) * 30, y: ((v.y1 + v.y2) / 2) * 30 })
+			const at = rects.length ? { x: rects[0][0] * 30, y: rects[0][1] * 30 } : spot
+			await api("report", { text: what, target, rects, ...at })
 			what = ""
+			clearReport()
 			toast.push("Report sent", toastSuccessTheme)
 		} catch (err) {
 			failed(err)
@@ -143,7 +171,8 @@
 					<div class="list" bind:this={list}>
 						{#each messages as m (m.id)}
 							<div class="msg">
-								<span class="who" style={nameCss(parseNameStyle(m.color))}>{#if m.badge}<UserBadge badge={m.badge} />{/if}{m.username}</span>
+								<!-- svelte-ignore a11y-click-events-have-key-events -->
+								<span class="who" style={nameCss(parseNameStyle(m.color))} title="Report" on:click={() => signedIn && m.username !== $currentUserData.data.username && openReport({ username: m.username })}>{#if m.badge}<UserBadge badge={m.badge} />{/if}{m.username}</span>
 								<span class="said">{m.text}</span>
 								{#if staff}<button type="button" class="del" aria-label="Remove message" on:click={() => remove(m.id)}>✕</button>{/if}
 							</div>
@@ -169,7 +198,8 @@
 						{#each top as p, i}
 							<div class="rank">
 								<GDText font="gold" text={`${i + 1}.`} size={22} />
-								<span class="name">{#await getUsernameBadge(p.username) then badge}{#if badge}<UserBadge {badge} />{/if}{/await}<GDText font="white" text={p.username} size={22} /></span>
+								<!-- svelte-ignore a11y-click-events-have-key-events -->
+								<span class="name" title="Report" on:click={() => signedIn && p.username !== $currentUserData.data.username && openReport({ username: p.username })}>{#await getUsernameBadge(p.username) then badge}{#if badge}<UserBadge {badge} />{/if}{/await}<GDText font="white" text={p.username} size={22} /></span>
 								<GDText font="gold" text={String(p.n)} size={22} />
 							</div>
 						{:else}
@@ -177,7 +207,15 @@
 						{/each}
 					</div>
 				{:else if signedIn}
-					<span class="said">Move so the problem is in the middle of your screen, then tell the staff what happened.</span>
+					{#if target}
+						<div class="line">
+							<GDText font="gold" text={`Reporting ${target}`} size={22} />
+							<GDButton label="Remove" color="red" textSize={16} on:click={clearReport} />
+						</div>
+					{:else}
+						<span class="said">Paint the area with the problem. To report a player, tap their name in the chat.</span>
+					{/if}
+					<GDButton label={rects.length ? "Area picked, change it" : "Pick area"} color="green" textSize={22} on:click={pickArea} />
 					<input class="gdbox" type="text" maxlength="300" placeholder="What happened?" bind:value={what} />
 					<GDButton label="Send report" color="green" textSize={24} on:click={sendReport} />
 				{:else}
@@ -199,6 +237,7 @@
 	.community :global(.grey.selected) { border-image-source: url(/ui/GreenButton.png); border-image-slice: 20 fill; }
 	.line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 	.list { box-sizing: border-box; width: 100%; height: min(360px, 45vh); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.35); }
+	.who[title], .name[title] { cursor: pointer; }
 	.msg { display: flex; align-items: baseline; gap: 8px; font: 19px chatFont, sans-serif; }
 	.who { flex: none; font-family: Pusab, sans-serif; display: inline-flex; align-items: center; gap: 3px; color: #ffd84d; }
 	.said { color: #fff; font: 19px chatFont, sans-serif; text-align: center; overflow-wrap: anywhere; }

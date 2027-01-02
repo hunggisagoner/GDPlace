@@ -1,4 +1,6 @@
 // What players share (chat, leaderboard, reports, block info) and the server numbers for staff.
+import { cleanRects } from "./mod.js"
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } })
 const err = (status, error) => json({ error }, status)
 
@@ -14,7 +16,12 @@ export function ensureCommunity(env) {
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER NOT NULL, text TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)"),
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS seen (account_id INTEGER PRIMARY KEY, at INTEGER NOT NULL)"),
 		env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_history_at ON obj_history(at)"),
-	]).catch((e) => {
+		env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_history_key ON obj_history(key, id)"),
+	])
+		// added later: fail harmlessly when the columns are already there
+		.then(() => env.DB.prepare("ALTER TABLE reports ADD COLUMN target TEXT").run().catch(() => {}))
+		.then(() => env.DB.prepare("ALTER TABLE reports ADD COLUMN rects TEXT").run().catch(() => {}))
+		.catch((e) => {
 		ready.delete(env.DB)
 		throw e
 	}))
@@ -83,21 +90,35 @@ export async function leaderboard(env, span) {
 export async function report(env, user, body) {
 	await ensureCommunity(env)
 	const text = String(body?.text ?? "").trim().slice(0, 300)
-	const x = Math.round(+body?.x), y = Math.round(+body?.y)
 	if (!text) return err(400, "Say what happened")
-	if (!Number.isFinite(x) || !Number.isFinite(y)) return err(400, "No position")
+	const rects = body?.rects?.length ? cleanRects(body.rects) : null
+	if (body?.rects?.length && !rects) return err(400, "Paint a smaller area")
+	let target = null
+	if (body?.target) {
+		const found = await env.DB.prepare("SELECT account_id, username FROM users WHERE lower(username) = lower(?)").bind(String(body.target).trim()).first()
+		if (!found) return err(404, "Player not found")
+		if (found.account_id === user.account_id) return err(400, "You can't report yourself")
+		target = found.username
+	}
+	// a player reported from the chat has no place on the level
+	const x = Math.round(rects ? rects[0][0] * 30 : +body?.x || 0), y = Math.round(rects ? rects[0][1] * 30 : +body?.y || 0)
+	if (!target && !rects && (body?.x == null || body?.y == null)) return err(400, "No position")
 	const open = await env.DB.prepare("SELECT COUNT(*) n FROM reports WHERE account_id = ? AND done = 0").bind(user.account_id).first()
 	if (open.n >= 5) return err(429, "Your earlier reports are still waiting")
-	await env.DB.prepare("INSERT INTO reports(account_id,text,x,y,at) VALUES(?,?,?,?,?)").bind(user.account_id, text, x, y, Date.now()).run()
+	await env.DB.prepare("INSERT INTO reports(account_id,text,x,y,at,target,rects) VALUES(?,?,?,?,?,?,?)").bind(user.account_id, text, x, y, Date.now(), target, rects && JSON.stringify(rects)).run()
 	return json({ ok: true })
 }
 
+// the block's builder (objects keeps who placed it) and whoever changed it last
 export async function placedInfo(env, key) {
 	const o = await env.DB.prepare(
 		`SELECT o.username, o.placed_at at, u.created_at joined, (SELECT COUNT(*) FROM obj_history h WHERE h.account_id = o.account_id AND h.kind = 'place') blocks
 		   FROM objects o LEFT JOIN users u ON u.account_id = o.account_id WHERE o.id = ?`
 	).bind(key).first()
-	return json(o || { username: null })
+	if (!o) return json({ username: null })
+	const edit = await env.DB.prepare("SELECT username, at FROM obj_history WHERE key = ? AND kind IN ('recolor','transform') AND at >= ? ORDER BY id DESC LIMIT 1")
+		.bind(String(key), o.at).first()
+	return json({ ...o, editedBy: edit?.username ?? null, editedAt: edit?.at ?? null })
 }
 
 export async function communityAction(env, b) {
@@ -107,9 +128,9 @@ export async function communityAction(env, b) {
 	switch (b.action) {
 		case "reports": {
 			const { results } = await env.DB.prepare(
-				"SELECT r.id, r.text, r.x, r.y, r.at, u.username FROM reports r JOIN users u ON u.account_id = r.account_id WHERE r.done = 0 ORDER BY r.id DESC LIMIT 50"
+				"SELECT r.id, r.text, r.x, r.y, r.at, r.target, r.rects, u.username FROM reports r JOIN users u ON u.account_id = r.account_id WHERE r.done = 0 ORDER BY r.id DESC LIMIT 50"
 			).all()
-			return json({ reports: results || [] })
+			return json({ reports: (results || []).map((r) => ({ ...r, rects: r.rects ? JSON.parse(r.rects) : null })) })
 		}
 		case "reportDone":
 			await env.DB.prepare("UPDATE reports SET done = 1 WHERE id = ?").bind(id).run()

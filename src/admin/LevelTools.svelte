@@ -2,7 +2,7 @@
 	// activity of one player, locked areas, backups, the admin log, reports and server numbers
 	import { createEventDispatcher } from "svelte"
 	import { api } from "../backend/init"
-	import { editorView, refreshState, zones } from "../backend/state"
+	import { areaPicker, editorView, refreshState, staffOpen, zones, type Zone } from "../backend/state"
 	import { toast } from "../ui/notify"
 	import { toastErrorTheme, toastSuccessTheme } from "../const"
 	import GDText from "../ui/GDText.svelte"
@@ -35,12 +35,28 @@
 		dispatch("jump")
 	}
 
-	// ---- locked areas (grid cells) ----
+	// ---- locked areas (painted grid cells) ----
 	let zoneName = ""
-	let box = { x1: "", y1: "", x2: "", y2: "" }
-	const fromScreen = () => {
-		const v = editorView.cells?.()
-		if (v) box = { x1: String(v.x1), y1: String(v.y1), x2: String(v.x2), y2: String(v.y2) }
+	function paintZone() {
+		const name = zoneName
+		dispatch("jump") // close the menu so the level can be painted
+		areaPicker.set({
+			title: "Paint the locked area",
+			done: (rects) => rects && change({ action: "zoneAdd", name, rects }, "", "Area locked"),
+		})
+	}
+	// the rectangles of one painted area are listed as one
+	$: areas = Object.values(
+		$zones.reduce((all, z) => {
+			;(all[z.grp ?? z.id] ??= { id: z.grp ?? z.id, name: z.name, parts: [] }).parts.push(z)
+			return all
+		}, {} as Record<number, { id: number; name: string; parts: Zone[] }>)
+	)
+	function showZone(parts: Zone[]) {
+		const p = parts[0]
+		editorView.mark?.(parts.map((z) => [z.x1, z.y1, z.x2, z.y2]))
+		setTimeout(() => editorView.mark?.([]), 5000)
+		jump(((p.x1 + p.x2) / 2) * 30, ((p.y1 + p.y2) / 2) * 30)
 	}
 	async function change(body: any, question: string, done: string) {
 		if (question && !(await toast.ask(question))) return
@@ -64,6 +80,13 @@
 		}
 	}
 	$: if (tool === "reports") loadReports()
+	function showReport(r: any) {
+		if (r.rects) {
+			editorView.mark?.(r.rects)
+			setTimeout(() => editorView.mark?.([]), 5000)
+		}
+		jump(r.x, r.y)
+	}
 	async function closeReport(id: number) {
 		try {
 			await api("admin", { action: "reportDone", id })
@@ -133,22 +156,13 @@
 		{/if}
 	{:else if tool === "zones"}
 		<GDText font="gold" text="Lock an area" size={26} />
-		<GDButton label="Use what is on screen" color="green" textSize={22} on:click={fromScreen} />
-		<div class="line">
-			{#each [["x1", "Left"], ["x2", "Right"], ["y1", "Bottom"], ["y2", "Top"]] as [key, label]}
-				<label class="num">
-					<GDText font="gold" text={label} size={20} />
-					<input class="gdbox" type="number" bind:value={box[key]} />
-				</label>
-			{/each}
-		</div>
 		<input class="gdbox" type="text" maxlength="40" placeholder="Name of the area" bind:value={zoneName} />
-		<GDButton label="Lock" color="green" textSize={26} on:click={() => change({ action: "zoneAdd", name: zoneName, ...box }, "", "Area locked")} />
+		<GDButton label="Paint the area" color="green" textSize={26} on:click={paintZone} />
 		<div class="list">
-			{#each $zones as z (z.id)}
+			{#each areas as z (z.id)}
 				<div class="row">
-					<span class="text grow">{z.name}: {z.x1}, {z.y1} to {z.x2}, {z.y2}</span>
-					<GDButton label="Go" color="green" textSize={18} on:click={() => jump(((z.x1 + z.x2) / 2) * 30, ((z.y1 + z.y2) / 2) * 30)} />
+					<span class="text grow">{z.name}: {z.parts.reduce((n, p) => n + (p.x2 - p.x1) * (p.y2 - p.y1), 0)} cells</span>
+					<GDButton label="Go" color="green" textSize={18} on:click={() => showZone(z.parts)} />
 					<GDButton label="Unlock" color="red" textSize={18} on:click={() => change({ action: "zoneRemove", id: z.id }, `Unlock ${z.name}?`, "Area unlocked")} />
 				</div>
 			{:else}
@@ -173,8 +187,9 @@
 		<div class="list tall">
 			{#each reports as r (r.id)}
 				<div class="row">
-					<span class="text grow"><b>{r.username}</b> at {Math.floor(r.x / 30)}, {Math.floor(r.y / 30)} · {date(r.at)}<br />{r.text}</span>
-					<GDButton label="Go" color="green" textSize={18} on:click={() => jump(r.x, r.y)} />
+					<span class="text grow"><b>{r.username}</b>{#if r.target} reports <b>{r.target}</b>{/if} at {Math.floor(r.x / 30)}, {Math.floor(r.y / 30)} · {date(r.at)}<br />{r.text}</span>
+					{#if r.target}<GDButton label="Profile" color="green" textSize={18} on:click={() => staffOpen.set(r.target)} />{/if}
+					<GDButton label="Go" color="green" textSize={18} on:click={() => showReport(r)} />
 					<GDButton label="Done" color="red" textSize={18} on:click={() => closeReport(r.id)} />
 				</div>
 			{:else}

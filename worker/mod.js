@@ -20,7 +20,10 @@ export function ensureMod(env) {
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, by TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL)"),
 		env.DB.prepare("CREATE TABLE IF NOT EXISTS mod_roles (account_id INTEGER PRIMARY KEY)"),
 		env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_history_account ON obj_history(account_id, at)"),
-	]).catch((e) => {
+	])
+		// added later: fails harmlessly when the column is already there
+		.then(() => env.DB.prepare("ALTER TABLE zones ADD COLUMN grp INTEGER").run().catch(() => {}))
+		.catch((e) => {
 		ready.delete(env.DB)
 		throw e
 	}))
@@ -28,13 +31,25 @@ export function ensureMod(env) {
 }
 
 // ---------- locked areas (grid cells, x2 / y2 not included) ----------
+// [[x1,y1,x2,y2], ...] in grid cells, or null when it is not that
+export function cleanRects(list) {
+	if (!Array.isArray(list) || !list.length || list.length > 100) return null
+	const out = []
+	for (const r of list) {
+		const v = Array.isArray(r) ? r.map((n) => Math.round(+n)) : []
+		if (v.length !== 4 || !v.every(Number.isFinite) || v[2] <= v[0] || v[3] <= v[1]) return null
+		out.push(v)
+	}
+	return out
+}
+
 const zoneCache = new WeakMap()
 export async function getZones(env) {
 	await ensureMod(env)
 	const now = Date.now()
 	let hit = zoneCache.get(env.DB)
 	if (!hit || now - hit.at > 3000) {
-		const { results } = await env.DB.prepare("SELECT id, name, x1, y1, x2, y2 FROM zones ORDER BY id").all()
+		const { results } = await env.DB.prepare("SELECT id, name, x1, y1, x2, y2, grp FROM zones ORDER BY id").all()
 		hit = { at: now, zones: results || [] }
 		zoneCache.set(env.DB, hit)
 	}
@@ -125,15 +140,19 @@ export async function modAction(env, u, b) {
 			})
 		}
 		case "zoneAdd": {
-			const [x1, y1, x2, y2] = [b.x1, b.y1, b.x2, b.y2].map((v) => Math.round(+v))
-			if (![x1, y1, x2, y2].every(Number.isFinite) || x2 <= x1 || y2 <= y1) return err(400, "The area needs a width and a height")
-			if ((await getZones(env)).length >= 50) return err(400, "At most 50 locked areas")
-			await env.DB.prepare("INSERT INTO zones(name,x1,y1,x2,y2) VALUES(?,?,?,?,?)").bind(String(b.name || "").trim().slice(0, 40) || "Locked area", x1, y1, x2, y2).run()
+			// a painted area arrives as rectangles; they stay together under the id of the first one
+			const rects = cleanRects(b.rects ?? [[b.x1, b.y1, b.x2, b.y2]])
+			if (!rects) return err(400, "Paint a smaller area")
+			if ((await getZones(env)).length + rects.length > 200) return err(400, "Too many locked areas, unlock some first")
+			const name = String(b.name || "").trim().slice(0, 40) || "Locked area"
+			const insert = (r, grp) => env.DB.prepare("INSERT INTO zones(name,x1,y1,x2,y2,grp) VALUES(?,?,?,?,?,?) RETURNING id").bind(name, ...r, grp)
+			const first = await insert(rects[0], null).first()
+			if (rects.length > 1) await env.DB.batch(rects.slice(1).map((r) => insert(r, first.id)))
 			zoneCache.delete(env.DB)
 			return json({ ok: true })
 		}
 		case "zoneRemove":
-			await env.DB.prepare("DELETE FROM zones WHERE id = ?").bind(id).run()
+			await env.DB.prepare("DELETE FROM zones WHERE id = ? OR grp = ?").bind(id, id).run()
 			zoneCache.delete(env.DB)
 			return json({ ok: true })
 		case "backups": {

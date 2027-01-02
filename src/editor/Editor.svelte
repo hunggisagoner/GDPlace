@@ -46,7 +46,7 @@
         userCount,
     } from "../backend/database"
     import { canEdit, currentUserData } from "../backend/auth"
-    import { staffOpen } from "../backend/state"
+    import { blockInfo } from "../backend/state"
     import {
         MAX_ZOOM,
         MIN_ZOOM,
@@ -2602,39 +2602,12 @@
                 {ZLayerName($selectedObject.obj.zLayer)}
                 {$selectedObject.obj.zOrder}
             </div>
-            {#await api(`placed?key=${encodeURIComponent($selectedObject.dbname)}`) then info}
-                {#if info.username}
-                    <div class="info_line"><b> Placed: </b> {new Date(info.at).toLocaleString()}</div>
-                    <div class="info_line"><b> Their blocks: </b> {info.blocks}{info.joined ? `, joined ${new Date(info.joined).toLocaleDateString()}` : ""}</div>
-                    {#if $currentUserData?.data?.admin || $currentUserData?.data?.moderator}
-                        <div class="info_line"><button type="button" class="profile_link" on:click={() => staffOpen.set(info.username)}>Open profile</button></div>
-                    {/if}
-                {/if}
-            {/await}
             {#await getPlacedUsername($selectedObject.dbname) then username}
-                {#await getUsernameStyle(username) then nameStyle}
-                    <div class="info_line">
-                        <b> Placed by: </b>
-                        <!-- svelte-ignore a11y-click-events-have-key-events -->
-                        <div
-                            on:pointerdown={() => {
-                                navigator.clipboard
-                                    .writeText(username)
-                                    .then(() => {
-                                        toast.pop()
-                                        toast.push("Copied", toastSuccessTheme)
-                                    })
-                                    .catch((e) => {
-                                        toast.push(e, toastErrorTheme)
-                                    })
-                            }}
-                            class="username_display"
-                            style={nameCss(nameStyle)}
-                        >
-                            <span class="name_badge">{#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}{username}</span>
-                        </div>
-                    </div>
-                {/await}
+                {#if username}
+                    <button type="button" class="placed_link" on:click|stopPropagation={() => blockInfo.set({ key: $selectedObject.dbname, x: $selectedObject.obj.x, y: $selectedObject.obj.y })}>
+                        Placed by <b>{username}</b> ›
+                    </button>
+                {/if}
             {/await}
 				{/key}
 			</GDPanel>
@@ -4402,6 +4375,7 @@
 	.obj_info :global(.info_line) {
 		cursor: pointer;
 	}
+	.placed_link { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; border: 2px solid #000; border-radius: 10px; background: rgba(0, 0, 0, 0.35); color: #fff; font: inherit; text-shadow: 1px 1px 0 #000; cursor: pointer; }
 	.obj_info :global(.copied) {
 		filter: brightness(1.6) drop-shadow(0 0 4px #b7ff3c);
 	}
