@@ -256,7 +256,7 @@ export const deleteObjectsFromLevel = async (
     items: { objId: string; chunkId: string }[]
 ) => {
     const r = await deleteObjects({ items })
-    patchUser({ lastDeleted: serverToLocal(r.lastDeleted) })
+    patchUser({ lastDeleted: serverToLocal(r.lastDeleted), bonusTurns: r.bonusTurns || 0 })
     pollChangesNow()
     return r
 }

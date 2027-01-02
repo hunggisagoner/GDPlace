@@ -80,6 +80,7 @@ export class EditorNode extends PIXI.Container {
     public pendingObjectNodes: ObjectNode[] = []
     // how many objects can be staged before pressing Place (swipe players get more)
     public maxPending: number = 99
+    public maxSelect: number = Infinity // how many objects may be selected together
     // ONE shared Graphics draws the yellow boxes of every staged object (a Graphics per object was heavy)
     public pendingBoxes: PIXI.Graphics
     // multi-select (marquee): selected placed objects, outlined by ONE shared Graphics
@@ -476,7 +477,7 @@ export class EditorNode extends PIXI.Container {
             this.selectedObjectNode = null
             this.selectedObjectChunk = null
         }
-        if (this.multiSelected.size >= max) return false
+        if (this.multiSelected.size >= Math.min(max, this.maxSelect)) return false
         this.multiSelected.set(k, { node, chunk })
         this.redrawMulti()
         return true
@@ -533,7 +534,7 @@ export class EditorNode extends PIXI.Container {
                 if (px < x1 || px > x2 || py < y1 || py > y2) continue
                 const k = this.multiKey(cn.name, node.name)
                 if (this.multiSelected.has(k)) continue
-                if (this.multiSelected.size >= max) {
+                if (this.multiSelected.size >= Math.min(max, this.maxSelect)) {
                     capped = true
                     break outer
                 }

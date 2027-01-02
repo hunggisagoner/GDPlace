@@ -1,7 +1,7 @@
 import { anyProfane, objectWords } from "./profanity.js";
 // GD Place – Cloudflare Worker + D1
 // Replaces all of Firebase (Auth, Realtime DB, Cloud Functions) from the original.
-import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick, publicEvent } from "./gifts.js"
+import { ensureGifts, applyEvents, claimPlace, spendBonus, giftAction, GIFT_ACTIONS, pick, publicEvent } from "./gifts.js"
 import { ensureMod, getZones, inLockedZone, playerNotes, closeWarning, logAction, modAction, MOD_ACTIONS } from "./mod.js"
 import { ensureCommunity, markSeen, chatList, chatSend, leaderboard, report, placedInfo, communityAction, COMMUNITY_ACTIONS } from "./community.js"
 import { sendDueNotices, noticeAction, NOTICE_ACTIONS } from "./notices.js"
@@ -948,11 +948,26 @@ async function placeBatch(req, env, ctx) {
 
   const timer = u.place_timer ?? st.placeTimer;
   const hasCooldown = timer > 0;
-  if (hasCooldown && texts.length > 1) return err(403, "You can only place one object at a time");
+  // with a cooldown the first object uses the turn, every further one costs a bonus turn
+  const extra = hasCooldown ? texts.length - 1 : 0;
+  if (extra > u.bonus) return err(403, u.bonus ? "Not enough bonus turns" : "You can only place one object at a time");
   let turn = null;
   if (hasCooldown) {
     turn = await claimPlace(env, u, now, timer, cooldownGrace(timer));
     if (!turn) return err(429, "Object placed before cooldown");
+    if (extra) {
+      const giveBack = await spendBonus(env, u, extra);
+      if (!giveBack) {
+        await turn.refund();
+        return err(403, "Not enough bonus turns");
+      }
+      const first = turn;
+      turn = {
+        lastPlaced: first.lastPlaced,
+        bonusTurns: Math.max(first.bonusTurns - extra, 0),
+        refund: async () => (await giveBack(), first.refund()),
+      };
+    }
   } else {
     const recent = await env.DB.prepare(
       "SELECT COUNT(*) n FROM changes WHERE kind = 'add' AND by = ? AND at > ?"
@@ -1065,7 +1080,7 @@ async function removeBatch(req, env, ctx) {
   const g = gate(u, st, now);
   if (g) return g;
 
-  const multiAllowed = u.place_timer === 0;
+  const noCooldown = u.place_timer === 0;
   const wanted = new Map(); // id -> chunk
   for (const it of items) {
     const id = parseInt(it?.objId);
@@ -1073,7 +1088,8 @@ async function removeBatch(req, env, ctx) {
     if (typeof it?.chunkId !== "string" || !CHUNK_RE.test(it.chunkId)) return err(400, "Invalid chunk");
     wanted.set(id, it.chunkId);
   }
-  if (wanted.size > 1 && !multiAllowed) return err(403, "Deleting several objects at once is not allowed");
+  if (!noCooldown && wanted.size - 1 > u.bonus)
+    return err(403, u.bonus ? "Not enough bonus turns" : "Deleting several objects at once is not allowed");
 
   const ids = [...wanted.keys()];
   const marks = ids.map(() => "?").join(",");
@@ -1083,8 +1099,10 @@ async function removeBatch(req, env, ctx) {
   if (!u.admin && (await inLockedZone(env, valid.map((r) => r.data)))) return err(403, LOCKED);
 
   let claimed = false;
+  let giveBack = null; // returns bonus turns paid for extra objects
+  const extra = noCooldown ? 0 : valid.length - 1;
   if (!u.admin) {
-    if (multiAllowed) {
+    if (noCooldown) {
       const recent = await env.DB.prepare("SELECT COUNT(*) n FROM changes WHERE kind = 'del' AND by = ? AND at > ?")
         .bind(u.username, now - 10000)
         .first();
@@ -1096,6 +1114,13 @@ async function removeBatch(req, env, ctx) {
       .run();
     if (!claim.meta.changes) return err(429, "Object deleted before cooldown");
     claimed = true;
+  }
+  if (extra) {
+    giveBack = await spendBonus(env, u, extra);
+    if (!giveBack) {
+      if (claimed) await env.DB.prepare("UPDATE profiles SET last_deleted = ? WHERE account_id = ?").bind(u.last_deleted, u.account_id).run().catch(() => {});
+      return err(403, "Not enough bonus turns");
+    }
   }
 
   let deleted = [];
@@ -1117,10 +1142,14 @@ async function removeBatch(req, env, ctx) {
     if (statements.length) await env.DB.batch(statements);
   } catch (e) {
     console.error("Batch delete failed", e);
+    if (giveBack && !deleted.length) await giveBack();
     if (claimed && !deleted.length)
       await env.DB.prepare("UPDATE profiles SET last_deleted = ? WHERE account_id = ?").bind(u.last_deleted, u.account_id).run().catch(() => {});
     return err(500, "Database error");
   }
+  // somebody else removed some of them meanwhile: those are not paid for
+  const unused = giveBack ? extra - Math.max(deleted.length - 1, 0) : 0;
+  if (unused) await giveBack(unused);
   if (!deleted.length) {
     if (claimed)
       await env.DB.prepare("UPDATE profiles SET last_deleted = ? WHERE account_id = ?").bind(u.last_deleted, u.account_id).run().catch(() => {});
@@ -1131,6 +1160,7 @@ async function removeBatch(req, env, ctx) {
     ok: true,
     serverTime: now,
     lastDeleted: u.admin ? u.last_deleted : now,
+    bonusTurns: giveBack ? u.bonus - extra + unused : u.bonus,
     deleted: deleted.map((r) => ({ key: String(r.id), chunk: r.chunk })),
   });
 }

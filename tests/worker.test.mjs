@@ -384,6 +384,20 @@ console.log("--- chat, leaderboard, reports, planned events, moderators ---");
   await admin({ action: "planStop", id: plans[0].id });
   t("and can be removed", plans.length === 1 && (await me(ann)).placeTimer === null);
 
+  const add = () => {
+    env.db.exec("INSERT INTO objects(chunk,data,account_id,username,placed_at) VALUES('0,0','',2,'Alice',1)");
+    return { objId: env.db.prepare("SELECT MAX(id) id FROM objects").get().id, chunkId: "0,0" };
+  };
+  const turns = () => env.db.prepare("SELECT turns FROM bonus_turns WHERE account_id = 2").get()?.turns ?? 0;
+  env.db.exec("INSERT INTO bonus_turns(account_id,turns) VALUES(2,3) ON CONFLICT(account_id) DO UPDATE SET turns = 3; UPDATE profiles SET last_deleted = 0, last_placed = 0 WHERE account_id = 2");
+  t("more than the turns allow is refused", (await ann.call("/api/delete-batch", { items: [add(), add(), add(), add(), add()] })).status === 403 && turns() === 3);
+  const gone = await ann.call("/api/delete-batch", { items: [add(), add(), add()] });
+  t("extra deletes cost a bonus turn each", gone.status === 200 && gone.json.bonusTurns === 1 && turns() === 1, gone.text);
+  const two = await ann.call("/api/place-batch", { texts: [obj, obj] });
+  t("so do extra blocks", two.status === 200 && two.json.bonusTurns === 0 && turns() === 0, two.text);
+  env.db.exec("UPDATE profiles SET last_deleted = 0, last_placed = 0 WHERE account_id = 2");
+  t("without turns it is one at a time", (await ann.call("/api/place-batch", { texts: [obj, obj] })).status === 403 && (await ann.call("/api/delete-batch", { items: [add(), add()] })).status === 403);
+
   await admin({ action: "zoneAdd", name: "Art", rects: [[500, 0, 502, 1], [500, 1, 501, 3]] });
   let zs = (await ann.call("/api/state")).json.zones.filter((z) => z.name === "Art");
   t("a painted area is one group of rectangles", zs.length === 2 && zs.every((z) => (z.grp ?? z.id) === zs[0].id), JSON.stringify(zs));

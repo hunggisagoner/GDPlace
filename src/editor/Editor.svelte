@@ -1063,14 +1063,27 @@
             lastPreviewCell = null
         }
     }
-    $: if (!swipeAllowed && selId === 0 && pixiApp?.editorNode) setSelectedObject(1)
+    $: if (!freeMulti && selId === 0 && pixiApp?.editorNode) setSelectedObject(1)
 
     // how many objects can wait for Place: 100 normally, 300 for swipe players (sent as requests of 100)
     const PLACE_BATCH = 100
-    const applyMaxPending = (_Swipe?: boolean, _Timer?: number) => {
-        if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = placeTimerMax > 0 ? 0 : swipeAllowed ? 299 : 99
+    const applyMaxPending = (_Free?: boolean, _Timer?: number, _Bonus?: number) => {
+        // with a cooldown: one object, plus one per bonus turn
+        if (pixiApp?.editorNode) pixiApp.editorNode.maxPending = placeTimerMax > 0 ? Math.min(bonusTurns, PLACE_BATCH - 1) : freeMulti ? 299 : 99
     }
-    $: applyMaxPending(swipeAllowed, placeTimerMax)
+    $: applyMaxPending(freeMulti, placeTimerMax, bonusTurns)
+
+    // selecting several: free without a cooldown, otherwise only to delete them with bonus turns
+    const applyMaxSelect = (_Free?: boolean, _Menu?: EditorMenu, _Bonus?: number) => {
+        const n = pixiApp?.editorNode
+        if (!n) return
+        n.maxSelect = freeMulti ? Infinity : currentMenu === EditorMenu.Delete && bonusTurns > 0 ? Math.min(bonusTurns + 1, 100) : 1
+        if (n.multiCount() > n.maxSelect) {
+            n.clearMulti()
+            syncMulti()
+        }
+    }
+    $: applyMaxSelect(freeMulti, currentMenu, bonusTurns)
 
     // ---------- secret swipe tool ----------
     // Only for players whose personal place timer is 0 (Admin panel -> "Personal place timer" = 0).
@@ -1078,8 +1091,10 @@
     // Swipe ON, an object chosen: dragging over the map STAGES the object (instantly, locally) on every grid cell
     // the pointer passes over - nothing is sent until Place.
     // Swipe ON, no object chosen (or in the Delete menu): dragging draws a selection rectangle.
-    $: swipeAllowed =
+    $: freeMulti =
         $currentUserData?.data?.placeTimer === 0 && !$currentUserData?.data?.banned
+    // bonus turns open Swipe too: to place several blocks, or to delete several
+    $: swipeAllowed = freeMulti || (bonusTurns > 0 && !$currentUserData?.data?.banned)
     let swipeOn = false
     $: if (!swipeAllowed) swipeOn = false
 
@@ -1139,10 +1154,10 @@
         swipeAllowed &&
         $canEdit &&
         !!pixiApp?.editorNode &&
-        (currentMenu == EditorMenu.Delete || currentMenu == EditorMenu.Edit || selId === 0)
+        (currentMenu == EditorMenu.Delete || (freeMulti && (currentMenu == EditorMenu.Edit || selId === 0)))
 
     $: marqueeMode =
-        swipeOn && swipeAllowed && (currentMenu == EditorMenu.Delete || currentMenu == EditorMenu.Edit || selId === 0)
+        swipeOn && swipeAllowed && (currentMenu == EditorMenu.Delete || (freeMulti && (currentMenu == EditorMenu.Edit || selId === 0)))
 
     const swipeTemplate = (): GDObject | null => {
         const n = pixiApp?.editorNode
@@ -1482,7 +1497,7 @@
         const n = pixiApp?.editorNode
         if (!n) return
         if (n.hasSelection()) {
-            if (swipeAllowed) n.recolorSelection(fn)
+            if (freeMulti) n.recolorSelection(fn)
         } else if (n.objectPreview) {
             fn(n.objectPreview)
             n.updateObjectPreview()
@@ -1593,7 +1608,7 @@
     let editMenuOpen = false
     let baseColorOpen = false
     $: ToolActive = hasSelection || !!colorObj || pendingObjectCount > 0
-    $: FullToolActive = ToolActive && (swipeAllowed || !hasSelection)
+    $: FullToolActive = ToolActive && (freeMulti || !hasSelection)
     $: ActiveObjectId = colorObj?.id ?? 0
     $: ActiveIsOrb = ORB_OBJECT_IDS.includes(ActiveObjectId)
     $: ActiveIsPortal = PORTAL_OBJECT_IDS.includes(ActiveObjectId)
@@ -1716,7 +1731,7 @@
             : n.multiCount() > 0
               ? n.multiList().some((m) => getObjSettings(m.node.obj.id).tintable)
               : !!colorObj && !!getObjSettings(colorObj.id).tintable
-        if (hasSelection && !swipeAllowed) colorTintable = false
+        if (hasSelection && !freeMulti) colorTintable = false
     }
 
     // ---------- Place: staged objects + recolours, in requests of 100 ----------
@@ -2015,10 +2030,12 @@
         doDelete()
     }
 
-    const doDelete = () => {
+    const doDelete = async () => {
         const n = pixiApp?.editorNode
         if (!n || deleteTimeLeft != 0 || deleteButtonDisabled) return
         if (n.selectedObjectNode == null && n.multiCount() === 0) return
+        const Extra = freeMulti ? 0 : n.multiCount() - 1
+        if (Extra > 0 && !(await toast.ask(`Delete ${Extra + 1} objects? This uses ${Extra} bonus turn${Extra > 1 ? "s" : ""}.`))) return
         deleteButtonDisabled = true
         const done = () => {
             deleteButtonDisabled = false
@@ -3129,7 +3146,7 @@
                                             : ""}
                                         on:click={() => {
                                             setSelectedObject(
-                                                swipeAllowed && selId == objectData.id
+                                                freeMulti && selId == objectData.id
                                                     ? 0
                                                     : objectData.id
                                             )

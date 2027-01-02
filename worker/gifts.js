@@ -91,6 +91,13 @@ export async function claimPlace(env, user, now, timer, grace) {
 	}
 }
 
+// n extra objects of one request, one bonus turn each. Returns null when the player has fewer.
+export async function spendBonus(env, user, n) {
+	const r = await env.DB.prepare("UPDATE bonus_turns SET turns = turns - ? WHERE account_id = ? AND turns >= ?").bind(n, user.account_id, n).run()
+	if (!r.meta.changes) return null
+	return (back = n) => env.DB.prepare("UPDATE bonus_turns SET turns = turns + ? WHERE account_id = ?").bind(back, user.account_id).run().catch(() => {})
+}
+
 // { everyone, names, before } -> SQL over users. `before` keeps accounts made earlier than that moment.
 export function pick(target) {
 	const where = [], binds = []
