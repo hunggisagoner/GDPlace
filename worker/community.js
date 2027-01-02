@@ -118,6 +118,10 @@ export async function communityAction(env, b) {
 			await env.DB.prepare("DELETE FROM chat WHERE id = ?").bind(id).run()
 			return json({ ok: true })
 		case "stats": {
+			// bars: 24 hours, or 7 days
+			const week = b.span === "week"
+			const count = week ? 7 : 24
+			const step = week ? DAY : DAY / 24
 			const one = (sql, ...args) => env.DB.prepare(sql).bind(...args).first()
 			const [online, players, fresh, objects, waiting, hours] = await Promise.all([
 				one("SELECT COUNT(*) n FROM seen WHERE at > ?", now - 120000),
@@ -125,11 +129,21 @@ export async function communityAction(env, b) {
 				one("SELECT COUNT(*) n FROM users WHERE created_at > ?", now - DAY),
 				one("SELECT COUNT(*) n FROM objects"),
 				one("SELECT COUNT(*) n FROM reports WHERE done = 0"),
-				env.DB.prepare("SELECT CAST((? - at) / 3600000 AS INTEGER) ago, COUNT(*) n FROM obj_history WHERE kind = 'place' AND at > ? GROUP BY ago").bind(now, now - DAY).all(),
+				env.DB.prepare("SELECT CAST((? - at) / ? AS INTEGER) ago, COUNT(*) n FROM obj_history WHERE kind = 'place' AND at > ? GROUP BY ago").bind(now, step, now - count * step).all(),
 			])
-			const perHour = Array(24).fill(0)
-			for (const h of hours.results || []) if (h.ago >= 0 && h.ago < 24) perHour[23 - h.ago] = h.n
-			return json({ online: online.n, players: players.n, newToday: fresh.n, objects: objects.n, reports: waiting.n, perHour })
+			const bars = Array(count).fill(0)
+			for (const h of hours.results || []) if (h.ago >= 0 && h.ago < count) bars[count - 1 - h.ago] = h.n
+			const [top, names] = await Promise.all([
+				env.DB.prepare(
+					`SELECT u.username, h.n FROM (SELECT account_id, COUNT(*) n FROM obj_history WHERE kind = 'place' AND at > ? GROUP BY account_id ORDER BY n DESC LIMIT 5) h
+					   JOIN users u ON u.account_id = h.account_id ORDER BY h.n DESC`
+				).bind(now - count * step).all(),
+				env.DB.prepare("SELECT u.username FROM seen s JOIN users u ON u.account_id = s.account_id WHERE s.at > ? ORDER BY s.at DESC LIMIT 30").bind(now - 120000).all(),
+			])
+			return json({
+				online: online.n, players: players.n, newToday: fresh.n, objects: objects.n, reports: waiting.n,
+				bars, top: top.results || [], onlineNames: (names.results || []).map((r) => r.username),
+			})
 		}
 	}
 }

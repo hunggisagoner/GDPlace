@@ -360,7 +360,10 @@ console.log("--- chat, leaderboard, reports, planned events, moderators ---");
   await admin({ action: "reportDone", id: reports[0].id });
   t("and can be closed", (await admin({ action: "reports" })).json.reports.length === 0);
   const stats = (await admin({ action: "stats" })).json;
-  t("server numbers", stats.players === 3 && stats.objects === 1 && stats.perHour[23] === 1, JSON.stringify(stats));
+  t("server numbers", stats.players === 3 && stats.objects === 1 && stats.bars.length === 24 && stats.bars[23] === 1, JSON.stringify(stats));
+  t("top builders and who is online", stats.top[0]?.n === 1 && stats.onlineNames.length === stats.online, JSON.stringify(stats));
+  const week = (await admin({ action: "stats", span: "week" })).json;
+  t("numbers per day for a week", week.bars.length === 7 && week.bars[6] === 1, JSON.stringify(week.bars));
 
   t("players are not staff", (await ben.call("/api/admin", { action: "reports" })).status === 403);
   await admin({ action: "bulk", todo: "makeMod", target: { names: ["Bob"] } });
@@ -380,6 +383,26 @@ console.log("--- chat, leaderboard, reports, planned events, moderators ---");
   const plans = (await admin({ action: "players" })).json.plans;
   await admin({ action: "planStop", id: plans[0].id });
   t("and can be removed", plans.length === 1 && (await me(ann)).placeTimer === null);
+
+  t("a planned message needs a future time", (await admin({ action: "noticePlan", text: "hi", at: Date.now() - 1000 })).status === 400);
+  await admin({ action: "noticePlan", text: "later", at: Date.now() + 3600000, daily: true });
+  t("it waits for its time", (await ann.call("/api/state")).json.message?.text !== "later");
+  env.db.exec(`UPDATE notice_plans SET at = ${Date.now() - 1000}`);
+  await new Promise((r) => setTimeout(r, 10100)); // the next due time is cached for 10 s
+  t("then it is sent", (await ann.call("/api/state")).json.message?.text === "later");
+  const notices = (await admin({ action: "notices" })).json.notices;
+  t("a daily one moves to tomorrow", notices.length === 1 && notices[0].at > Date.now() + 80000000);
+  await admin({ action: "noticeRemove", id: notices[0].id });
+  t("and can be removed too", (await admin({ action: "notices" })).json.notices.length === 0);
+  t("moderators cannot plan messages", (await ben.call("/api/admin", { action: "noticePlan", text: "x", at: Date.now() + 60000 })).status === 403);
+
+  await admin({ action: "set", key: "maintenanceText", value: "Back soon" });
+  await admin({ action: "set", key: "canEdit", value: "0" });
+  const off = (await ann.call("/api/state")).json.editorState;
+  t("maintenance notice reaches players", off.canEdit === false && off.notice === "Back soon", JSON.stringify(off));
+  const refused = await ann.call("/api/place", { text: obj });
+  t("and placing is refused with it", refused.status === 403 && refused.json.error === "Back soon", refused.text);
+  await admin({ action: "set", key: "canEdit", value: "1" });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

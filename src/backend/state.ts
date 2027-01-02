@@ -9,6 +9,7 @@ export type EditorState = {
     placeTimer: number
     deleteTimer: number
     canEdit: boolean
+    notice?: string | null // why editing is off
 }
 
 export const editorState = writable<EditorState | null>(null)
@@ -40,7 +41,7 @@ function tellPlayer(me: any) {
 }
 
 export const globalMessage = writable<GlobalMessage | null>(null)
-export const adminSettings = writable<{ chunkObjectLimit: number | null } | null>(null)
+export const adminSettings = writable<{ chunkObjectLimit: number | null; maintenanceText?: string | null } | null>(null)
 // build area size in grid cells (set by admins)
 export const levelSize = writable<{ width: number; height: number } | null>(null)
 // level settings shared by everybody (admins change them in the Level settings popup)

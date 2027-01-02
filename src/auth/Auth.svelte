@@ -547,7 +547,7 @@
         }
     }
 
-    .username_display.with_admin { right: calc(269 * var(--u)); }
+    .username_display.with_admin { right: calc(356 * var(--u)); }
 
     .loading_container {
         font-family: Cabin;

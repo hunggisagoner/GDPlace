@@ -3,7 +3,7 @@
 	import { onDestroy } from "svelte"
 	import { api } from "../backend/init"
 	import { currentUserData } from "../backend/auth"
-	import { editorView, liveEvent } from "../backend/state"
+	import { editorView, liveEvent, editorState } from "../backend/state"
 	import { getUsernameBadge } from "../backend/database"
 	import { nameCss, parseNameStyle } from "../utils/nameStyle"
 	import { toast } from "./notify"
@@ -94,6 +94,9 @@
 		}
 	}
 
+	// editing switched off by an admin: say so, with the admin's notice
+	$: paused = $editorState && $editorState.canEdit === false ? $editorState.notice || "Editing is paused" : ""
+
 	// ---- event countdown ----
 	let now = Date.now()
 	const clock = setInterval(() => (now = Date.now()), 1000)
@@ -114,11 +117,14 @@
 	})()
 </script>
 
-{#if banner}
-	<div class="event_banner"><GDText font="gold" text={banner} size={18} /></div>
+{#if banner || paused}
+	<div class="event_banner">
+		{#if paused}<GDText font="gold" text={paused} size={18} />{/if}
+		{#if banner}<GDText font="gold" text={banner} size={18} />{/if}
+	</div>
 {/if}
 
-<button class="corner_btn left community_btn invis_button wiggle_button" aria-label="Chat and leaderboard" on:click={() => (open = true)}>
+<button class="corner_btn right invis_button wiggle_button" style="--col: {staff ? 3 : 2}" aria-label="Chat and leaderboard" on:click={() => (open = true)}>
 	<img draggable="false" src="/frames/GJ_GameSheet03/GJ_chatBtn_001.png" alt="" />
 </button>
 
@@ -186,8 +192,7 @@
 {/if}
 
 <style>
-	:global(html body .corner_btn.left.community_btn) { left: calc(8 * var(--u)); top: calc(390 * var(--u)); }
-	.event_banner { position: fixed; top: calc(90 * var(--u)); left: 50%; transform: translateX(-50%); z-index: 7; padding: 2px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.55); pointer-events: none; white-space: nowrap; }
+	.event_banner { position: fixed; top: calc(90 * var(--u)); left: 50%; transform: translateX(-50%); z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.55); pointer-events: none; white-space: nowrap; }
 	.overlay { --ui-zoom: 0.75; position: fixed; inset: 0; box-sizing: border-box; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 36px 12px 12px; background: rgba(0, 0, 0, 0.45); }
 	.body { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(620px, 90vw); padding: 6px 4px 10px; box-sizing: border-box; }
 	/* selected = green, as everywhere in the menus */

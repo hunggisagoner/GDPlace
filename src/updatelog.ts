@@ -10,6 +10,16 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
 	{
+		version: "2.1.26",
+		date: "Jan 2, 2027",
+		title: "Chat button and notices",
+		changes: [
+			"The chat button moved to the top row.",
+			"The event countdown is hidden while playtesting.",
+			"When building is paused, a notice at the top says why.",
+		],
+	},
+	{
 		version: "2.1.25",
 		date: "Jan 1, 2027",
 		title: "Bonus turns and events",

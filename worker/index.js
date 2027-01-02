@@ -4,6 +4,7 @@ import { anyProfane, objectWords } from "./profanity.js";
 import { ensureGifts, applyEvents, claimPlace, giftAction, GIFT_ACTIONS, pick, publicEvent } from "./gifts.js"
 import { ensureMod, getZones, inLockedZone, playerNotes, closeWarning, logAction, modAction, MOD_ACTIONS } from "./mod.js"
 import { ensureCommunity, markSeen, chatList, chatSend, leaderboard, report, placedInfo, communityAction, COMMUNITY_ACTIONS } from "./community.js"
+import { sendDueNotices, noticeAction, NOTICE_ACTIONS } from "./notices.js"
 import OBJECTS from "../src/objects.json";
 import DEFAULT_COLORS from "../src/defaultColors.json";
 
@@ -162,6 +163,7 @@ async function loadSettings(env) {
     placeTimer: num("placeTimer", +env.PLACE_TIMER || 300),
     deleteTimer: num("deleteTimer", +env.DELETE_TIMER || 300),
     canEdit: m.canEdit !== "0",
+    maintenanceText: m.maintenanceText || null,
     chunkObjectLimit: num("chunkObjectLimit", +env.CHUNK_OBJECT_LIMIT || 1500),
     chunkObjectLimitCustom: m.chunkObjectLimit !== undefined && m.chunkObjectLimit !== "" ? +m.chunkObjectLimit : null,
     streamLink: m.streamLink || null,
@@ -409,6 +411,7 @@ async function getCounts(env) {
 }
 
 async function state(req, env) {
+  if (await sendDueNotices(env).catch((e) => (console.error("planned message failed", e), false))) settingsCache.at = 0;
   const [st, user, { uc, tp, td }, sq] = await Promise.all([
     getSettings(env),
     auth(req, env),
@@ -430,6 +433,7 @@ async function state(req, env) {
       placeTimer: st.placeTimer,
       deleteTimer: st.deleteTimer,
       canEdit: st.canEdit,
+      notice: st.canEdit ? null : st.maintenanceText,
     },
     userCount: uc.n,
     totalPlaced: tp.n,
@@ -437,7 +441,7 @@ async function state(req, env) {
     streamLink: st.streamLink,
     message: st.globalMessage,
     // only admins get the raw values they can edit, so the panel can show them after a refresh
-    adminSettings: user && user.admin ? { chunkObjectLimit: st.chunkObjectLimitCustom } : null,
+    adminSettings: user && user.admin ? { chunkObjectLimit: st.chunkObjectLimitCustom, maintenanceText: st.maintenanceText } : null,
     level: { width: st.levelWidth, height: st.levelHeight, startMode: st.levelStartMode, startSpeed: st.levelStartSpeed, name: st.levelName, channels: st.levelChannels },
     reloadId: st.reloadId,
     colors: { BG_CHANGES: st.BG_CHANGES, GROUND_CHANGES: st.GROUND_CHANGES },
@@ -695,7 +699,7 @@ function validateObject(props, st, isAdmin = false) {
 
 // shared checks before placing / deleting; returns an error Response or null
 function gate(u, st, now) {
-  if (!st.canEdit) return err(403, "Editing is disabled");
+  if (!st.canEdit) return err(403, st.maintenanceText || "Editing is disabled");
   if (u.banned) return err(403, "User banned"); // admins too: a banned admin can't keep building
   return null;
 }
@@ -1251,7 +1255,7 @@ async function updateBatch(req, env, ctx) {
 const pruneChanges = (env) => env.DB.prepare("DELETE FROM changes WHERE at < ?").bind(Date.now() - 6 * 3600 * 1000).run();
 
 // ---------- admin ----------
-const SETTING_KEYS = new Set(["placeTimer", "deleteTimer", "canEdit", "chunkObjectLimit", "streamLink", "levelWidth", "levelHeight", "levelStartMode", "levelStartSpeed", "levelName", "levelChannels"]);
+const SETTING_KEYS = new Set(["placeTimer", "deleteTimer", "canEdit", "maintenanceText", "chunkObjectLimit", "streamLink", "levelWidth", "levelHeight", "levelStartMode", "levelStartSpeed", "levelName", "levelChannels"]);
 
 // Validates the value of a global setting. Returns an error string, or null when it is fine ("" = reset to default).
 function validateSetting(key, value) {
@@ -1276,6 +1280,8 @@ function validateSetting(key, value) {
       return /^\d{1,3}:[0-9a-f]{6}(,\d{1,3}:[0-9a-f]{6}){0,199}$/.test(v) ? null : "Channels look like 1:ff0000,2:00ff00";
     case "levelName":
       return /^[A-Za-z0-9 _-]{1,30}$/.test(v) ? null : "Use 1-30 letters, digits, spaces, - or _";
+    case "maintenanceText":
+      return v.length <= 120 ? null : "Keep the notice under 120 letters";
     case "canEdit":
       return v === "0" || v === "1" ? null : "Must be 0 or 1";
     case "streamLink": {
@@ -1443,6 +1449,7 @@ async function admin(req, env) {
 }
 
 async function adminAction(env, u, b) {
+  if (NOTICE_ACTIONS.has(b.action)) return noticeAction(env, b);
   if (COMMUNITY_ACTIONS.has(b.action)) return communityAction(env, b);
   if (GIFT_ACTIONS.has(b.action)) return giftAction(env, b);
   if (MOD_ACTIONS.has(b.action)) return modAction(env, u, b);

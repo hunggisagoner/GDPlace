@@ -102,14 +102,14 @@
         players: ["Tick players in the list, or pick Everyone, then choose what to do below. Owners, and yourself, are protected.", "Moderate: ban for a while with a reason, warn, hide from the live playtest, reset name colour and badge.", "Gifts: a turn places one object without waiting. Set timers with both boxes empty resets them.", "Look: badge and name colour. Activity: what one player did."],
         events: ["An event shortens the wait for a while, then ends by itself.", "Leave a timer empty to keep it as it is.", "Any time includes accounts created during the event."],
         timers: ["Seconds a player waits between two placements or deletions.", "Players with a personal timer ignore the place timer.", "Objects per chunk: most objects one 20x20 block area can hold. Empty = default."],
-        message: ["The message is shown to everyone (max 300 characters).", "Reload after an update so everyone gets the latest version. Their camera, selected object and menu are kept."],
-        level: ["The size is applied when you leave the field. Everyone's page reloads.", "Objects outside a smaller area are kept but cannot be placed."],
+        message: ["The message is shown to everyone (max 300 characters).", "A planned message goes out at its time, when somebody is online.", "Reload after an update so everyone gets the latest version. Their camera, selected object and menu are kept."],
+        level: ["The size is applied when you leave the field. Everyone's page reloads.", "Maintenance: turn Editing enabled off and write the notice players see.", "Objects outside a smaller area are kept but cannot be placed."],
         stream: ["Saved once it is a complete http:// or https:// link.", "Leave empty to remove it. It shows at the top of the editor for everyone."],
         zones: ["Only admins can place, delete or edit inside a locked area.", "Numbers are grid cells. Use what is on screen fills them in."],
         backups: ["The 10 newest backups are kept.", "Restore replaces the whole level and reloads everyone."],
         log: ["The last 100 admin actions."],
         reports: ["Sent by players from the chat window. Go takes you there, Done closes it."],
-        stats: ["Online: players signed in with the page open in the last 2 minutes."],
+        stats: ["Online: players signed in with the page open in the last 2 minutes.", "Top builders count the blocks placed in the period shown."],
     }
 
     // the name colour type is picked with two arrows
@@ -165,11 +165,40 @@
     }
     $: page = MENU.find((m) => m.id === tab)
 
+    // --- messages planned ahead ---
+    let planned: { id: number; text: string; at: number; daily: number }[] = []
+    let sendAt = ""
+    let sendDaily = false
+    let clockOffset = 0 // server clock minus this computer's
+    $: if (tab === "message") loadPlanned()
+    async function loadPlanned() {
+        try {
+            const r = await api<any>("admin", { action: "notices" })
+            planned = r.notices
+            clockOffset = r.serverTime - Date.now()
+        } catch (err) {
+            toast.push(`Failed! (${err?.message ?? "error"})`, toastErrorTheme)
+        }
+    }
+    async function planMessage() {
+        if (!messageText.trim()) return toast.push("Write a message first", toastErrorTheme)
+        if (!sendAt) return toast.push("Pick the time first", toastErrorTheme)
+        await call({ action: "noticePlan", text: messageText, at: new Date(sendAt).getTime() + clockOffset, daily: sendDaily }, "Message planned")
+        await loadPlanned()
+    }
+    // to the whole minute: the measured clock offset is a few ms off
+    const plannedTime = (at: number) => new Date(Math.round((at - clockOffset) / 60000) * 60000)
+    async function removePlanned(id: number) {
+        await call({ action: "noticeRemove", id }, "Planned message removed")
+        await loadPlanned()
+    }
+
     // --- general settings (always loaded from the server when the panel opens) ---
     let placeTimer = ""
     let deleteTimer = ""
     let chunkLimit = ""
     let editingEnabled = true
+    let notice = ""
     let stream = ""
     let levelWidth = ""
     let levelHeight = ""
@@ -216,6 +245,7 @@
         placeTimer = String(s.placeTimer)
         deleteTimer = String(s.deleteTimer)
         editingEnabled = s.canEdit
+        notice = $adminSettings?.maintenanceText ?? ""
         stream = $streamLink || ""
         levelWidth = $levelSize ? String($levelSize.width) : ""
         levelHeight = $levelSize ? String($levelSize.height) : ""
@@ -504,6 +534,10 @@
                             <div class="check">
                                 <GDCheckbox labelFont="white" label="Editing enabled" checked={editingEnabled} on:toggle={(e) => { editingEnabled = e.detail; apply("canEdit", e.detail ? "1" : "0", true) }} />
                             </div>
+                            <label class="field wide">
+                                <GDText font="gold" text="Maintenance notice" size={24} />
+                                <input class="gdbox" type="text" maxlength="120" placeholder="Shown while editing is off" bind:value={notice} on:change={(e) => apply("maintenanceText", e.currentTarget.value, true)} />
+                            </label>
                             <div class="btns">
                                 <GDButton label={exporting ? "Exporting..." : "Export .gdlvl"} color="green" textSize={24} disabled={exporting} on:click={() => doExport("gdlvl")} />
                                 <GDButton label={exporting ? "Exporting..." : "Export .gmd"} color="green" textSize={24} disabled={exporting} on:click={() => doExport("gmd")} />
@@ -546,6 +580,27 @@
                                 <GDButton label="Send" color="green" textSize={30} fixedWidth={170} on:click={sendMessage} />
                                 <GDButton label="Clear" color="red" textSize={30} fixedWidth={170} on:click={() => call({ action: "clearBroadcast" }, "Message cleared")} />
                             </div>
+                            <label class="field wide">
+                                <GDText font="gold" text="Send later at" size={24} />
+                                <input class="gdbox date" type="datetime-local" bind:value={sendAt} />
+                            </label>
+                            <div class="check">
+                                <GDCheckbox labelFont="white" label="Repeat every day" checked={sendDaily} on:toggle={(e) => (sendDaily = e.detail)} />
+                            </div>
+                            <div class="btns">
+                                <GDButton label="Plan message" color="green" textSize={24} on:click={planMessage} />
+                            </div>
+                            {#if planned.length}
+                                <div class="field wide">
+                                    <GDText font="gold" text="Planned messages" size={26} />
+                                    {#each planned as p (p.id)}
+                                        <div class="event_row">
+                                            <span class="event_text">{p.daily ? "every day at " + plannedTime(p.at).toLocaleTimeString() : plannedTime(p.at).toLocaleString()}: {p.text}</span>
+                                            <GDButton label="Remove" color="red" textSize={18} on:click={() => removePlanned(p.id)} />
+                                        </div>
+                                    {/each}
+                                </div>
+                            {/if}
                             <div class="btns">
                                 <GDButton label="Reload everyone's page" color="green" textSize={24}  on:click={reloadEveryone} />
                             </div>

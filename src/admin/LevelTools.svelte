@@ -7,6 +7,7 @@
 	import { toastErrorTheme, toastSuccessTheme } from "../const"
 	import GDText from "../ui/GDText.svelte"
 	import GDButton from "../ui/GDButton.svelte"
+	import GDGreyButton from "../ui/GDGreyButton.svelte"
 
 	export let tool: "activity" | "zones" | "backups" | "log" | "reports" | "stats"
 	export let player = "" // activity: whose
@@ -74,15 +75,18 @@
 
 	// ---- server numbers ----
 	let stats: any = null
-	async function loadStats() {
+	let span: "day" | "week" = "day"
+	async function loadStats(s = span) {
 		try {
-			stats = await api<any>("admin", { action: "stats" })
+			const r = await api<any>("admin", { action: "stats", span: s })
+			if (s === span) stats = r
 		} catch (err) {
 			failed(err)
 		}
 	}
-	$: if (tool === "stats") loadStats()
-	$: most = Math.max(1, ...(stats?.perHour ?? []))
+	$: if (tool === "stats") loadStats(span)
+	$: most = Math.max(1, ...(stats?.bars ?? []))
+	$: unit = stats?.bars.length === 7 ? "d" : "h"
 	$: top = Math.ceil(most / 4) * 4 // y axis: four whole-number steps
 
 	// ---- backups ----
@@ -184,28 +188,42 @@
 					<div class="num"><GDText font="gold" text={String(label)} size={20} /><GDText font="white" text={String(n)} size={34} /></div>
 				{/each}
 			</div>
+			<div class="line">
+				<GDGreyButton label="24 hours" width={130} height={44} size={20} selected={span === "day"} on:click={() => (span = "day")} />
+				<GDGreyButton label="7 days" width={130} height={44} size={20} selected={span === "week"} on:click={() => (span = "week")} />
+			</div>
 			<div class="chart">
-				<div class="title"><GDText font="gold" text="Placed Per Hour" size={22} /></div>
+				<div class="title"><GDText font="gold" text={unit === "d" ? "Placed Per Day" : "Placed Per Hour"} size={22} /></div>
 				<div class="axisname"><GDText font="gold" text="Blocks" size={15} /></div>
 				<div class="plot">
 					{#each [4, 3, 2, 1, 0] as t}
 						<div class="tick" style="bottom: {t * 25}%"><span>{(top / 4) * t}</span></div>
 					{/each}
 					<div class="bars">
-						{#each stats.perHour as n, i}
-							<div class="col" title="{23 - i}h ago: {n}">
+						{#each stats.bars as n, i}
+							<div class="col" title="{stats.bars.length - 1 - i}{unit} ago: {n}">
 								{#if n}
 									<div class="bar" style="height: {(n / top) * 100}%; --hue: {n === most ? 120 : 30 + (n / most) * 45}">
 										<div class="value"><GDText font="white" text={String(n)} size={15} /></div>
 									</div>
 								{/if}
-								<span class="hour" class:odd={(23 - i) % 2}>{23 - i}</span>
+								<span class="hour" class:odd={unit === "h" && (23 - i) % 2}>{stats.bars.length - 1 - i}</span>
 							</div>
 						{/each}
 					</div>
 				</div>
-				<div class="axisfoot"><GDText font="gold" text="Hours Ago" size={18} /></div>
+				<div class="axisfoot"><GDText font="gold" text={unit === "d" ? "Days Ago" : "Hours Ago"} size={18} /></div>
 			</div>
+			<GDText font="gold" text="Top builders" size={22} />
+			<div class="list">
+				{#each stats.top as p, i}
+					<div class="row"><span class="text grow">{i + 1}. {p.username}</span><span class="text">{p.n}</span></div>
+				{:else}
+					<span class="text">Nothing placed yet</span>
+				{/each}
+			</div>
+			<GDText font="gold" text="Online now" size={22} />
+			<span class="text">{stats.onlineNames.join(", ") || "Nobody"}</span>
 		{/if}
 	{:else}
 		<div class="list tall">
